@@ -504,5 +504,21 @@
     "title": "The full app",
     "open": "Open the full app",
     "hint": "Habits, journal and more, on app.upwards.live. Sign in with this same account and your portrait is already there."
+  },
+  "drive": {
+    "title": "Google Drive",
+    "description": "Private media copy for the owner. Upwards still reads and writes Supabase Storage until a separate cutover. Keep your originals.",
+    "status": "Connection",
+    "connected": "Connected",
+    "disconnected": "Not connected",
+    "connect": "Connect Google Drive",
+    "reconnect": "Reconnect Google Drive",
+    "refresh": "Refresh connection status",
+    "copy": "Copy and verify media",
+    "copyHint": "Keep this page open. Re-running verifies existing files without deleting originals.",
+    "progress": "Verified {{verified}} of {{total}} files.",
+    "verified": "Copy verified. Do not delete the Supabase originals yet.",
+    "failed": "Copy or connection failed. Your originals are unchanged; retry after checking the connection.",
+    "authFailed": "Google authorization failed. Check the configured account and connection."
   }
 }

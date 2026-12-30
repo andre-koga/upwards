@@ -504,5 +504,21 @@
     "title": "O app completo",
     "open": "Abrir o app completo",
     "hint": "Hábitos, diário e mais, em app.upwards.live. Entre com esta mesma conta e o seu retrato já estará lá."
+  },
+  "drive": {
+    "title": "Google Drive",
+    "description": "Cópia privada da mídia do proprietário. O Upwards ainda usa o armazenamento do Supabase até uma migração separada. Mantenha os originais.",
+    "status": "Conexão",
+    "connected": "Conectado",
+    "disconnected": "Não conectado",
+    "connect": "Conectar ao Google Drive",
+    "reconnect": "Reconectar ao Google Drive",
+    "refresh": "Atualizar estado da conexão",
+    "copy": "Copiar e verificar mídia",
+    "copyHint": "Mantenha esta página aberta. Repetir verifica os arquivos existentes sem excluir os originais.",
+    "progress": "{{verified}} de {{total}} arquivos verificados.",
+    "verified": "Cópia verificada. Ainda não exclua os originais do Supabase.",
+    "failed": "Falha na cópia ou conexão. Os originais não foram alterados; verifique a conexão e tente novamente.",
+    "authFailed": "Falha na autorização do Google. Confira a conta configurada e a conexão."
   }
 }
