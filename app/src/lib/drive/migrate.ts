@@ -1,5 +1,4 @@
-// Copy-only migration. The current media provider stays Supabase until a
-// separate, explicitly verified cutover. The stable key is SHA-256(bucket/path).
+// Private Drive client and copy/verification workflow. Stable keys are SHA-256(bucket/path).
 import { supabase, getCachedUserId } from "@/lib/supabase";
 import {
   PHOTO_BUCKET,
@@ -44,25 +43,35 @@ async function invoke<T>(action: string): Promise<T> {
   if (error || !data) throw new Error("Google Drive connection failed");
   return data as T;
 }
-export const driveStatus = () => invoke<{ connected: boolean }>("status");
+export const driveStatus = () =>
+  invoke<{ connected: boolean; enabled: boolean }>("status");
+export const enableDriveMedia = () =>
+  invoke<{ enabled: boolean }>("enable-media");
 export const startDrive = () => invoke<{ url: string }>("start");
 
 function assertOwner(owner: string) {
   if (getCachedUserId() !== owner) throw new Error("Account changed");
 }
 
-function createDriveClient(owner: string) {
+export function createDriveClient(owner: string) {
   let token: string | null = null;
   let expires = 0;
+  let refreshing: Promise<void> | null = null;
   async function request(url: string, init?: RequestInit) {
     assertOwner(owner);
     if (!token || Date.now() >= expires) {
-      const result = await invoke<{ accessToken: string; expiresIn: number }>(
-        "token"
-      );
-      token = result.accessToken;
-      expires = Date.now() + Math.max(0, result.expiresIn - 120) * 1000;
+      refreshing ??= invoke<{ accessToken: string; expiresIn: number }>("token")
+        .then((result) => {
+          assertOwner(owner);
+          token = result.accessToken;
+          expires = Date.now() + Math.max(0, result.expiresIn - 120) * 1000;
+        })
+        .finally(() => {
+          refreshing = null;
+        });
+      await refreshing;
     }
+    assertOwner(owner);
     const headers = new Headers(init?.headers);
     headers.set("Authorization", "Bearer " + token);
     const response = await fetch(url, {
@@ -71,10 +80,14 @@ function createDriveClient(owner: string) {
       redirect: "error",
       cache: "no-store",
     });
+    assertOwner(owner);
     if (!response.ok) throw new Error("Google Drive HTTP " + response.status);
     return response;
   }
-  async function find(query: string): Promise<DriveFile[]> {
+  async function find(
+    query: string,
+    signal?: AbortSignal
+  ): Promise<DriveFile[]> {
     const result: DriveFile[] = [];
     let page = "";
     do {
@@ -84,7 +97,9 @@ function createDriveClient(owner: string) {
         pageSize: "100",
       });
       if (page) params.set("pageToken", page);
-      const data = await (await request(DRIVE + "/files?" + params)).json();
+      const data = await (
+        await request(DRIVE + "/files?" + params, { signal })
+      ).json();
       result.push(...(data.files ?? []));
       page = data.nextPageToken ?? "";
     } while (page);
@@ -171,7 +186,35 @@ function createDriveClient(owner: string) {
         throw new Error("Drive checksum mismatch");
     }
   }
-  return { createFolder, find, upload, verify };
+  async function lookup(ref: ObjectRef, signal?: AbortSignal) {
+    assertOwner(owner);
+    if (!ref.path.startsWith(owner + "/"))
+      throw new Error("Invalid media owner");
+    const key = await mediaKey(ref.bucket, ref.path);
+    const files = await find(
+      "appProperties has { key='upwardsKey' and value='" + key + "' }",
+      signal
+    );
+    if (files.length > 1) throw new Error("Duplicate Drive media key");
+    return files[0] ?? null;
+  }
+  async function download(file: DriveFile, signal?: AbortSignal) {
+    const response = await request(
+      DRIVE + "/files/" + encodeURIComponent(file.id) + "?alt=media",
+      { signal }
+    );
+    const blob = await response.blob();
+    assertOwner(owner);
+    return blob;
+  }
+  async function trash(file: DriveFile) {
+    await request(DRIVE + "/files/" + encodeURIComponent(file.id), {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ trashed: true }),
+    });
+  }
+  return { createFolder, find, upload, verify, lookup, download, trash };
 }
 
 async function listObjects(
@@ -184,13 +227,11 @@ async function listObjects(
   for (const prefix of queue) {
     for (let offset = 0; ; offset += 100) {
       assertOwner(owner);
-      const { data, error } = await supabase.storage
-        .from(bucket)
-        .list(prefix, {
-          limit: 100,
-          offset,
-          sortBy: { column: "name", order: "asc" },
-        });
+      const { data, error } = await supabase.storage.from(bucket).list(prefix, {
+        limit: 100,
+        offset,
+        sortBy: { column: "name", order: "asc" },
+      });
       if (error || !data) throw new Error("Unable to list source media");
       for (const item of data) {
         const path = prefix + "/" + item.name;

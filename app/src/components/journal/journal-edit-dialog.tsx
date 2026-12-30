@@ -1,3 +1,4 @@
+import { StoredPhoto } from "./stored-photo";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ImagePlus, Loader2, Trash2, Video, X } from "lucide-react";
@@ -15,7 +16,6 @@ import {
   JournalPhotoUploadError,
   JournalVideoUploadError,
   deleteJournalPhoto,
-  getJournalPhotoUrl,
   uploadJournalPhoto,
   uploadJournalVideo,
 } from "@/lib/journal";
@@ -387,20 +387,18 @@ export default function JournalEditDialog({
               {photoPaths.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                   {photoPaths.map((path, index) => {
-                    const url = getJournalPhotoUrl(path);
                     return (
                       <div key={path} className="relative h-16 w-16 shrink-0">
-                        {url ? (
-                          <img
-                            src={url}
-                            alt={t("upload.photoAlt", { index: index + 1 })}
-                            className="h-full w-full rounded-md object-cover"
-                          />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center rounded-md bg-muted text-xs text-muted-foreground">
-                            {index + 1}
-                          </div>
-                        )}
+                        <StoredPhoto
+                          path={path}
+                          alt={t("upload.photoAlt", { index: index + 1 })}
+                          className="h-full w-full rounded-md object-cover"
+                          fallback={
+                            <div className="flex h-full w-full items-center justify-center rounded-md bg-muted text-xs text-muted-foreground">
+                              {index + 1}
+                            </div>
+                          }
+                        />
                         <button
                           type="button"
                           onClick={() => removePhoto(index)}

@@ -1,5 +1,6 @@
 import { useState, type MouseEvent } from "react";
-import { getJournalPhotoUrl } from "@/lib/journal";
+import { usePhotoUrl } from "@/hooks/use-media-url";
+import { StoredPhoto } from "./stored-photo";
 import { useTranslation } from "react-i18next";
 import MediaLightbox from "@/components/journal/media-lightbox";
 
@@ -35,6 +36,7 @@ export default function JournalPhotoStack({
   const lightboxOpen = lightbox !== null && !isStale && lightbox.open;
   const lightboxIndex = lightbox !== null && !isStale ? lightbox.index : 0;
 
+  const lightboxUrl = usePhotoUrl(photoPaths[lightboxIndex], lightboxOpen);
   if (photoPaths.length === 0) return null;
 
   const visibleCount = Math.min(photoPaths.length, 3);
@@ -62,8 +64,6 @@ export default function JournalPhotoStack({
         : current
     );
 
-  const lightboxUrl = getJournalPhotoUrl(photoPaths[lightboxIndex]);
-
   return (
     <>
       <button
@@ -74,7 +74,6 @@ export default function JournalPhotoStack({
         title={t("archive.photoCount", { count: photoPaths.length })}
       >
         {stackedPaths.map((path, i) => {
-          const url = getJournalPhotoUrl(path);
           // i=0 is bottom of pile, i=visibleCount-1 is top
           const slot = SLOT_TRANSFORMS[i] ?? SLOT_TRANSFORMS[0];
           return (
@@ -86,16 +85,13 @@ export default function JournalPhotoStack({
                 zIndex: i,
               }}
             >
-              {url ? (
-                <img
-                  src={url}
-                  alt=""
-                  className="block h-full w-full object-cover"
-                  draggable={false}
-                />
-              ) : (
-                <span className="block h-full w-full bg-muted" />
-              )}
+              <StoredPhoto
+                path={path}
+                alt=""
+                className="block h-full w-full object-cover"
+                draggable={false}
+                fallback={<span className="block h-full w-full bg-muted" />}
+              />
             </span>
           );
         })}

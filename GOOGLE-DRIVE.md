@@ -74,3 +74,38 @@ avoiding a video proxy through an Edge Function. This release is tested
 with mocked Google/Supabase responses, not live credentials. The first
 real connection and copy should be supervised. If consent or transfer
 fails, the original files and references remain intact.
+
+## Phase 2 — activate live storage (after the phase 2 release is deployed)
+
+1. Keep your independent all-years backup. Confirm the main-branch Supabase
+   migration and Edge Function deployment have finished, and use the latest
+   web app. Close Upwards on every other device during activation.
+2. In Settings → Google Drive, choose **Verify and activate Google Drive**.
+   This rechecks the existing copies and uploads any missing objects; the
+   first copy's completion was not recorded persistently. Keep the computer
+   awake until **Media storage: Google Drive** appears. No new credentials
+   or Google scopes are required. Do not run simultaneous migrations.
+3. Refresh/rebuild all other clients. Test older and newer journal photos,
+   memory photos, gallery, revision previews, multiple clips, a new photo
+   and a new clip, and then export a small backup and restore it. On a
+   native client, use the web app for OAuth connection/activation.
+4. Check that new files appear in the private Drive folder and not in
+   Supabase. Existing journal references remain unchanged. Drive reads use
+   authenticated downloads (object URLs released when no longer needed);
+   clips download before playback, rather than stream from a public URL.
+   A missing Drive key can still use the original Supabase object, but
+   permission and network errors are not treated as missing files.
+5. **Keep Supabase originals until a separate, verified cleanup.** The
+   owner-specific database provider flag prevents legacy app clients from
+   uploading, replacing or deleting objects in both buckets. Other users
+   remain on Supabase. Removing a photo may trash its Drive copy, but the
+   source remains protected during the migration. Clip removal continues to
+   preserve the file as in the previous app, because revisions may refer to
+   it. Do not disable the flag or revoke Drive access as a rollback: new
+   uploads will exist only in Drive. A reverse migration would need to copy
+   and verify new files first.
+
+The phase 2 release itself does not reduce storage usage. The cleanup must
+verify the inventory again and use the Storage API (not SQL DELETE against
+storage.objects). Native behavior and actual Google authorization require
+live device testing; the automated tests mock the provider.

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { getJournalPhotoUrl } from "@/lib/journal";
+import { usePhotoUrl } from "@/hooks/use-media-url";
+import { StoredPhoto } from "./stored-photo";
 import MediaLightbox from "@/components/journal/media-lightbox";
 import { useViewportMedia } from "@/hooks/use-viewport-media";
 import { cn } from "@/lib/utils";
@@ -39,6 +40,7 @@ export default function JournalArchivePhotoGrid({
   const lightboxOpen = lightbox !== null && !isStale && lightbox.open;
   const lightboxIndex = lightbox !== null && !isStale ? lightbox.index : 0;
 
+  const lightboxUrl = usePhotoUrl(photoPaths[lightboxIndex], lightboxOpen);
   if (photoPaths.length === 0) return null;
 
   const previewPaths = photoPaths.slice(0, previewLimit);
@@ -62,8 +64,6 @@ export default function JournalArchivePhotoGrid({
         : current
     );
 
-  const lightboxUrl = getJournalPhotoUrl(photoPaths[lightboxIndex]);
-
   return (
     <>
       <div
@@ -85,7 +85,6 @@ export default function JournalArchivePhotoGrid({
         )}
       >
         {previewPaths.map((path, index) => {
-          const url = getJournalPhotoUrl(path);
           const isOverflowTile =
             hiddenCount > 0 && index === previewPaths.length - 1;
           return (
@@ -116,16 +115,15 @@ export default function JournalArchivePhotoGrid({
                   : t("upload.photoAlt", { index: index + 1 })
               }
             >
-              {near && url ? (
-                <img
-                  src={url}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  className="h-full w-full object-cover"
-                  draggable={false}
-                />
-              ) : null}
+              <StoredPhoto
+                path={path}
+                enabled={near}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-cover"
+                draggable={false}
+              />
               {isOverflowTile ? (
                 <span
                   className="absolute inset-0 flex items-center justify-center bg-black/55"

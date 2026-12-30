@@ -1,3 +1,4 @@
+import { putMedia, removeMedia } from "@/lib/drive/storage";
 import {
   supabase,
   isSupabaseConfigured,
@@ -28,14 +29,9 @@ export async function uploadMemoryPhoto(
     const compressed = await compressPhoto(file);
     const safeName = compressed.name.replace(/[^\w.-]/g, "_").toLowerCase();
     const path = `${userId}/memories/${memoryId}/${Date.now()}-${safeName}`;
-    const { data, error } = await supabase.storage
-      .from(BUCKET)
-      .upload(path, compressed, { cacheControl: "3600", upsert: false });
-    if (!data || error)
-      throw new MemoryPhotoUploadError(
-        error?.message ?? "Failed to upload photo."
-      );
-    return data.path;
+    if ((await putMedia(BUCKET, path, compressed)) !== "uploaded")
+      throw new MemoryPhotoUploadError("Photo already exists");
+    return path;
   } catch (error) {
     if (error instanceof MemoryPhotoUploadError) throw error;
     if (error instanceof PhotoCompressionError)
@@ -47,13 +43,5 @@ export async function uploadMemoryPhoto(
 export async function deleteMemoryPhoto(path: string): Promise<void> {
   const userId = getCachedUserId();
   if (!userId || !supabase || !path.startsWith(`${userId}/memories/`)) return;
-  const { error } = await supabase.storage.from(BUCKET).remove([path]);
-  if (error) throw new MemoryPhotoUploadError(error.message);
-}
-
-export function getMemoryPhotoUrl(path: string): string | null {
-  if (!supabase || !path.trim()) return null;
-  return (
-    supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl ?? null
-  );
+  await removeMedia(BUCKET, path);
 }

@@ -7,7 +7,7 @@ import MediaLightbox from "@/components/journal/media-lightbox";
 import { Button } from "@/components/ui/button";
 import { useViewportMedia } from "@/hooks/use-viewport-media";
 import { useOnlineStatus } from "@/hooks/use-online-status";
-import { getJournalPhotoUrl, getJournalVideoPlaybackUrl } from "@/lib/journal";
+import { usePhotoUrl, useVideoUrl } from "@/hooks/use-media-url";
 import {
   formatArchiveMonthLabel,
   rememberJournalJumpDate,
@@ -168,8 +168,8 @@ function GalleryTile({
   const { t } = useTranslation("journal");
   const { ref: viewportRef, near } = useViewportMedia<HTMLButtonElement>();
   const date = dayLabel(item.entryDate);
-  const src =
-    item.kind === "photo" ? getJournalPhotoUrl(item.path) : item.poster;
+  const photo = usePhotoUrl(item.path, near && item.kind === "photo");
+  const src = item.kind === "photo" ? photo : item.poster;
 
   return (
     <Button
@@ -222,8 +222,9 @@ function GalleryMedia({
 }) {
   const { t } = useTranslation("journal");
 
+  const src = useVideoUrl(item.path, item.kind === "video" && isOnline);
+  const url = usePhotoUrl(item.path, item.kind === "photo");
   if (item.kind === "video") {
-    const src = getJournalVideoPlaybackUrl(item.path);
     return isOnline && src ? (
       <video
         key={item.key}
@@ -240,7 +241,6 @@ function GalleryMedia({
     );
   }
 
-  const url = getJournalPhotoUrl(item.path);
   return url ? (
     <img
       key={item.key}
