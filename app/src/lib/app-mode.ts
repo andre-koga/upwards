@@ -1,3 +1,5 @@
+import { isNativeBuild } from "@/lib/platform/native";
+
 /**
  * The same build serves two sites. `app.` is the whole app; `you.` is the
  * personality portrait on its own, for people who only want that. Both talk to
@@ -25,7 +27,7 @@ export function appModeFor(
 
 export const appMode: AppMode = appModeFor(
   typeof window === "undefined" ? undefined : window.location.hostname,
-  import.meta.env.VITE_APP_MODE
+  isNativeBuild ? "full" : import.meta.env.VITE_APP_MODE
 );
 
 export const isYouMode = appMode === "you";

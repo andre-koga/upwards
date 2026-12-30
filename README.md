@@ -88,3 +88,8 @@ pnpm test                 # app unit tests
 pnpm typecheck            # app tsc -b
 pnpm supabase start && pnpm test:integration
 ```
+
+## Native preview
+
+The experimental Tauri 2 preview packages the existing app for Mac, iPhone
+and iPad. See [native build and installation instructions](NATIVE.md).

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/lib/use-auth";
+import { isNativeBuild } from "@/lib/platform/native";
 
 const emailId = "forgot-password-email";
 
@@ -80,6 +81,7 @@ export default function ForgotPasswordPage() {
         >
           <p className="text-sm text-green">
             {t("auth.forgotPasswordPage.sent", { email: email.trim() })}
+            {isNativeBuild && ` ${t("auth.nativeEmailFollowup")}`}
           </p>
         </div>
       ) : (

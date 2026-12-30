@@ -3,3 +3,7 @@ dist
 node_modules
 *.min.js
 pnpm-lock.yaml
+
+dist-native
+src-tauri/gen
+src-tauri/target
