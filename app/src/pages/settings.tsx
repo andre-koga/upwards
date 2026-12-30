@@ -11,6 +11,7 @@ import { AiCard } from "@/components/settings/ai-card";
 import { isNativeBuild } from "@/lib/platform/native";
 import { GoogleDriveCard } from "@/components/settings/google-drive-card";
 import { BackupCard } from "@/components/settings/backup-card";
+import { NativeUpdateCard } from "@/components/settings/native-update-card";
 import { AboutCard } from "@/components/settings/navigation-cards";
 import {
   SettingsActionRow,
@@ -63,6 +64,7 @@ export default function SettingsPage() {
           />
         </SettingsGroup>
       ) : null}
+      {isNativeBuild && <NativeUpdateCard />}
       <AboutCard />
       <div className="space-y-1 pb-2 pt-2 text-center text-xs text-muted-foreground">
         <p>{t("page.tagline")}</p>

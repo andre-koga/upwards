@@ -528,5 +528,20 @@
     "confirm": "Mudar o armazenamento de mídias do diário para o Google Drive após verificar a cópia? Feche o Upwards nos outros dispositivos. Versões antigas não poderão enviar ou excluir mídias. Os arquivos originais serão mantidos.",
     "liveDescription": "Novos anexos são armazenados no Google Drive. Os originais do Supabase são mantidos por segurança; teste fotos, vídeos e backups antes da limpeza.",
     "activated": "O Google Drive está ativo. Atualize o Upwards nos outros dispositivos antes de usar mídias."
+  },
+  "nativeUpdate": {
+    "title": "Atualizações do app",
+    "status": "Status da atualização",
+    "check": "Verificar atualizações",
+    "checking": "Verificando…",
+    "current": "Atualizado",
+    "available": "Versão {{version}} disponível",
+    "install": "Instalar atualização",
+    "installing": "Instalando…",
+    "installed": "Instalada. Reinicie para concluir.",
+    "restart": "Reiniciar Upwards",
+    "error": "Falha na atualização. Tente novamente.",
+    "later": "Depois",
+    "description": "Salve suas alterações antes de atualizar. O app verifica versões assinadas e mantém os dados locais. Reinicie após a instalação."
   }
 }

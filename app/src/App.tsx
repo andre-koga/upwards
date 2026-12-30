@@ -22,6 +22,7 @@ import { isYouMode } from "@/lib/app-mode";
 import { useIsGuest } from "@/lib/guest";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import { Analytics } from "@vercel/analytics/react";
+import { NativeUpdatePrompt } from "@/components/settings/native-update-card";
 import { isNativeBuild } from "@/lib/platform/native";
 
 const SettingsPage = lazy(() => import("@/pages/settings"));
@@ -145,6 +146,7 @@ export default function App() {
       {isYouMode ? null : <SetupPrompt />}
       {!isNativeBuild && <InstallAppPrompt />}
       <UpdateRequiredDialog />
+      {isNativeBuild && <NativeUpdatePrompt />}
       {isYouMode ? null : <OldDayEditDialog />}
       {!isNativeBuild && (
         <>

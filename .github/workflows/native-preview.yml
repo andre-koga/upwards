@@ -32,6 +32,12 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Check native app bundle
         run: pnpm tauri build --debug --bundles app --ci
+      - name: Save resolved Rust lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-cargo-lock
+          path: app/src-tauri/Cargo.lock
+          retention-days: 7
       - name: Verify native and web PWA builds are isolated
         run: |
           test -f dist-native/index.html

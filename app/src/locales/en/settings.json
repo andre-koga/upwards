@@ -528,5 +528,20 @@
     "confirm": "Switch journal media storage to Google Drive after verifying the copy? Close Upwards on other devices first. Old app versions will no longer be able to upload or delete media. Original files will be retained.",
     "liveDescription": "New attachments are stored in Google Drive. Original Supabase files are retained for safety; test photos, clips and backups before cleanup.",
     "activated": "Google Drive is active. Update Upwards on your other devices before using media."
+  },
+  "nativeUpdate": {
+    "title": "App updates",
+    "status": "Update status",
+    "check": "Check for updates",
+    "checking": "Checking…",
+    "current": "Up to date",
+    "available": "Version {{version}} available",
+    "install": "Install update",
+    "installing": "Installing…",
+    "installed": "Installed. Restart to finish.",
+    "restart": "Restart Upwards",
+    "error": "Update failed. Try again.",
+    "later": "Later",
+    "description": "Save your edits before updating. The app checks for signed releases and keeps local data. Restart when installation finishes."
   }
 }
