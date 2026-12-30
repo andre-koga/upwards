@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getJournalPhotoUrl } from "@/lib/journal";
 import MediaLightbox from "@/components/journal/media-lightbox";
+import { useViewportMedia } from "@/hooks/use-viewport-media";
 import { cn } from "@/lib/utils";
 
 interface LightboxState {
@@ -28,6 +29,7 @@ export default function JournalArchivePhotoGrid({
   const banner = layout === "banner";
   const previewLimit = previewLimitProp ?? (banner ? 3 : 2);
   const { t } = useTranslation("journal");
+  const { ref: viewportRef, near } = useViewportMedia<HTMLDivElement>();
   const pathsKey = photoPaths.join("\0");
   const [lightbox, setLightbox] = useState<LightboxState | null>(null);
 
@@ -65,6 +67,7 @@ export default function JournalArchivePhotoGrid({
   return (
     <>
       <div
+        ref={viewportRef}
         className={cn(
           "grid gap-1.5",
           banner
@@ -113,10 +116,12 @@ export default function JournalArchivePhotoGrid({
                   : t("upload.photoAlt", { index: index + 1 })
               }
             >
-              {url ? (
+              {near && url ? (
                 <img
                   src={url}
                   alt=""
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover"
                   draggable={false}
                 />

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { CloudOff, Play } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useDirectVideoThumbnail } from "./hooks/use-direct-video-thumbnail";
+import { useViewportMedia } from "@/hooks/use-viewport-media";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -15,10 +16,10 @@ interface JournalVideoSectionProps {
   thumbnail: JournalThumbnailSource | null;
   canPlay: boolean;
   onThumbnailGenerated?: (dataUrl: string | null) => void;
+  /** The archive opens a lightbox; Today's card plays inline. */
+  onOpen?: () => void;
 }
 
-// A quiet frosted pill in the corner instead of a big disc over the picture,
-// so the frame reads as a still from the day rather than a media player.
 function JournalVideoPlayOverlay({ canPlay }: { canPlay: boolean }) {
   const { t } = useTranslation("journal");
   return (
@@ -44,65 +45,64 @@ export default function JournalVideoSection({
   thumbnail,
   canPlay,
   onThumbnailGenerated,
+  onOpen,
 }: JournalVideoSectionProps) {
   const { t } = useTranslation("journal");
+  const { ref: viewportRef, near } = useViewportMedia<HTMLDivElement>();
   const [playingSrc, setPlayingSrc] = useState<string | null>(null);
-  // Frame follows the clip: portrait phone clips stand tall, others sit wide.
   const [portrait, setPortrait] = useState(false);
-
   const storedThumbnail = thumbnail?.storedThumbnail ?? null;
   const videoSrcForThumb = thumbnail?.videoSrc ?? videoSrc;
   const hasVideo = videoSrcForThumb.trim().length > 0;
-  // Playing state is keyed to the current source — a new video resets it.
+  const hasPreview = hasVideo || Boolean(storedThumbnail);
   const playing = hasVideo && playingSrc === videoSrcForThumb;
-
   const { directVideoThumb, directVideoThumbError } = useDirectVideoThumbnail({
     hasDirectVideo: hasVideo,
+    enabled: near && !playing,
     storedThumbnail,
     videoUrlForThumb: videoSrcForThumb,
     onThumbnailGenerated,
   });
-
-  const handlePlayClick = () => {
-    if (!canPlay) return;
-    setPlayingSrc(videoSrcForThumb);
-  };
-
+  const preview = storedThumbnail || directVideoThumb;
+  const label = canPlay
+    ? t("archive.openVideo")
+    : t("archive.gallery.clipOffline");
   return (
     <div
+      ref={viewportRef}
       className={cn(
         "relative w-full overflow-hidden rounded-3xl bg-muted ring-1 ring-inset ring-foreground/5",
         portrait ? "mx-auto aspect-[4/5] max-w-[20rem]" : "aspect-video"
       )}
     >
-      {hasVideo ? (
-        playing ? (
-          <video
-            className="absolute inset-0 h-full w-full bg-black object-contain"
-            src={videoSrcForThumb}
-            controls
-            autoPlay
-          />
-        ) : directVideoThumb ? (
-          <Button
-            type="button"
-            variant="bare"
-            onClick={handlePlayClick}
-            className="absolute inset-0 !block h-full w-full rounded-none"
-            title={
-              canPlay
-                ? t("archive.openVideo")
-                : t("archive.gallery.clipOffline")
-            }
-            aria-label={
-              canPlay
-                ? t("archive.openVideo")
-                : t("archive.gallery.clipOffline")
-            }
-          >
+      {playing ? (
+        <video
+          className="absolute inset-0 h-full w-full bg-black object-contain"
+          src={videoSrcForThumb}
+          controls
+          autoPlay
+          playsInline
+        />
+      ) : hasPreview ? (
+        <Button
+          type="button"
+          variant="bare"
+          onClick={(event) => {
+            event.stopPropagation();
+            if (!canPlay) return;
+            if (onOpen) onOpen();
+            else setPlayingSrc(videoSrcForThumb);
+          }}
+          className="absolute inset-0 !block h-full w-full rounded-none"
+          title={label}
+          aria-label={label}
+        >
+          {near && preview ? (
             <img
-              src={directVideoThumb}
+              src={preview}
               alt=""
+              loading="lazy"
+              decoding="async"
               onLoad={(e) =>
                 setPortrait(
                   e.currentTarget.naturalHeight > e.currentTarget.naturalWidth
@@ -110,46 +110,16 @@ export default function JournalVideoSection({
               }
               className="absolute inset-0 h-full w-full object-cover"
             />
-            <JournalVideoPlayOverlay canPlay={canPlay} />
-          </Button>
-        ) : directVideoThumbError ? (
-          <Button
-            type="button"
-            variant="bare"
-            onClick={handlePlayClick}
-            className="absolute inset-0 !block h-full w-full rounded-none"
-            title={
-              canPlay
-                ? t("archive.openVideo")
-                : t("archive.gallery.clipOffline")
-            }
-            aria-label={
-              canPlay
-                ? t("archive.openVideo")
-                : t("archive.gallery.clipOffline")
-            }
-          >
+          ) : near && directVideoThumbError ? (
             <div className="absolute inset-0 flex h-full w-full items-center justify-center bg-muted">
               <span className="text-xs text-muted-foreground">
                 {directVideoThumbError}
               </span>
             </div>
-            <JournalVideoPlayOverlay canPlay={canPlay} />
-          </Button>
-        ) : (
-          <div className="absolute inset-0 flex items-center justify-center">
-            <span className="select-none text-sm text-muted-foreground">
-              Loading preview…
-            </span>
-          </div>
-        )
-      ) : (
-        <div className="absolute inset-0 flex items-center justify-center">
-          <span className="select-none text-sm text-muted-foreground">
-            No video
-          </span>
-        </div>
-      )}
+          ) : null}
+          <JournalVideoPlayOverlay canPlay={canPlay} />
+        </Button>
+      ) : null}
     </div>
   );
 }

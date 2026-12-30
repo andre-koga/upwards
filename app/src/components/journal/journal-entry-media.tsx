@@ -31,27 +31,15 @@ export function JournalEntryClip({
 
   return (
     <>
-      <button
-        type="button"
-        className="relative block w-full overflow-hidden rounded-lg text-left"
-        onClick={(e) => {
-          e.stopPropagation();
-          if (!isOnline || !videoSrc) return;
-          setOpen(true);
+      <JournalVideoSection
+        videoSrc={videoSrc ?? ""}
+        canPlay={isOnline && Boolean(videoSrc)}
+        onOpen={() => setOpen(true)}
+        thumbnail={{
+          videoSrc,
+          storedThumbnail: entry.video_thumbnail,
         }}
-        aria-label={t("archive.openVideo")}
-      >
-        <div className="pointer-events-none">
-          <JournalVideoSection
-            videoSrc={videoSrc ?? ""}
-            canPlay={isOnline && Boolean(videoSrc)}
-            thumbnail={{
-              videoSrc: videoSrc,
-              storedThumbnail: entry.video_thumbnail,
-            }}
-          />
-        </div>
-      </button>
+      />
 
       <MediaLightbox
         open={open && Boolean(videoSrc)}
@@ -62,13 +50,15 @@ export function JournalEntryClip({
         closeLabel={t("archive.closePhoto")}
         contentClassName="max-h-full w-full max-w-[min(92vw,40rem)] overflow-hidden rounded-xl bg-black"
       >
-        <video
-          className="aspect-[2/1] w-full object-contain"
-          src={videoSrc ?? undefined}
-          controls
-          autoPlay
-          playsInline
-        />
+        {open && videoSrc ? (
+          <video
+            className="aspect-[2/1] w-full object-contain"
+            src={videoSrc ?? undefined}
+            controls
+            autoPlay
+            playsInline
+          />
+        ) : null}
       </MediaLightbox>
     </>
   );

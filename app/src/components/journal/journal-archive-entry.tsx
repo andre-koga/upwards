@@ -76,7 +76,6 @@ export default function JournalArchiveEntry({
       data-hearted={isBookmarked ? "true" : undefined}
       style={isBookmarked ? heartedWashStyle(entry.entry_date) : undefined}
       className={cn(
-        "duration-300 animate-in fade-in slide-in-from-bottom-2 fill-mode-both",
         isBookmarked
           ? "-mx-1.5 rounded-3xl px-1.5 py-3 ring-1 ring-inset ring-foreground/5"
           : "py-1",
