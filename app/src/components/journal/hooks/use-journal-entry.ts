@@ -165,7 +165,8 @@ export function useJournalEntry(currentDate: Date) {
       const dateStr = toDateString(currentDate);
       const n = now();
       try {
-        const existing = (await journalEntryForDate(dateStr)) ?? undefined;
+        const existing =
+          (await journalEntryForDate(dateStr, { forWrite: true })) ?? undefined;
 
         if (
           !existing &&

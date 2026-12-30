@@ -7,7 +7,8 @@ import MediaLightbox from "@/components/journal/media-lightbox";
 import { Button } from "@/components/ui/button";
 import { useViewportMedia } from "@/hooks/use-viewport-media";
 import { useOnlineStatus } from "@/hooks/use-online-status";
-import { usePhotoUrl, useVideoUrl } from "@/hooks/use-media-url";
+import { usePhotoUrl, useVideoResource } from "@/hooks/use-media-url";
+import { FullPhoto } from "./full-photo";
 import {
   formatArchiveMonthLabel,
   rememberJournalJumpDate,
@@ -222,8 +223,11 @@ function GalleryMedia({
 }) {
   const { t } = useTranslation("journal");
 
-  const src = useVideoUrl(item.path, item.kind === "video" && isOnline);
-  const url = usePhotoUrl(item.path, item.kind === "photo");
+  const {
+    state,
+    url: src,
+    retry,
+  } = useVideoResource(item.path, item.kind === "video" && isOnline);
   if (item.kind === "video") {
     return isOnline && src ? (
       <video
@@ -236,24 +240,28 @@ function GalleryMedia({
       />
     ) : (
       <div className="flex h-48 w-[min(90dvw,24rem)] items-center justify-center rounded-xl bg-muted px-4 text-center text-sm text-muted-foreground">
-        {t("archive.gallery.clipOffline")}
+        {!isOnline ? (
+          t("archive.gallery.clipOffline")
+        ) : state.status === "loading" ? (
+          t("archive.videoLoading")
+        ) : (
+          <span className="flex flex-col items-center gap-2">
+            {t("archive.videoUnavailable")}
+            <Button variant="outline" size="sm" onClick={retry}>
+              {t("archive.mediaRetry")}
+            </Button>
+          </span>
+        )}
       </div>
     );
   }
 
-  return url ? (
-    <img
+  return (
+    <FullPhoto
       key={item.key}
-      src={url}
-      alt={t("archive.gallery.photoOf", {
-        date: dayLabel(item.entryDate),
-      })}
+      path={item.path}
+      alt={t("archive.gallery.photoOf", { date: dayLabel(item.entryDate) })}
       className="max-h-[75dvh] max-w-[90dvw] rounded-lg object-contain shadow-2xl"
-      draggable={false}
     />
-  ) : (
-    <div className="flex h-64 w-64 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-      {t("archive.photoUnavailable")}
-    </div>
   );
 }

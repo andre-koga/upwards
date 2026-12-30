@@ -62,6 +62,35 @@ describe("journalEntryForDate", () => {
     expect(await db.journalEntries.count()).toBe(3);
   });
 
+  it("opens the written day rather than a redundant natural-id location row", async () => {
+    const location = {
+      locations: [
+        {
+          displayName: "Town",
+          city: "Town",
+          state: null,
+          country: null,
+          countryCode: null,
+          lat: null,
+          lon: null,
+        },
+      ],
+    };
+    const natural = naturalJournalId("user-1", DATE);
+    await db.journalEntries.bulkPut([
+      entry(natural, "2026-10-05T00:00:00.000Z", {
+        text_content: null,
+        location,
+      }),
+      entry("written", "2026-10-01T00:00:00.000Z", { location }),
+    ]);
+    expect((await journalEntryForDate(DATE))?.id).toBe("written");
+    expect((await journalEntryForDate(DATE, { forWrite: true }))?.id).toBe(
+      natural
+    );
+    expect(await db.journalEntries.count()).toBe(2);
+  });
+
   it("returns null for an empty day", async () => {
     expect(await journalEntryForDate(DATE)).toBeNull();
   });
