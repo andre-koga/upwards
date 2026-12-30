@@ -40,10 +40,7 @@ export default function JournalArchiveMemory({
   });
 
   return (
-    <article
-      data-journal-memory-id={memory.id}
-      className="py-1 duration-300 animate-in fade-in slide-in-from-bottom-2 fill-mode-both"
-    >
+    <article data-journal-memory-id={memory.id} className="py-1">
       <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
         <div className="flex w-12 shrink-0 flex-col items-center gap-1 pt-1">
           {showDate ? (

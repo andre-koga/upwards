@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import type { JournalEntry, Memory } from "@/lib/db/types";
 import MediaLightbox from "@/components/journal/media-lightbox";
 import { Button } from "@/components/ui/button";
+import { useViewportMedia } from "@/hooks/use-viewport-media";
 import { useOnlineStatus } from "@/hooks/use-online-status";
 import { getJournalPhotoUrl, getJournalVideoPlaybackUrl } from "@/lib/journal";
 import {
@@ -165,12 +166,14 @@ function GalleryTile({
   onOpen: () => void;
 }) {
   const { t } = useTranslation("journal");
+  const { ref: viewportRef, near } = useViewportMedia<HTMLButtonElement>();
   const date = dayLabel(item.entryDate);
   const src =
     item.kind === "photo" ? getJournalPhotoUrl(item.path) : item.poster;
 
   return (
     <Button
+      ref={viewportRef}
       type="button"
       variant="bare"
       onClick={onOpen}
@@ -182,19 +185,20 @@ function GalleryTile({
       )}
       className="relative block aspect-square h-auto w-full overflow-hidden rounded-md bg-muted"
     >
-      {src ? (
+      {near && src ? (
         <img
           src={src}
           alt=""
           loading="lazy"
+          decoding="async"
           draggable={false}
           className="h-full w-full object-cover"
         />
-      ) : (
+      ) : !src ? (
         <span className="flex h-full w-full items-center justify-center text-muted-foreground">
           <ImageOff className="h-5 w-5" aria-hidden />
         </span>
-      )}
+      ) : null}
       {item.kind === "video" ? (
         <span
           className="absolute inset-0 flex items-center justify-center"
