@@ -24,3 +24,7 @@ log = "0.4"
 tauri = { version = "2.13.1" }
 tauri-plugin-log = "2"
 tauri-plugin-opener = "2.7.3"
+
+# iOS uses its own provisioning/install path; the updater is macOS-only.
+[target.'cfg(target_os = "macos")'.dependencies]
+tauri-plugin-updater = "2"

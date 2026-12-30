@@ -15,7 +15,8 @@
     "test": "vitest run",
     "dev:native": "vite --mode native",
     "build:native": "tsc -b && vite build --mode native",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "ios:install": "bash scripts/ios-install.sh"
   },
   "dependencies": {
     "@radix-ui/react-dropdown-menu": "^2.1.16",
