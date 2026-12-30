@@ -13,6 +13,7 @@ import {
 import { syncEngine } from "@/lib/sync";
 import { countUnsyncedOperations } from "@/lib/sync/pending-operations";
 import { reloadIntoLatestBuild } from "@/lib/pwa/reload-into-latest-build";
+import { isNativeBuild } from "@/lib/platform/native";
 
 const preventDismiss = (event: Event) => event.preventDefault();
 
@@ -63,7 +64,11 @@ export function UpdateRequiredDialog() {
         <DialogHeader>
           <DialogTitle>{t("updateRequired.title")}</DialogTitle>
           <DialogDescription>
-            {t("updateRequired.description")}
+            {t(
+              isNativeBuild
+                ? "updateRequired.nativeDescription"
+                : "updateRequired.description"
+            )}
           </DialogDescription>
         </DialogHeader>
         {pendingCount > 0 && (
@@ -71,24 +76,28 @@ export function UpdateRequiredDialog() {
             {t("updateRequired.pending", { count: pendingCount })}
           </p>
         )}
-        <DialogFooter>
-          <Button
-            type="button"
-            className="h-11 w-full focus-visible:ring-2 focus-visible:ring-offset-2"
-            disabled={updating}
-            onClick={() => void handleUpdate()}
-          >
-            <RefreshCw
-              className={
-                updating ? "animate-spin motion-reduce:animate-none" : undefined
-              }
-              aria-hidden="true"
-            />
-            {updating
-              ? t("updateRequired.updating")
-              : t("updateRequired.action")}
-          </Button>
-        </DialogFooter>
+        {!isNativeBuild && (
+          <DialogFooter>
+            <Button
+              type="button"
+              className="h-11 w-full focus-visible:ring-2 focus-visible:ring-offset-2"
+              disabled={updating}
+              onClick={() => void handleUpdate()}
+            >
+              <RefreshCw
+                className={
+                  updating
+                    ? "animate-spin motion-reduce:animate-none"
+                    : undefined
+                }
+                aria-hidden="true"
+              />
+              {updating
+                ? t("updateRequired.updating")
+                : t("updateRequired.action")}
+            </Button>
+          </DialogFooter>
+        )}
       </DialogContent>
     </Dialog>
   );

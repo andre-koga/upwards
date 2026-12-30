@@ -23,6 +23,7 @@
     "hint": "Aproxima a data e a barra de abas do topo e da base da tela. Ative quando o app instalado já deixa um espaço ali."
   },
   "auth": {
+    "nativeEmailFollowup": "Conclua o processo no navegador, volte ao Upwards e entre na sua conta.",
     "title": "Conta para sincronização",
     "signedInAs": "Conectado como",
     "unknownEmail": "E-mail desconhecido",

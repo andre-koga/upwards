@@ -22,6 +22,7 @@ import { isYouMode } from "@/lib/app-mode";
 import { useIsGuest } from "@/lib/guest";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import { Analytics } from "@vercel/analytics/react";
+import { isNativeBuild } from "@/lib/platform/native";
 
 const SettingsPage = lazy(() => import("@/pages/settings"));
 const ForgotPasswordPage = lazy(() => import("@/pages/forgot-password"));
@@ -142,11 +143,15 @@ export default function App() {
       {/* Its answers are saved to the account, so the portrait site must not
           ask: a "not now" here would stop the full app from ever asking. */}
       {isYouMode ? null : <SetupPrompt />}
-      <InstallAppPrompt />
+      {!isNativeBuild && <InstallAppPrompt />}
       <UpdateRequiredDialog />
       {isYouMode ? null : <OldDayEditDialog />}
-      <SpeedInsights />
-      <Analytics />
+      {!isNativeBuild && (
+        <>
+          <SpeedInsights />
+          <Analytics />
+        </>
+      )}
     </BrowserRouter>
   );
 }

@@ -23,6 +23,7 @@
     "hint": "Pulls the date and the tab bar closer to the top and bottom of the screen. Turn this on when the installed app already leaves a gap there."
   },
   "auth": {
+    "nativeEmailFollowup": "Finish the process in your browser, then return to Upwards and sign in.",
     "title": "Sync account",
     "signedInAs": "Signed in as",
     "unknownEmail": "Unknown email",

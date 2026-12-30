@@ -33,6 +33,7 @@
     "helperSignIn": "Sign in to send feedback from inside the app."
   },
   "updateRequired": {
+    "nativeDescription": "Install a newer version of Upwards over this one without uninstalling it. Your changes are saved on this device and will upload after the update.",
     "title": "Update required",
     "description": "This version of Upwards can no longer sync. Your changes are saved on this device and will upload after the update.",
     "pending_one": "{{count}} change is waiting to upload.",

@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { useOnlineStatus } from "@/hooks/use-online-status";
 import { isYouMode } from "@/lib/app-mode";
 import { useAuth } from "@/lib/use-auth";
+import { isNativeBuild } from "@/lib/platform/native";
 
 const emailId = "sign-in-email";
 const passwordId = "sign-in-password";
@@ -132,6 +133,9 @@ export function SignInScreen() {
             className={`text-sm ${confirmationSent ? "text-green" : "text-destructive"}`}
           >
             {authError}
+            {confirmationSent &&
+              isNativeBuild &&
+              ` ${t("auth.nativeEmailFollowup")}`}
           </p>
         ) : null}
 

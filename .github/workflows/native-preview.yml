@@ -1,0 +1,41 @@
+name: Native preview
+
+on:
+  pull_request:
+    paths:
+      - "app/**"
+      - ".github/workflows/native-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    name: macOS native build
+    runs-on: macos-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+      - name: Install Rust
+        run: rustup update stable && rustup default stable
+      - name: Install frontend
+        run: pnpm install --frozen-lockfile
+      - name: Check native app bundle
+        run: pnpm tauri build --debug --bundles app --ci
+      - name: Verify native and web PWA builds are isolated
+        run: |
+          test -f dist-native/index.html
+          test ! -f dist-native/sw.js
+          test ! -f dist-native/registerSW.js
+          pnpm build
+          test -f dist/sw.js

@@ -60,59 +60,77 @@ const listOfDrinks = [
 ];
 const randomPhrase = `${listOfFoodAdjectives[Math.floor(Math.random() * listOfFoodAdjectives.length)]} ${listOfFlavors[Math.floor(Math.random() * listOfFlavors.length)]} ${listOfDrinks[Math.floor(Math.random() * listOfDrinks.length)]}`;
 
-export default defineConfig({
-  define: {
-    "import.meta.env.VITE_APP_BUILD_TIMESTAMP": JSON.stringify(buildStamp),
-    "import.meta.env.VITE_APP_RANDOM_PHRASE": JSON.stringify(randomPhrase),
-  },
-  plugins: [
-    react(),
-    VitePWA({
-      registerType: "autoUpdate",
-      includeAssets: [
-        "favicon.ico",
-        "favicon-32x32.png",
-        "apple-touch-icon.png",
-        "icon-192x192.png",
-        "icon-512x512.png",
-      ],
-      manifest: {
-        name: "Upwards",
-        short_name: "Upwards",
-        description:
-          "Plan your day, track habits and focused time, and reflect — all locally first.",
-        categories: ["productivity", "lifestyle"],
-        theme_color: "#f4efe6",
-        background_color: "#f4efe6",
-        // Keep Android's status and navigation bars visible while still
-        // launching outside of the browser's URL bar.
-        display: "standalone",
-        start_url: "/",
-        icons: [
-          {
-            src: "icon-192x192.png",
-            sizes: "192x192",
-            type: "image/png",
-            purpose: "any",
+export default defineConfig(({ mode }) => {
+  const native = mode === "native";
+  const host = process.env.TAURI_DEV_HOST;
+  return {
+    define: {
+      "import.meta.env.VITE_APP_BUILD_TIMESTAMP": JSON.stringify(buildStamp),
+      "import.meta.env.VITE_APP_RANDOM_PHRASE": JSON.stringify(randomPhrase),
+    },
+    plugins: [
+      react(),
+      !native &&
+        VitePWA({
+          registerType: "autoUpdate",
+          includeAssets: [
+            "favicon.ico",
+            "favicon-32x32.png",
+            "apple-touch-icon.png",
+            "icon-192x192.png",
+            "icon-512x512.png",
+          ],
+          manifest: {
+            name: "Upwards",
+            short_name: "Upwards",
+            description:
+              "Plan your day, track habits and focused time, and reflect — all locally first.",
+            categories: ["productivity", "lifestyle"],
+            theme_color: "#f4efe6",
+            background_color: "#f4efe6",
+            // Keep Android's status and navigation bars visible while still
+            // launching outside of the browser's URL bar.
+            display: "standalone",
+            start_url: "/",
+            icons: [
+              {
+                src: "icon-192x192.png",
+                sizes: "192x192",
+                type: "image/png",
+                purpose: "any",
+              },
+              {
+                src: "icon-512x512.png",
+                sizes: "512x512",
+                type: "image/png",
+                purpose: "any",
+              },
+            ],
           },
-          {
-            src: "icon-512x512.png",
-            sizes: "512x512",
-            type: "image/png",
-            purpose: "any",
+          workbox: {
+            globPatterns: ["**/*.{js,css,html,ico,png,jpg,jpeg,svg,woff2}"],
+            runtimeCaching: [],
           },
-        ],
-      },
-      workbox: {
-        globPatterns: ["**/*.{js,css,html,ico,png,jpg,jpeg,svg,woff2}"],
-        runtimeCaching: [],
-      },
-    }),
-  ],
-  resolve: {
-    alias: { "@": path.resolve(__dirname, "./src") },
-  },
-  test: {
-    environment: "node",
-  },
+        }),
+    ],
+    build: { outDir: native ? "dist-native" : "dist" },
+    ...(native
+      ? {
+          clearScreen: false,
+          server: {
+            port: 1420,
+            strictPort: true,
+            host: host || "localhost",
+            hmr: host ? { protocol: "ws", host, port: 1421 } : undefined,
+            watch: { ignored: ["**/src-tauri/**"] },
+          },
+        }
+      : {}),
+    resolve: {
+      alias: { "@": path.resolve(__dirname, "./src") },
+    },
+    test: {
+      environment: "node",
+    },
+  };
 });

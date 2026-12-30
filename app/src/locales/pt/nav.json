@@ -33,6 +33,7 @@
     "helperSignIn": "Entre na sua conta para enviar feedback pelo app."
   },
   "updateRequired": {
+    "nativeDescription": "Instale uma versão mais recente do Upwards por cima desta, sem desinstalá-la. Suas alterações estão salvas neste dispositivo e serão enviadas depois da atualização.",
     "title": "Atualização necessária",
     "description": "Esta versão do Upwards não consegue mais sincronizar. Suas alterações estão salvas neste dispositivo e serão enviadas depois da atualização.",
     "pending_one": "{{count}} alteração aguardando envio.",

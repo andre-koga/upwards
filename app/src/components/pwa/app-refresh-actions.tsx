@@ -13,6 +13,7 @@ import {
 import { syncEngine } from "@/lib/sync";
 import { useAuth } from "@/lib/use-auth";
 import { cn } from "@/lib/utils";
+import { isNativeBuild } from "@/lib/platform/native";
 
 type SyncNotice = "synced" | "failed" | null;
 
@@ -94,12 +95,14 @@ export function AppRefreshActions({
           disabled={syncDisabled}
           onClick={() => void handleSync()}
         />
-        <SettingsActionRow
-          icon={ArrowDownToLine}
-          label={updateLabel}
-          disabled={!online || updateBusy}
-          onClick={() => void handleUpdate()}
-        />
+        {!isNativeBuild && (
+          <SettingsActionRow
+            icon={ArrowDownToLine}
+            label={updateLabel}
+            disabled={!online || updateBusy}
+            onClick={() => void handleUpdate()}
+          />
+        )}
         <p
           className={cn(
             "px-4 text-xs tabular-nums text-muted-foreground",
@@ -116,7 +119,12 @@ export function AppRefreshActions({
 
   return (
     <div className={cn("space-y-2", className)}>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div
+        className={cn(
+          "grid grid-cols-1 gap-2",
+          !isNativeBuild && "sm:grid-cols-2"
+        )}
+      >
         <Button
           type="button"
           variant="outline"
@@ -129,20 +137,22 @@ export function AppRefreshActions({
             ? t("sync.refresh.syncing")
             : t("sync.refresh.syncNow")}
         </Button>
-        <Button
-          type="button"
-          variant="outline"
-          className="min-h-11"
-          onClick={() => void handleUpdate()}
-          disabled={!online || updateBusy}
-          aria-busy={updateBusy}
-        >
-          {updatePhase === "checking"
-            ? t("sync.refresh.checking")
-            : updatePhase === "updating"
-              ? t("sync.refresh.updating")
-              : t("sync.refresh.checkUpdate")}
-        </Button>
+        {!isNativeBuild && (
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            onClick={() => void handleUpdate()}
+            disabled={!online || updateBusy}
+            aria-busy={updateBusy}
+          >
+            {updatePhase === "checking"
+              ? t("sync.refresh.checking")
+              : updatePhase === "updating"
+                ? t("sync.refresh.updating")
+                : t("sync.refresh.checkUpdate")}
+          </Button>
+        )}
       </div>
       {status ? (
         <p

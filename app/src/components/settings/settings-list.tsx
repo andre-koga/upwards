@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { isNativeBuild } from "@/lib/platform/native";
 
 /**
  * The Settings page is a plain grouped list: a small spaced label, then one
@@ -220,6 +221,17 @@ export function SettingsActionRow({
       <Button variant="bare" className={className} asChild>
         <a
           href={target.href}
+          onClick={
+            isNativeBuild
+              ? (event) => {
+                  event.preventDefault();
+                  const url = event.currentTarget.href;
+                  void import("@tauri-apps/plugin-opener")
+                    .then(({ openUrl }) => openUrl(url))
+                    .catch(() => console.warn("Could not open external link"));
+                }
+              : undefined
+          }
           target="_blank"
           rel="noopener noreferrer"
           aria-label={ariaLabel}
