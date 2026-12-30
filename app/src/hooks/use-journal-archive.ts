@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { db } from "@/lib/db";
+import { collapseRedundantJournalDays } from "@/lib/journal/duplicate-days";
 import type { JournalEntry, Memory } from "@/lib/db/types";
 import {
   JOURNAL_ARCHIVE_PAGE_SIZE,
@@ -54,7 +55,7 @@ export function useJournalArchive(filters: JournalArchiveFilters) {
         db.journalEntries.filter((e) => journalEntryHasContent(e)).toArray(),
         db.memories.toArray(),
       ]);
-      setAllEntries(rows);
+      setAllEntries(collapseRedundantJournalDays(rows));
       setAllMemories(recordMemories(memoryRows));
       setTrashedMemories(memoryRows.filter((m) => Boolean(m.deleted_at)));
     } catch (err) {

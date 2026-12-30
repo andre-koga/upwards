@@ -109,7 +109,9 @@ export async function restoreJournalRevision(
   if (!revision) return "missing";
 
   const target = revisionFields(revision);
-  const existing = await journalEntryForDate(revision.entry_date);
+  const existing = await journalEntryForDate(revision.entry_date, {
+    forWrite: true,
+  });
   if (existing && !hasJournalChange(summarizeJournalChange(existing, target))) {
     return "unchanged";
   }

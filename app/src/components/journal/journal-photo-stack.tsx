@@ -1,5 +1,5 @@
 import { useState, type MouseEvent } from "react";
-import { usePhotoUrl } from "@/hooks/use-media-url";
+import { FullPhoto } from "./full-photo";
 import { StoredPhoto } from "./stored-photo";
 import { useTranslation } from "react-i18next";
 import MediaLightbox from "@/components/journal/media-lightbox";
@@ -36,7 +36,6 @@ export default function JournalPhotoStack({
   const lightboxOpen = lightbox !== null && !isStale && lightbox.open;
   const lightboxIndex = lightbox !== null && !isStale ? lightbox.index : 0;
 
-  const lightboxUrl = usePhotoUrl(photoPaths[lightboxIndex], lightboxOpen);
   if (photoPaths.length === 0) return null;
 
   const visibleCount = Math.min(photoPaths.length, 3);
@@ -120,18 +119,14 @@ export default function JournalPhotoStack({
         nextLabel={t("archive.nextPhoto")}
         closeLabel={t("archive.closePhoto")}
       >
-        {lightboxUrl ? (
-          <img
-            src={lightboxUrl}
+        {lightboxOpen && photoPaths[lightboxIndex] ? (
+          <FullPhoto
+            key={photoPaths[lightboxIndex]}
+            path={photoPaths[lightboxIndex]}
             alt={t("upload.photoAlt", { index: lightboxIndex + 1 })}
             className="max-h-[90dvh] max-w-[90dvw] rounded-lg object-contain shadow-2xl"
-            draggable={false}
           />
-        ) : (
-          <div className="flex h-64 w-64 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-            {t("archive.photoUnavailable")}
-          </div>
-        )}
+        ) : null}
       </MediaLightbox>
     </>
   );

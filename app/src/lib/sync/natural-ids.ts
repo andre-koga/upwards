@@ -1,5 +1,5 @@
 import { v5 as uuidv5 } from "uuid";
-import { getCachedUserId } from "@/lib/supabase";
+import { getQueueAccountId } from "@/lib/supabase";
 import { getOrCreateDeviceId } from "./device-id";
 
 /** Stable namespace so every device computes the same journal/daily-entry IDs. */
@@ -16,7 +16,9 @@ export function syncUserKey(
 }
 
 export function currentSyncUserKey(): string {
-  return syncUserKey(getCachedUserId());
+  // Use the same persisted account identity as the operation queue during
+  // session restoration, instead of minting a guest ID for a signed-in account.
+  return syncUserKey(getQueueAccountId());
 }
 
 export function naturalJournalId(userKey: string, date: string): string {
