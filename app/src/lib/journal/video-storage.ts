@@ -1,3 +1,4 @@
+import { putMedia } from "@/lib/drive/storage";
 import {
   supabase,
   isSupabaseConfigured,
@@ -54,33 +55,15 @@ export async function uploadJournalVideo(
   const timestamp = Date.now();
   const path = `${userId}/${entryDate}/${timestamp}-${safeName}`;
 
-  const { data, error } = await supabase.storage
-    .from(JOURNAL_VIDEO_BUCKET)
-    .upload(path, compressed, {
-      cacheControl: "3600",
-      upsert: false,
-    });
-
-  if (error || !data) {
+  try {
+    if ((await putMedia(JOURNAL_VIDEO_BUCKET, path, compressed)) !== "uploaded")
+      throw new Error("Video already exists");
+    return path;
+  } catch (error) {
     throw new JournalVideoUploadError(
-      error?.message ?? "Failed to upload video."
+      error instanceof Error ? error.message : "Failed to upload video."
     );
   }
-
-  return data.path;
-}
-
-export function getJournalVideoPlaybackUrl(videoPath: string): string | null {
-  const normalizedPath = toJournalVideoPath(videoPath);
-  if (!normalizedPath || !isSupabaseConfigured || !supabase) {
-    return null;
-  }
-
-  const { data } = supabase.storage
-    .from(JOURNAL_VIDEO_BUCKET)
-    .getPublicUrl(normalizedPath);
-
-  return data?.publicUrl ?? null;
 }
 
 export function toJournalVideoPath(videoPathOrLegacyUrl: string): string {

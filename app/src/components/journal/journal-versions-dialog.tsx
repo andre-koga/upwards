@@ -1,3 +1,4 @@
+import { StoredPhoto } from "./stored-photo";
 import { useState } from "react";
 import { History } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -5,7 +6,7 @@ import { FormDialog } from "@/components/forms";
 import { Button } from "@/components/ui/button";
 import { describeJournalChange } from "@/components/journal/describe-journal-change";
 import { useJournalRevisions } from "@/components/journal/hooks/use-journal-revisions";
-import { getJournalPhotoUrl } from "@/lib/journal";
+
 import {
   hasJournalChange,
   summarizeJournalChange,
@@ -199,24 +200,22 @@ function VersionBody({ revision }: { revision: JournalEntryRevision }) {
           {shown.length > 0 || revision.video_path ? (
             <div className="flex flex-wrap items-center gap-1.5 pt-1">
               {shown.map((path, index) => {
-                const url = getJournalPhotoUrl(path);
                 return (
                   <span
                     key={path}
                     className="relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl bg-muted text-xs text-muted-foreground"
                   >
-                    {url ? (
-                      <img
-                        src={url}
-                        alt={t("upload.photoAlt", { index: index + 1 })}
-                        className="h-full w-full object-cover"
-                        draggable={false}
-                      />
-                    ) : (
-                      <span className="sr-only">
-                        {t("archive.photoUnavailable")}
-                      </span>
-                    )}
+                    <StoredPhoto
+                      path={path}
+                      alt={t("upload.photoAlt", { index: index + 1 })}
+                      className="h-full w-full object-cover"
+                      draggable={false}
+                      fallback={
+                        <span className="sr-only">
+                          {t("archive.photoUnavailable")}
+                        </span>
+                      }
+                    />
                   </span>
                 );
               })}

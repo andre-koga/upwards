@@ -1,5 +1,6 @@
+import { invalidateMediaProvider } from "@/lib/drive/storage";
 import { useEffect, useState } from "react";
-import { Cloud, Copy, RefreshCw } from "lucide-react";
+import { Cloud, Copy, RefreshCw, HardDrive } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   SettingsActionRow,
@@ -9,6 +10,7 @@ import {
 import {
   copyMediaToDrive,
   driveStatus,
+  enableDriveMedia,
   startDrive,
   type CopyProgress,
 } from "@/lib/drive/migrate";
@@ -16,6 +18,7 @@ import {
 export function GoogleDriveCard() {
   const { t } = useTranslation("settings");
   const [connected, setConnected] = useState<boolean | null>(null);
+  const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<CopyProgress | null>(null);
   const [failed, setFailed] = useState(false);
@@ -23,7 +26,10 @@ export function GoogleDriveCard() {
     let active = true;
     void driveStatus()
       .then((result) => {
-        if (active) setConnected(result.connected);
+        if (active) {
+          setConnected(result.connected);
+          setEnabled(result.enabled);
+        }
       })
       .catch(() => {});
     return () => {
@@ -48,11 +54,15 @@ export function GoogleDriveCard() {
     <SettingsGroup
       id="google-drive"
       title={t("drive.title")}
-      footer={t("drive.description")}
+      footer={t(enabled ? "drive.liveDescription" : "drive.description")}
     >
       <SettingsValueRow
         label={t("drive.status")}
         value={t(connected ? "drive.connected" : "drive.disconnected")}
+      />
+      <SettingsValueRow
+        label={t("drive.provider")}
+        value={t(enabled ? "drive.live" : "drive.legacy")}
       />
       <SettingsActionRow
         icon={Cloud}
@@ -77,11 +87,14 @@ export function GoogleDriveCard() {
         disabled={busy}
         onClick={() =>
           void run(async () => {
-            setConnected((await driveStatus()).connected);
+            const result = await driveStatus();
+            setConnected(result.connected);
+            setEnabled(result.enabled);
+            invalidateMediaProvider();
           })
         }
       />
-      {connected && (
+      {connected && !enabled && (
         <SettingsActionRow
           icon={Copy}
           label={t("drive.copy")}
@@ -90,8 +103,39 @@ export function GoogleDriveCard() {
           disabled={busy}
           onClick={() =>
             void run(async () => {
+              if ((await driveStatus()).enabled) {
+                setEnabled(true);
+                return;
+              }
               setProgress(null);
               setProgress(await copyMediaToDrive(setProgress));
+            })
+          }
+        />
+      )}
+      {connected && !enabled && (
+        <SettingsActionRow
+          icon={HardDrive}
+          label={t("drive.activate")}
+          hint={t("drive.activateHint")}
+          busy={busy}
+          disabled={busy}
+          onClick={() =>
+            void run(async () => {
+              if ((await driveStatus()).enabled) {
+                setEnabled(true);
+                return;
+              }
+              if (!window.confirm(t("drive.confirm"))) return;
+              setProgress(null);
+              const result = await copyMediaToDrive(setProgress);
+              setProgress(result);
+              if (result.verified !== result.total)
+                throw new Error("Incomplete copy");
+              if (!(await enableDriveMedia()).enabled)
+                throw new Error("Activation failed");
+              invalidateMediaProvider();
+              setEnabled(true);
             })
           }
         />
@@ -106,6 +150,7 @@ export function GoogleDriveCard() {
           progress.verified === progress.total &&
           !busy &&
           !failed && <p>{t("drive.verified")}</p>}
+        {enabled && <p>{t("drive.activated")}</p>}
         {failed && <p className="text-destructive">{t("drive.failed")}</p>}
         {new URLSearchParams(window.location.search).get("drive") ===
           "failed" && (

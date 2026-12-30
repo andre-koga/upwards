@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { putMedia, readMedia } from "@/lib/drive/storage";
 import { toJournalVideoPath } from "@/lib/journal/video-storage";
 import {
   PHOTO_BUCKET,
@@ -62,14 +62,7 @@ export function collectClipRefs(tables: BackupTables): ClipRef[] {
 }
 
 export async function downloadMedia(ref: MediaRef): Promise<Blob> {
-  if (!supabase) throw new MediaUnavailableError("Storage is not configured");
-  const { data, error } = await supabase.storage
-    .from(ref.bucket)
-    .download(ref.path);
-  if (error || !data) {
-    throw new MediaUnavailableError(error?.message ?? "Download failed");
-  }
-  return data;
+  return readMedia(ref.bucket, ref.path);
 }
 
 export async function describeMedia(
@@ -89,31 +82,17 @@ export async function describeMedia(
   };
 }
 
-function isAlreadyExists(error: unknown): boolean {
-  const record = error as { statusCode?: unknown; message?: unknown } | null;
-  return (
-    String(record?.statusCode ?? "") === "409" ||
-    /already exists|duplicate/i.test(String(record?.message ?? ""))
-  );
-}
-
 async function uploadIfAbsent(
   bucket: MediaBucket,
   path: string,
   bytes: Uint8Array,
   contentType: string | null
 ): Promise<"uploaded" | "exists"> {
-  if (!supabase) throw new MediaUnavailableError("Storage is not configured");
-  const { error } = await supabase.storage
-    .from(bucket)
-    .upload(path, new Blob([bytes as Uint8Array<ArrayBuffer>]), {
-      cacheControl: "3600",
-      upsert: false,
-      ...(contentType ? { contentType } : {}),
-    });
-  if (!error) return "uploaded";
-  if (isAlreadyExists(error)) return "exists";
-  throw new MediaUnavailableError(error.message);
+  return putMedia(
+    bucket,
+    path,
+    new Blob([bytes as Uint8Array<ArrayBuffer>], { type: contentType ?? "" })
+  );
 }
 
 function contentAddressedPath(path: string, sha256: string): string {

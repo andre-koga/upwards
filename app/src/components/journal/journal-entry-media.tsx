@@ -7,7 +7,8 @@ import JournalVideoSection from "@/components/journal/journal-video-section";
 import MediaLightbox from "@/components/journal/media-lightbox";
 import { Button } from "@/components/ui/button";
 import { useOnlineStatus } from "@/hooks/use-online-status";
-import { getJournalVideoPlaybackUrl } from "@/lib/journal";
+import { useVideoUrl } from "@/hooks/use-media-url";
+import { useViewportMedia } from "@/hooks/use-viewport-media";
 import { useAccountSettings } from "@/lib/use-account-settings";
 
 /**
@@ -24,13 +25,15 @@ export function JournalEntryClip({
   const clipEnabled = useAccountSettings().dailyClip === true;
   const [open, setOpen] = useState(false);
 
-  const videoSrc = entry.video_path
-    ? getJournalVideoPlaybackUrl(entry.video_path)
-    : null;
-  if (!clipEnabled || !(videoSrc || entry.video_thumbnail)) return null;
+  const { ref, near } = useViewportMedia<HTMLDivElement>();
+  const videoSrc = useVideoUrl(
+    entry.video_path,
+    clipEnabled && isOnline && (near || open)
+  );
+  if (!clipEnabled || !(entry.video_path || entry.video_thumbnail)) return null;
 
   return (
-    <>
+    <div ref={ref}>
       <JournalVideoSection
         videoSrc={videoSrc ?? ""}
         canPlay={isOnline && Boolean(videoSrc)}
@@ -60,7 +63,7 @@ export function JournalEntryClip({
           />
         ) : null}
       </MediaLightbox>
-    </>
+    </div>
   );
 }
 

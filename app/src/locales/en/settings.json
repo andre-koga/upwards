@@ -507,7 +507,7 @@
   },
   "drive": {
     "title": "Google Drive",
-    "description": "Private media copy for the owner. Upwards still reads and writes Supabase Storage until a separate cutover. Keep your originals.",
+    "description": "Copy your journal media to private Google Drive storage, then activate it when ready. Keep the Supabase originals until the new storage is tested.",
     "status": "Connection",
     "connected": "Connected",
     "disconnected": "Not connected",
@@ -519,6 +519,14 @@
     "progress": "Verified {{verified}} of {{total}} files.",
     "verified": "Copy verified. Do not delete the Supabase originals yet.",
     "failed": "Copy or connection failed. Your originals are unchanged; retry after checking the connection.",
-    "authFailed": "Google authorization failed. Check the configured account and connection."
+    "authFailed": "Google authorization failed. Check the configured account and connection.",
+    "provider": "Media storage",
+    "live": "Google Drive",
+    "legacy": "Supabase",
+    "activate": "Verify and activate Google Drive",
+    "activateHint": "Re-checks every original before switching this account. Keep other devices closed during verification.",
+    "confirm": "Switch journal media storage to Google Drive after verifying the copy? Close Upwards on other devices first. Old app versions will no longer be able to upload or delete media. Original files will be retained.",
+    "liveDescription": "New attachments are stored in Google Drive. Original Supabase files are retained for safety; test photos, clips and backups before cleanup.",
+    "activated": "Google Drive is active. Update Upwards on your other devices before using media."
   }
 }

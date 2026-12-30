@@ -1,3 +1,4 @@
+import { StoredPhoto } from "@/components/journal/stored-photo";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ImagePlus, Loader2, X } from "lucide-react";
@@ -14,7 +15,6 @@ import type { Memory } from "@/lib/db/types";
 import { MEMORY_PHOTO_LIMIT, MEMORY_TEXT_LIMIT } from "@/lib/memories";
 import {
   deleteMemoryPhoto,
-  getMemoryPhotoUrl,
   uploadMemoryPhoto,
 } from "@/lib/memory-photo-storage";
 
@@ -185,8 +185,8 @@ export function MemoryEditDialog({
           <div className="flex flex-wrap gap-2">
             {photos.map((path, index) => (
               <div key={path} className="relative h-16 w-16">
-                <img
-                  src={getMemoryPhotoUrl(path) ?? ""}
+                <StoredPhoto
+                  path={path}
                   alt={t("photoAlt", { index: index + 1 })}
                   className="h-full w-full rounded-md object-cover"
                 />

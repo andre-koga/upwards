@@ -1,3 +1,4 @@
+import { putMedia, removeMedia } from "@/lib/drive/storage";
 import {
   supabase,
   isSupabaseConfigured,
@@ -40,20 +41,15 @@ export async function uploadJournalPhoto(
   const timestamp = Date.now();
   const path = `${userId}/${entryDate}/${timestamp}-${safeName}`;
 
-  const { data, error } = await supabase.storage
-    .from(JOURNAL_PHOTO_BUCKET)
-    .upload(path, compressed, {
-      cacheControl: "3600",
-      upsert: false,
-    });
-
-  if (error || !data) {
+  try {
+    if ((await putMedia(JOURNAL_PHOTO_BUCKET, path, compressed)) !== "uploaded")
+      throw new Error("Photo already exists");
+    return path;
+  } catch (error) {
     throw new JournalPhotoUploadError(
-      error?.message ?? "Failed to upload photo."
+      error instanceof Error ? error.message : "Failed to upload photo."
     );
   }
-
-  return data.path;
 }
 
 export async function deleteJournalPhoto(photoPath: string): Promise<void> {
@@ -67,25 +63,11 @@ export async function deleteJournalPhoto(photoPath: string): Promise<void> {
     return;
   }
 
-  const { error } = await supabase.storage
-    .from(JOURNAL_PHOTO_BUCKET)
-    .remove([path]);
-
-  if (error) {
+  try {
+    await removeMedia(JOURNAL_PHOTO_BUCKET, path);
+  } catch (error) {
     throw new JournalPhotoUploadError(
-      error.message ?? "Failed to delete photo."
+      error instanceof Error ? error.message : "Failed to delete photo."
     );
   }
-}
-
-export function getJournalPhotoUrl(photoPath: string): string | null {
-  if (!photoPath.trim() || !isSupabaseConfigured || !supabase) {
-    return null;
-  }
-
-  const { data } = supabase.storage
-    .from(JOURNAL_PHOTO_BUCKET)
-    .getPublicUrl(photoPath);
-
-  return data?.publicUrl ?? null;
 }

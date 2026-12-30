@@ -21,6 +21,19 @@ export const supabase = isSupabaseConfigured
 // engine never needs to make a network call just to read the current user.
 
 let _cachedSession: Session | null = null;
+const accountListeners = new Set<() => void>();
+function cacheSession(session: Session | null) {
+  const previous = _cachedSession?.user?.id ?? null;
+  _cachedSession = session;
+  if ((session?.user?.id ?? null) !== previous)
+    for (const listener of accountListeners) listener();
+}
+export function subscribeCachedUserId(listener: () => void) {
+  accountListeners.add(listener);
+  return () => {
+    accountListeners.delete(listener);
+  };
+}
 
 if (supabase) {
   const isNetworkAuthError = (error: unknown): boolean => {
@@ -34,7 +47,7 @@ if (supabase) {
   };
 
   const clearInvalidSession = async () => {
-    _cachedSession = null;
+    cacheSession(null);
     try {
       await supabase.auth.signOut({ scope: "local" });
     } catch {
@@ -44,7 +57,7 @@ if (supabase) {
 
   const validateSession = async (session: Session | null) => {
     if (!session) {
-      _cachedSession = null;
+      cacheSession(null);
       return;
     }
 
@@ -60,7 +73,7 @@ if (supabase) {
 
       // For transient non-local failures (e.g. brief mobile wake/background), keep
       // the local session and rely on future auth events to reconcile.
-      _cachedSession = session;
+      cacheSession(session);
       return;
     }
 
@@ -69,18 +82,18 @@ if (supabase) {
       return;
     }
 
-    _cachedSession = session;
+    cacheSession(session);
   };
 
   // Populate cache immediately from storage (no network round-trip needed)
   supabase.auth.getSession().then(({ data }) => {
-    _cachedSession = data.session ?? null;
+    cacheSession(data.session ?? null);
     void validateSession(data.session ?? null);
   });
 
   // Stay up to date reactively — prime cache synchronously so sync can run on reload.
   supabase.auth.onAuthStateChange((_event, session) => {
-    _cachedSession = session;
+    cacheSession(session);
     void validateSession(session);
   });
 }

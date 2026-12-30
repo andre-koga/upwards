@@ -507,7 +507,7 @@
   },
   "drive": {
     "title": "Google Drive",
-    "description": "Cópia privada da mídia do proprietário. O Upwards ainda usa o armazenamento do Supabase até uma migração separada. Mantenha os originais.",
+    "description": "Copie as mídias do diário para o Google Drive privado e ative-o quando estiver pronto. Mantenha os originais no Supabase até testar o novo armazenamento.",
     "status": "Conexão",
     "connected": "Conectado",
     "disconnected": "Não conectado",
@@ -519,6 +519,14 @@
     "progress": "{{verified}} de {{total}} arquivos verificados.",
     "verified": "Cópia verificada. Ainda não exclua os originais do Supabase.",
     "failed": "Falha na cópia ou conexão. Os originais não foram alterados; verifique a conexão e tente novamente.",
-    "authFailed": "Falha na autorização do Google. Confira a conta configurada e a conexão."
+    "authFailed": "Falha na autorização do Google. Confira a conta configurada e a conexão.",
+    "provider": "Armazenamento de mídias",
+    "live": "Google Drive",
+    "legacy": "Supabase",
+    "activate": "Verificar e ativar Google Drive",
+    "activateHint": "Verifica todos os originais antes de mudar esta conta. Feche o app nos outros dispositivos durante a verificação.",
+    "confirm": "Mudar o armazenamento de mídias do diário para o Google Drive após verificar a cópia? Feche o Upwards nos outros dispositivos. Versões antigas não poderão enviar ou excluir mídias. Os arquivos originais serão mantidos.",
+    "liveDescription": "Novos anexos são armazenados no Google Drive. Os originais do Supabase são mantidos por segurança; teste fotos, vídeos e backups antes da limpeza.",
+    "activated": "O Google Drive está ativo. Atualize o Upwards nos outros dispositivos antes de usar mídias."
   }
 }

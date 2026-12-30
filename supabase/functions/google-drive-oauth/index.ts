@@ -168,14 +168,16 @@ async function callback(request: Request, config: Config) {
     ? await cipher(config, row.user_id, result.refresh_token, true)
     : previous?.encrypted_refresh_token;
   if (!encrypted) return finish(false);
-  const { error: saveError } = await config.admin
-    .from("google_drive_connections")
-    .upsert({
-      user_id: row.user_id,
-      google_account_id: account,
-      encrypted_refresh_token: encrypted,
-      updated_at: new Date().toISOString(),
-    });
+  const values = {
+    google_account_id: account,
+    encrypted_refresh_token: encrypted,
+    updated_at: new Date().toISOString(),
+  };
+  // Reconnection must never reset the live provider flag.
+  const connections = config.admin.from("google_drive_connections");
+  const { error: saveError } = previous
+    ? await connections.update(values).eq("user_id", row.user_id)
+    : await connections.insert({ user_id: row.user_id, ...values });
   return finish(!saveError);
 }
 
@@ -239,12 +241,21 @@ Deno.serve(async (request) => {
     }
     const { data: connection, error } = await config.admin
       .from("google_drive_connections")
-      .select("encrypted_refresh_token")
+      .select("encrypted_refresh_token,media_enabled")
       .eq("user_id", user.id)
       .maybeSingle();
     if (error) throw new Error("Could not read connection");
     if (action === "status")
-      return json(200, { connected: Boolean(connection) });
+      return json(200, { connected: Boolean(connection), enabled: connection?.media_enabled === true });
+    if (action === "enable-media") {
+      if (!connection) return json(409, { error: "Connect Google Drive first" });
+      const { error: enableError } = await config.admin
+        .from("google_drive_connections")
+        .update({ media_enabled: true })
+        .eq("user_id", user.id);
+      if (enableError) throw new Error("Could not enable media");
+      return json(200, { enabled: true });
+    }
     if (action === "token") {
       if (!connection)
         return json(409, { error: "Connect Google Drive first" });

@@ -1,3 +1,4 @@
+import { useVideoUrl } from "@/hooks/use-media-url";
 import {
   useCallback,
   useEffect,
@@ -14,7 +15,6 @@ import {
 } from "@/lib/journal/edit-request";
 import { HOLD_ACTION_DELAY_MS } from "@/lib/constants";
 import {
-  getJournalVideoPlaybackUrl,
   mergeJournalLocationRoute,
   normalizeJournalLocationRoute,
 } from "@/lib/journal";
@@ -71,9 +71,12 @@ export default function JournalCard({
   const { summaries: revisionSummaries, reload: reloadRevisions } =
     useJournalRevisionSummaries(journal.entryUpdatedAt);
 
-  const videoPlaybackSrc = getJournalVideoPlaybackUrl(journal.draftVideoPath);
+  const videoPlaybackSrc = useVideoUrl(
+    journal.draftVideoPath,
+    clipEnabled && isOnline
+  );
 
-  const journalThumbnail: JournalThumbnailSource | null = videoPlaybackSrc
+  const journalThumbnail: JournalThumbnailSource | null = journal.draftVideoPath
     ? {
         videoSrc: videoPlaybackSrc,
         storedThumbnail: journal.videoThumbnail,
@@ -245,7 +248,7 @@ export default function JournalCard({
           )}
           onClick={handleJournalCardClick}
         >
-          {clipEnabled && videoPlaybackSrc ? (
+          {clipEnabled && journal.draftVideoPath ? (
             // The day's photos lie on the clip's corner like prints tossed
             // onto a still, so the day's media reads as one pile.
             <div
@@ -255,7 +258,7 @@ export default function JournalCard({
               )}
             >
               <JournalVideoSection
-                videoSrc={videoPlaybackSrc}
+                videoSrc={videoPlaybackSrc ?? ""}
                 canPlay={isOnline}
                 thumbnail={journalThumbnail}
                 onThumbnailGenerated={(thumb) => {
