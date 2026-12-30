@@ -8,6 +8,8 @@ import { PrivacyOptInsCard } from "@/components/settings/privacy-opt-ins-card";
 import { AuthCard } from "@/components/settings/auth-card";
 import { SyncCard } from "@/components/settings/sync-card";
 import { AiCard } from "@/components/settings/ai-card";
+import { isNativeBuild } from "@/lib/platform/native";
+import { GoogleDriveCard } from "@/components/settings/google-drive-card";
 import { BackupCard } from "@/components/settings/backup-card";
 import { AboutCard } from "@/components/settings/navigation-cards";
 import {
@@ -26,7 +28,7 @@ import { AppWindow } from "lucide-react";
  */
 export default function SettingsPage() {
   const { t } = useTranslation("settings");
-  const { isSupabaseConfigured } = useAuth();
+  const { isSupabaseConfigured, isAuthed } = useAuth();
   const guest = useIsGuest();
   const buildLabel = import.meta.env.VITE_APP_BUILD_TIMESTAMP ?? "dev";
   const randomPhrase = import.meta.env.VITE_APP_RANDOM_PHRASE ?? "hey there!";
@@ -49,6 +51,7 @@ export default function SettingsPage() {
       {isSupabaseConfigured ? <AuthCard /> : null}
       {guest ? null : <SyncCard />}
       {isYouMode ? null : <BackupCard />}
+      {isAuthed && !isYouMode && !isNativeBuild ? <GoogleDriveCard /> : null}
       {isSupabaseConfigured && !isYouMode ? <AiCard /> : null}
       {isYouMode ? (
         <SettingsGroup title={t("fullApp.title")}>

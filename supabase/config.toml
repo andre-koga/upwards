@@ -388,3 +388,8 @@ s3_region = "env(S3_REGION)"
 s3_access_key = "env(S3_ACCESS_KEY)"
 # Configures AWS_SECRET_ACCESS_KEY for S3 bucket
 s3_secret_key = "env(S3_SECRET_KEY)"
+
+# Google redirects to the callback without a Supabase JWT; every POST action
+# explicitly validates the caller's Supabase access token and owner UUID.
+[functions.google-drive-oauth]
+verify_jwt = false
