@@ -154,9 +154,14 @@ export default function JournalPage() {
     [allEntries, allMemories]
   );
   const term = searchInput.split(/\s+/).at(-1) ?? "";
-  const suggestions = tags
-    .filter((item) => fold(item.tag).includes(fold(term)))
-    .slice(0, 12);
+  const suggestions =
+    term.startsWith("#") || term.startsWith("@")
+      ? tags
+          .filter((item) => fold(item.tag).startsWith(fold(term)))
+          .slice(0, 12)
+      : expanded && !term
+        ? tags.slice(0, 12)
+        : [];
   useLayoutEffect(() => {
     scrollAppToTop();
   }, []);
@@ -404,8 +409,10 @@ export default function JournalPage() {
   return (
     <AppPageShell
       title={t("archive.title")}
+      subtitle={t("archive.subtitle")}
+      align="center"
       actions={!loading && <ReelDialog entries={allEntries} />}
-      className="space-y-4 px-4"
+      className="space-y-5 px-3 md:px-4"
     >
       <div
         className={cn(
@@ -761,7 +768,7 @@ export default function JournalPage() {
           <aside
             key={readerDate}
             aria-label={t("reader.rail")}
-            className="rounded-3xl border bg-card p-4 [overflow-wrap:anywhere] md:sticky md:top-4 md:max-h-[calc(100dvh-6rem)] md:overflow-y-auto lg:p-6"
+            className="min-w-0 border-l border-border pl-4 [overflow-wrap:anywhere] md:sticky md:top-4 md:max-h-[calc(100dvh-6rem)] md:overflow-y-auto lg:pl-6"
           >
             <JournalReader
               date={readerDate}
