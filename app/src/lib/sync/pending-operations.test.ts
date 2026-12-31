@@ -41,6 +41,8 @@ vi.mock("@/lib/db", () => ({
   now: () => "2026-08-01T12:00:00.000Z",
 }));
 
+vi.mock("@/lib/supabase", () => ({ getCachedUserId: () => "account-1" }));
+
 vi.mock("./sync-issues-store", () => ({
   recordSyncIssue: vi.fn(async () => ({ id: "issue-1" })),
 }));
@@ -56,6 +58,7 @@ import {
   markOperationFailed,
   markOperationRetryableError,
   requeueFailedOperations,
+  MAX_PUSH_ATTEMPTS,
   discardPendingOperation,
   collapseDuplicatePendingProjectionUpserts,
 } from "./pending-operations";
@@ -157,6 +160,85 @@ describe("pending-operations", () => {
 
     expect(await requeueFailedOperations()).toBe(1);
     expect(pendingOps[0].status).toBe("pending");
+  });
+
+  it("restores the retry budget once for valid journal readings rejected by the old limit", async () => {
+    const op = await enqueuePendingOperation({
+      operation_id: "long-reading",
+      account_id: "account-1",
+      device_id: "device-1",
+      entity_type: "journal_reading",
+      operation_type: "projection.upsert",
+      payload: { row: { days_read: 180, notes: { openness: "Saved note" } } },
+    });
+    const error =
+      'new row for relation "journal_readings" violates check constraint "journal_readings_days_limit"';
+    for (let i = 0; i < MAX_PUSH_ATTEMPTS; i++)
+      await markOperationFailed(op.id, error);
+    expect(await requeueFailedOperations()).toBe(1);
+    expect(pendingOps[0]).toMatchObject({
+      status: "pending",
+      attempt_count: 0,
+      journal_reading_limit_retry: true,
+      operation_id: "long-reading",
+      payload: { row: { days_read: 180, notes: { openness: "Saved note" } } },
+    });
+
+    // A continuing rejection still honors the ordinary ceiling.
+    for (let i = 0; i < MAX_PUSH_ATTEMPTS; i++)
+      await markOperationFailed(op.id, error);
+    expect(await requeueFailedOperations()).toBe(0);
+    expect(pendingOps[0].status).toBe("failed");
+  });
+
+  it("does not restore unrelated, invalid, other-account, or discarded operations", async () => {
+    const error = 'violates check constraint "journal_readings_days_limit"';
+    const cases = [
+      {
+        entity_type: "journal_reading",
+        account_id: "account-1",
+        days: 181,
+        error,
+      },
+      {
+        entity_type: "journal_reading",
+        account_id: "account-1",
+        days: 60,
+        error,
+      },
+      { entity_type: "journal_reading", account_id: "other", days: 90, error },
+      {
+        entity_type: "journal_reading",
+        account_id: "account-1",
+        days: 90,
+        error: "network",
+      },
+      { entity_type: "activity", account_id: "account-1", days: 90, error },
+      {
+        entity_type: "journal_reading",
+        account_id: "account-1",
+        days: 90,
+        error,
+        discarded: true,
+      },
+    ];
+    for (const [index, example] of cases.entries()) {
+      const op = await enqueuePendingOperation({
+        operation_id: `op-${index}`,
+        device_id: "device-1",
+        account_id: example.account_id,
+        entity_type: example.entity_type,
+        operation_type: "projection.upsert",
+        payload: { row: { days_read: example.days } },
+      });
+      for (let i = 0; i < MAX_PUSH_ATTEMPTS; i++)
+        await markOperationFailed(op.id, example.error);
+      if (example.discarded) await discardPendingOperation(op.id);
+    }
+    expect(await requeueFailedOperations()).toBe(0);
+    expect(pendingOps.every((op) => !op.journal_reading_limit_retry)).toBe(
+      true
+    );
   });
 
   it("reportOpsUnavailablePending leaves pending ops and records an issue", async () => {
