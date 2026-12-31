@@ -6,7 +6,8 @@ import {
   useCallback,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ChevronLeft, ChevronRight, BookOpen, ListChecks } from "lucide-react";
 import {
   toDateString,
   fromDateString,
@@ -37,7 +38,7 @@ function consumeJournalJumpDate(): Date | null {
 }
 
 export default function TodayPage() {
-  const { t } = useTranslation("today");
+  const { t, i18n } = useTranslation("today");
   const SWIPE_MIN_DISTANCE_PX = 70;
   const SWIPE_DIRECTION_RATIO = 1.35;
   const SWIPE_FEEDBACK_START_PX = 12;
@@ -282,25 +283,107 @@ export default function TodayPage() {
             }
           />
         </TodayHeader>
+        <div className="mx-4 mb-2 flex rounded-full border bg-card p-1 md:hidden">
+          {(["reflection", "plan"] as const).map((section, i) => (
+            <Button
+              key={section}
+              variant="ghost"
+              className="h-10 flex-1 rounded-full"
+              onClick={() =>
+                document
+                  .getElementById(section)
+                  ?.scrollIntoView({ block: "start" })
+              }
+            >
+              {i === 0 ? <BookOpen size={16} /> : <ListChecks size={16} />}
+              {t(`desk.${section}`)}
+            </Button>
+          ))}
+        </div>
       </div>
 
-      <div className="space-y-16 px-5 pb-8 pt-6">
-        <JournalCard
-          key={toDateString(currentDate)}
-          currentDate={currentDate}
-          journal={journal}
-          loadJournalMeta={loadJournalMeta}
-        />
-
-        <DailyTasksList
-          activities={activities}
-          daily={dailyTasks}
-          currentDate={currentDate}
-          onDateChange={setCurrentDate}
-          onTasksDataChanged={() => {
-            void refreshTasksData();
-          }}
-        />
+      <div className="mx-auto grid max-w-2xl grid-cols-7 gap-1 px-3 pb-3 pt-2 md:gap-2">
+        {Array.from({ length: 7 }, (_, i) => {
+          const day = new Date(currentDate);
+          day.setDate(day.getDate() - ((day.getDay() + 6) % 7) + i);
+          const date = toDateString(day);
+          const active = date === toDateString(currentDate);
+          return (
+            <Button
+              key={date}
+              variant={active ? "default" : "ghost"}
+              className="h-16 flex-col gap-1 rounded-2xl px-0 disabled:bg-transparent disabled:opacity-40"
+              aria-pressed={active}
+              aria-label={day.toLocaleDateString(i18n.language, {
+                dateStyle: "full",
+              })}
+              disabled={date > todayDateString()}
+              onClick={() => setCurrentDate(day)}
+            >
+              <span className="text-[11px] font-medium uppercase tracking-wide">
+                {day
+                  .toLocaleDateString(i18n.language, { weekday: "short" })
+                  .replace(".", "")}
+              </span>
+              <span className="font-display text-lg leading-none">
+                {day.getDate()}
+              </span>
+              <span
+                className={
+                  entryDates.has(date)
+                    ? "size-1 rounded-full bg-current"
+                    : "size-1"
+                }
+              />
+            </Button>
+          );
+        })}
+      </div>
+      <TodayQuickActions
+        currentDate={currentDate}
+        currentActivityId={dailyTasks.currentActivityId}
+        activities={activities}
+        getActivityDrawerElapsedMs={dailyTasks.getActivityDrawerElapsedMs}
+        onStartActivity={dailyTasks.handleStartActivity}
+        onStopActivity={dailyTasks.handleStopActivity}
+        onAddManualActivityPeriod={dailyTasks.addManualActivityPeriod}
+        onAddQuickMemo={dailyTasks.createOneTimeTask}
+        onTasksDataChanged={() => {
+          void refreshTasksData();
+        }}
+      />
+      <div className="grid items-start gap-8 px-4 pb-8 pt-4 md:grid-cols-2 md:gap-5 lg:gap-8">
+        <section id="reflection" className="min-w-0 scroll-mt-56">
+          <h2 className="mb-3 hidden items-center gap-2 text-sm font-semibold text-primary md:flex">
+            <BookOpen size={18} />
+            {t("desk.reflection")}
+          </h2>
+          <div className="rounded-3xl border bg-card px-3 py-5 sm:p-6">
+            <JournalCard
+              key={toDateString(currentDate)}
+              currentDate={currentDate}
+              journal={journal}
+              loadJournalMeta={loadJournalMeta}
+            />
+          </div>
+        </section>
+        <section id="plan" className="min-w-0 scroll-mt-56">
+          <h2 className="mb-3 hidden items-center gap-2 text-sm font-semibold text-primary md:flex">
+            <ListChecks size={18} />
+            {t("desk.plan")}
+          </h2>
+          <div className="rounded-3xl border bg-card/60 p-4 lg:p-6">
+            <DailyTasksList
+              activities={activities}
+              daily={dailyTasks}
+              currentDate={currentDate}
+              onDateChange={setCurrentDate}
+              onTasksDataChanged={() => {
+                void refreshTasksData();
+              }}
+            />
+          </div>
+        </section>
       </div>
 
       {editingRunningSession && dailyTasks.runningSession ? (
@@ -316,20 +399,6 @@ export default function TodayPage() {
           }}
         />
       ) : null}
-
-      <TodayQuickActions
-        currentDate={currentDate}
-        currentActivityId={dailyTasks.currentActivityId}
-        activities={activities}
-        getActivityDrawerElapsedMs={dailyTasks.getActivityDrawerElapsedMs}
-        onStartActivity={dailyTasks.handleStartActivity}
-        onStopActivity={dailyTasks.handleStopActivity}
-        onAddManualActivityPeriod={dailyTasks.addManualActivityPeriod}
-        onAddQuickMemo={dailyTasks.createOneTimeTask}
-        onTasksDataChanged={() => {
-          void refreshTasksData();
-        }}
-      />
     </div>
   );
 }

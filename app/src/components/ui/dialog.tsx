@@ -1,5 +1,8 @@
 "use client";
 
+import { X } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { Button } from "./button";
 import * as React from "react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 
@@ -163,6 +166,23 @@ function DialogContent({
   );
 }
 
+function DialogDismiss() {
+  const { t } = useTranslation("common");
+  return (
+    <DialogPrimitive.Close asChild>
+      <Button
+        type="button"
+        variant="ghost"
+        size="iconRoundLg"
+        className="absolute right-2 top-2"
+        aria-label={t("close")}
+      >
+        <X size={18} />
+      </Button>
+    </DialogPrimitive.Close>
+  );
+}
+
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -218,6 +238,7 @@ function DialogDescription({
 export {
   Dialog,
   DialogTrigger,
+  DialogDismiss,
   DialogContent,
   DialogHeader,
   DialogFooter,

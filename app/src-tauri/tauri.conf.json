@@ -13,8 +13,8 @@
     "windows": [
       {
         "title": "Upwards",
-        "width": 460,
-        "height": 820,
+        "width": 1180,
+        "height": 780,
         "resizable": true,
         "fullscreen": false,
         "label": "main",

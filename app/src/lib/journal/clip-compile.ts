@@ -3,6 +3,7 @@ import {
   BlobSource,
   BufferTarget,
   CanvasSource,
+  canEncodeVideo,
   Input,
   Mp4OutputFormat,
   Output,
@@ -20,6 +21,7 @@ export interface CompileOptions {
   /** Output size. Every segment is fitted into it, so portrait and landscape can mix. */
   width?: number;
   height?: number;
+  onSkip?: (index: number) => void;
   onProgress?: (done: number, total: number) => void;
   signal?: AbortSignal;
 }
@@ -37,12 +39,11 @@ export interface CompileResult {
  * The result is never uploaded, so a compilation costs no storage and can be
  * regenerated whenever the clips change.
  *
- * Video only for now: sound from sixty one-second slices is not meaningful, and
- * the spike is about whether the join survives on a
- * phone. A clip that cannot be read is skipped and counted, not fatal.
+ * Silent. Load and dispose one clip at a time. Source failures are recoverable;
+ * an encoder failure invalidates the whole MP4 and must stop the export.
  */
 export async function compileClips(
-  clips: Blob[],
+  clips: readonly (Blob | (() => Promise<Blob>))[],
   options: CompileOptions = {}
 ): Promise<CompileResult> {
   if (clips.length === 0) {
@@ -55,7 +56,15 @@ export async function compileClips(
   const frameDuration = 1 / CLIP_FRAME_RATE;
   const startedAt = performance.now();
 
-  const canvas = new OffscreenCanvas(width, height);
+  if (
+    typeof VideoDecoder === "undefined" ||
+    !(await canEncodeVideo("avc", { width, height }))
+  )
+    throw new VideoCompressionError("no_h264", "H.264 unavailable");
+  const canvas =
+    typeof OffscreenCanvas === "undefined"
+      ? Object.assign(document.createElement("canvas"), { width, height })
+      : new OffscreenCanvas(width, height);
   const ctx = canvas.getContext("2d");
   if (!ctx)
     throw new VideoCompressionError("failed", "Drawing is not available.");
@@ -79,50 +88,68 @@ export async function compileClips(
 
   try {
     for (let i = 0; i < clips.length; i += 1) {
-      if (options.signal?.aborted) {
-        throw new VideoCompressionError("failed", "Cancelled.");
-      }
-      const input = new Input({
-        source: new BlobSource(clips[i]),
-        formats: ALL_FORMATS,
-      });
+      const clip = clips[i];
+      let input: Input | undefined;
+      let wrote = false,
+        encoding = false;
       try {
+        options.signal?.throwIfAborted();
+        const blob = typeof clip === "function" ? await clip() : clip;
+        options.signal?.throwIfAborted();
+        input = new Input({
+          source: new BlobSource(blob),
+          formats: ALL_FORMATS,
+        });
         const track = await input.getPrimaryVideoTrack();
-        if (!track || !(await track.canDecode())) {
-          skipped += 1;
-          continue;
-        }
+        if (!track || !(await track.canDecode())) continue;
         const sink = new VideoSampleSink(track);
-        let wrote = 0;
-        let base: number | null = null;
-        let covered = 0;
-        for await (const sample of sink.samples(start, start + segment)) {
-          // Keep each frame's own timing, shifted onto one continuous timeline,
-          // so clips that were not recorded at 30 fps do not play in slow motion.
-          base ??= sample.timestamp;
-          const offset = sample.timestamp - base;
-          const duration =
-            sample.duration > 0 ? sample.duration : frameDuration;
-          ctx.fillStyle = "#000";
-          ctx.fillRect(0, 0, width, height);
-          sample.drawWithFit(ctx, { fit: "contain" });
-          sample.close();
+        const first = (await track.getFirstTimestamp()) + start;
+        let base: number | undefined;
+        let end = 0;
+        for await (const sample of sink.samples(first, first + segment)) {
+          let offset: number, duration: number;
+          try {
+            options.signal?.throwIfAborted();
+            base ??= sample.timestamp;
+            offset = sample.timestamp - base;
+            if (offset >= segment) break;
+            duration = Math.min(
+              sample.duration > 0 ? sample.duration : frameDuration,
+              segment - offset
+            );
+            ctx.fillStyle = "black";
+            ctx.fillRect(0, 0, width, height);
+            sample.drawWithFit(ctx, { fit: "contain" });
+          } finally {
+            sample.close();
+          }
+          encoding = true;
           await source.add(cursor + offset, duration);
-          covered = offset + duration;
-          wrote += 1;
+          encoding = false;
+          wrote = true;
+          end = offset + duration;
         }
-        if (wrote === 0) {
-          skipped += 1;
-        } else {
-          cursor += covered;
-          used += 1;
+        // Hold the last frame for short clips, including the final day.
+        if (wrote && segment - end > 0.001) {
+          encoding = true;
+          await source.add(cursor + end, segment - end);
+          encoding = false;
         }
+      } catch (error) {
+        if (options.signal?.aborted || encoding || wrote) throw error;
       } finally {
-        input.dispose();
+        input?.dispose();
+        if (wrote) {
+          cursor += segment;
+          used++;
+        } else if (!options.signal?.aborted) {
+          skipped++;
+          options.onSkip?.(i);
+        }
+        options.onProgress?.(i + 1, clips.length);
       }
-      options.onProgress?.(i + 1, clips.length);
     }
-
+    options.signal?.throwIfAborted();
     if (used === 0) {
       throw new VideoCompressionError(
         "failed",

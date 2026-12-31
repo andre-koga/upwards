@@ -13,7 +13,6 @@ import {
   journalEntryHasContent,
   journalEntryMatchesFilters,
   type JournalArchiveFilters,
-  type JournalArchiveItem,
   type JournalArchiveMapPin,
 } from "@/lib/journal/archive";
 import {
@@ -38,7 +37,7 @@ export function useJournalArchive(filters: JournalArchiveFilters) {
   const [allMemories, setAllMemories] = useState<Memory[]>([]);
   const [trashedMemories, setTrashedMemories] = useState<Memory[]>([]);
   const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(1);
+  const [start, setStart] = useState(0);
   const [focusEntryDate, setFocusEntryDate] = useState<string | null>(null);
   const [focusMemoryId, setFocusMemoryId] = useState<string | null>(null);
   const filterKey = `${locale}\0${journalArchiveFiltersKey(filters)}`;
@@ -46,7 +45,7 @@ export function useJournalArchive(filters: JournalArchiveFilters) {
 
   if (activeFilterKey !== filterKey) {
     setActiveFilterKey(filterKey);
-    setPage(1);
+    setStart(0);
   }
 
   const loadEntries = useCallback(async () => {
@@ -127,69 +126,56 @@ export function useJournalArchive(filters: JournalArchiveFilters) {
     return dates;
   }, [allEntries]);
 
-  const visibleCount = page * JOURNAL_ARCHIVE_PAGE_SIZE;
-  const totalMatching = filteredEntries.length + filteredMemories.length;
-
-  const { visibleItems, hasMore } = useMemo(() => {
-    let recordCount = 0;
-    const items: JournalArchiveItem[] = [];
-    for (const item of fullFeed) {
-      if (isArchiveRecord(item)) {
-        if (recordCount >= visibleCount) break;
-        recordCount += 1;
-      } else if (recordCount >= visibleCount) {
-        break;
-      }
-      items.push(item);
+  const { offsets, months } = useMemo(() => {
+    const offsets: number[] = [];
+    const months: { key: string; index: number; date: string }[] = [];
+    let pending = 0;
+    for (const [index, item] of fullFeed.entries()) {
+      if (!isArchiveRecord(item)) continue;
+      const date = item.kind === "entry" ? item.entry.entry_date : item.date;
+      const key = date.slice(0, 7);
+      if (months.at(-1)?.key !== key)
+        months.push({ key, index: offsets.length, date });
+      offsets.push(pending);
+      pending = index + 1;
     }
-    while (items.length > 0 && !isArchiveRecord(items[items.length - 1])) {
-      items.pop();
-    }
-    return {
-      visibleItems: items,
-      hasMore: recordCount < totalMatching,
-    };
-  }, [fullFeed, visibleCount, totalMatching]);
-
-  const loadMore = useCallback(() => {
-    setPage((n) => n + 1);
-  }, []);
-
-  // Where a record sits in the feed decides how many pages must be showing
-  // before it exists in the page. Days and memories are interleaved, so count
-  // both.
-  const pageNeededFor = useCallback(
-    (matches: (item: JournalArchiveItem) => boolean) => {
-      const index = fullFeed.filter(isArchiveRecord).findIndex(matches);
-      return index >= 0
-        ? Math.floor(index / JOURNAL_ARCHIVE_PAGE_SIZE) + 1
-        : null;
-    },
-    [fullFeed]
+    return { offsets, months };
+  }, [fullFeed]);
+  const totalMatching = offsets.length;
+  const step = JOURNAL_ARCHIVE_PAGE_SIZE;
+  const first = Math.min(start, Math.max(0, totalMatching - step));
+  const visibleItems = useMemo(
+    () => fullFeed.slice(offsets[first] ?? 0, offsets[first + step * 3]),
+    [first, fullFeed, offsets, step]
   );
-
+  const jumpTo = useCallback(
+    (index: number) => setStart(Math.max(0, index - step)),
+    [step]
+  );
   const revealEntryDate = useCallback(
-    (entryDate: string) => {
-      const needed = pageNeededFor(
-        (item) => item.kind === "entry" && item.entry.entry_date === entryDate
-      );
-      if (needed !== null) setPage((current) => Math.max(current, needed));
-      setFocusEntryDate(entryDate);
+    (date: string) => {
+      const index = fullFeed
+        .filter(isArchiveRecord)
+        .findIndex(
+          (item) => item.kind === "entry" && item.entry.entry_date === date
+        );
+      if (index < 0) return;
+      jumpTo(index);
+      setFocusEntryDate(date);
     },
-    [pageNeededFor]
+    [fullFeed, jumpTo]
   );
-
   const revealMemory = useCallback(
-    (memoryId: string) => {
-      const needed = pageNeededFor(
-        (item) => item.kind === "memory" && item.memory.id === memoryId
-      );
-      if (needed !== null) setPage((current) => Math.max(current, needed));
-      setFocusMemoryId(memoryId);
+    (id: string) => {
+      const index = fullFeed
+        .filter(isArchiveRecord)
+        .findIndex((item) => item.kind === "memory" && item.memory.id === id);
+      if (index < 0) return;
+      jumpTo(index);
+      setFocusMemoryId(id);
     },
-    [pageNeededFor]
+    [fullFeed, jumpTo]
   );
-
   const clearFocusEntryDate = useCallback(() => {
     setFocusEntryDate(null);
   }, []);
@@ -201,8 +187,16 @@ export function useJournalArchive(filters: JournalArchiveFilters) {
   return {
     loading,
     visibleItems,
-    hasMore,
-    loadMore,
+    allEntries,
+    allMemories,
+    months,
+    jumpTo,
+    first,
+    hasMore: first + step * 3 < totalMatching,
+    moveWindow: useCallback(
+      (direction: number) => setStart(Math.max(0, first + step * direction)),
+      [first, step]
+    ),
     totalMatching,
     totalEntries: allEntries.length + allMemories.length,
     trashedMemories,

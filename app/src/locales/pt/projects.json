@@ -140,5 +140,11 @@
     "save": "Salvar alterações",
     "saving": "Salvando…",
     "cancel": "Cancelar"
+  },
+  "find": {
+    "search": "Buscar projetos e atividades",
+    "recent": "Recentes",
+    "all": "Todos os projetos",
+    "empty": "Nenhuma atividade encontrada."
   }
 }

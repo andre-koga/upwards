@@ -1,3 +1,4 @@
+import { TrendingUp } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
@@ -14,8 +15,14 @@ export function TabBar() {
       aria-label={t("primaryNavigation")}
       className="fixed inset-x-0 bottom-0 z-[var(--z-chrome)] border-t border-foreground/[0.07] bg-background/85 pb-[var(--app-safe-bottom,env(safe-area-inset-bottom))] backdrop-blur-md"
     >
+      <div className="hidden items-center justify-center gap-3 text-primary lg:flex xl:justify-start xl:px-8">
+        <TrendingUp className="size-7" aria-hidden />
+        <span className="hidden font-display text-2xl font-medium xl:block">
+          {t("brand")}
+        </span>
+      </div>
       <ul
-        className="mx-auto grid h-14 max-w-md"
+        className="mx-auto grid h-14 max-w-md md:max-w-xl"
         style={{
           gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))`,
         }}

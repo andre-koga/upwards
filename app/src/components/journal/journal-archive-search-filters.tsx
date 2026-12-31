@@ -144,7 +144,7 @@ export default function JournalArchiveSearchFilters({
             variant="outline"
             size="sm"
             onClick={clearMapSelection}
-            className="h-8 gap-1 rounded-full border-primary bg-primary/10 px-3 text-[0.8125rem] font-medium text-primary shadow-none"
+            className="h-10 gap-1 rounded-full border-primary bg-primary/10 px-3 text-[0.8125rem] font-medium text-primary shadow-none"
             title={t("archive.filters.mapSelection.hint")}
             aria-label={t("archive.filters.mapSelection.clearAria", {
               place: filters.mapPlaceLabel ?? "",
@@ -174,7 +174,7 @@ export default function JournalArchiveSearchFilters({
             size="sm"
             onClick={() => setDatesOpen(true)}
             className={cn(
-              "h-8 gap-1.5 px-3 text-[0.8125rem] font-medium shadow-none",
+              "h-10 gap-1.5 px-3 text-[0.8125rem] font-medium shadow-none",
               hasDateRange
                 ? "rounded-l-full rounded-r-none border-r-0 border-primary bg-primary/10 text-primary"
                 : "rounded-full border-border text-muted-foreground"
@@ -202,7 +202,7 @@ export default function JournalArchiveSearchFilters({
               variant="outline"
               size="sm"
               onClick={clearDateRange}
-              className="h-8 rounded-l-none rounded-r-full border-primary bg-primary/10 px-2 text-primary shadow-none"
+              className="h-10 rounded-l-none rounded-r-full border-primary bg-primary/10 px-2 text-primary shadow-none"
               title={t("archive.filters.dates.clear")}
               aria-label={t("archive.filters.dates.clear")}
             >
@@ -222,7 +222,7 @@ export default function JournalArchiveSearchFilters({
               size="sm"
               onClick={() => cycle(key)}
               className={cn(
-                "h-8 gap-1.5 rounded-full px-3 text-[0.8125rem] font-medium shadow-none",
+                "h-10 gap-1.5 rounded-full px-3 text-[0.8125rem] font-medium shadow-none",
                 chipClassName(value)
               )}
               aria-pressed={value !== "any"}

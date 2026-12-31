@@ -179,10 +179,6 @@
       3.5rem + var(--app-safe-bottom, env(safe-area-inset-bottom, 0px))
     );
   }
-
-  .wide-screen-notice {
-    display: none;
-  }
 }
 
 @layer base {
@@ -226,74 +222,67 @@ html.ios-standalone [data-ios-top-chrome] {
   bottom: calc(var(--app-tab-bar-h, 3.5rem) + 0.75rem);
 }
 
-/* Wider than a phone: the window does not scroll. The notice stays put, the
-   frame is the leftover height, and the page inside the frame scrolls.
-   Unlayered so `min-h-dvh` on the shell cannot stretch the window. */
-@media (min-width: 480px) {
-  html,
-  body,
-  #root {
-    height: 100dvh;
-    overflow: hidden;
-    background: hsl(var(--canvas-deep));
+/* Keep document scrolling for the archive, sticky headers and modal scroll locks. */
+@media (min-width: 1024px) {
+  .app-shell-tabs {
+    --rail: 5.25rem;
+    --app-tab-bar-h: env(safe-area-inset-bottom, 0px);
+    padding-inline-start: var(--rail);
   }
-  .wide-screen-stage {
+  .app-shell-tabs > nav {
+    right: auto;
+    top: 0;
+    padding-top: calc(2rem + var(--ios-status-shield, 0px));
+    width: var(--rail);
+    border-right: 1px solid hsl(var(--line));
+    background: hsl(var(--paper));
+  }
+  .app-shell-tabs > nav ul {
     display: flex;
-    height: 100dvh;
-    max-height: 100dvh;
     flex-direction: column;
-    align-items: center;
-    gap: 1rem;
-    overflow: hidden;
-    background: hsl(var(--canvas-deep));
-    padding: 1.25rem 1rem 1.5rem;
+    gap: 0.375rem;
+    padding: 0.625rem;
+    height: auto;
   }
-  .wide-screen-notice {
-    display: block;
-    flex: none;
-    max-width: 28rem;
-    text-align: center;
-    font-size: 0.875rem;
-    line-height: 1.5;
-    color: hsl(var(--ink-muted));
+  .app-shell-tabs > nav a {
+    border-radius: 1rem;
+    height: 4rem;
   }
-  .mobile-frame {
-    display: flex;
-    width: 430px;
-    max-width: 100%;
-    min-height: 0;
-    flex: 1 1 auto;
-    flex-direction: column;
-    overflow: hidden;
-    position: relative;
-    transform: translateZ(0);
-    border: 1px solid hsl(var(--line));
-    border-radius: 1.75rem;
-    background: hsl(var(--background));
+  .app-shell-tabs > nav [aria-current] {
+    background: hsl(var(--sage));
+    color: hsl(var(--primary));
   }
-  .mobile-frame .app-shell {
-    display: flex;
-    height: 100%;
-    max-height: 100%;
-    min-height: 0;
-    flex: 1 1 auto;
-    flex-direction: column;
-    overflow: hidden;
+  .app-shell-tabs > nav a > span:first-child {
+    display: none;
   }
-  .mobile-frame .app-shell-main {
-    display: flex;
-    min-height: 0;
-    flex: 1 1 auto;
-    flex-direction: column;
-    overflow: hidden;
+  .app-shell-tabs .lift-above-tabs.left-4 {
+    left: calc(var(--rail) + 1rem);
   }
-  .mobile-frame [data-app-scroll] {
-    min-height: 0;
-    flex: 1 1 auto;
-    overflow-x: hidden;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+}
+@media (min-width: 1280px) {
+  .app-shell-tabs {
+    --rail: 13rem;
   }
+  .app-shell-tabs > nav ul {
+    padding: 1.25rem;
+  }
+  .app-shell-tabs > nav a {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 0.875rem;
+    padding-inline: 1rem;
+    height: 3rem;
+  }
+  .app-shell-tabs > nav a > span:last-child {
+    font-size: 0.9375rem;
+  }
+}
+
+[data-record-date] article {
+  scroll-margin-top: calc(4rem + var(--ios-status-shield, 0px));
+}
+[data-record-date] {
+  overflow-wrap: anywhere;
 }
 
 /* The sync hairline: a short segment sweeping along the top edge. */

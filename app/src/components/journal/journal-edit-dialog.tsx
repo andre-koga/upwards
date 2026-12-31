@@ -1,3 +1,4 @@
+import { CatalogSuggestions } from "@/components/journal/catalog-suggestions";
 import { StoredPhoto } from "./stored-photo";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -288,6 +289,14 @@ export default function JournalEditDialog({
             <FormCharacterCount current={text.length} max={TEXT_LIMIT} />
           }
         />
+        {open && (
+          <CatalogSuggestions
+            text={text}
+            onChange={setText}
+            limit={TEXT_LIMIT}
+            fieldId="journal-reflection"
+          />
+        )}
 
         <div className="space-y-2">
           {uploadError ? (

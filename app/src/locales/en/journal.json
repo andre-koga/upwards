@@ -55,10 +55,10 @@
     "photoCount_other": "{{count}} photos",
     "morePhotos": "{{count}} more photos",
     "worldMapTitle": "Where you've written",
-    "worldMapHint": "{{count}} days with places — tap a pin to jump, or a cluster to filter those days",
+    "worldMapHint": "{{count}} places · Drag to move, pinch to zoom, tap to read",
     "worldMapEmpty": "No mapped places yet. Add places on daily entries to see them here.",
     "mapPinAria": "{{place}} on {{date}}",
-    "mapClusterAria": "{{count}} days near {{place}}",
+    "mapClusterAria": "{{count}} places near {{place}}",
     "views": {
       "label": "Ways to browse your journal",
       "feed": "Feed",
@@ -253,5 +253,46 @@
     "today": "How did today go?",
     "past": "Nothing written for this day.",
     "hint": "Tap to write"
+  },
+  "browse": {
+    "newer": "Newer month",
+    "older": "Older month",
+    "jump": "Jump to month",
+    "latest": "Back to latest",
+    "moreRecent": "Newer entries",
+    "moreOlder": "Older entries",
+    "reset": "Fit all places",
+    "pick": "Choose a day",
+    "filters": "Filters",
+    "search": "Search",
+    "offline": "Map tiles unavailable. You can still browse places below."
+  },
+  "catalog": {
+    "hint": "Add #topics and @people to find this again.",
+    "filter": "Topics and people",
+    "read": "Read entry"
+  },
+  "reel": {
+    "title": "1SE film",
+    "hint": "One second from the start of each daily video, oldest first. Creates a silent MP4 on this device. Keep Upwards open.",
+    "fromDate": "From",
+    "toDate": "Through",
+    "size": "Frame",
+    "portrait": "Portrait",
+    "landscape": "Landscape",
+    "ready": "{{count}} clips · {{seconds}} s",
+    "build": "Create film",
+    "cancel": "Cancel",
+    "save": "Save MP4",
+    "share": "Share",
+    "back": "Change selection",
+    "skip": "Skipped dates",
+    "failed": "Couldn’t make a film. Check your connection and clip access, or try a shorter range.",
+    "unsupported": "This device cannot encode H.264. Try another device.",
+    "saveFailed": "Couldn’t save the film. Check available storage and try again.",
+    "saved": "Saved to {{path}}",
+    "empty": "No daily videos in this date range.",
+    "start": "Enable Daily clip in Settings and add a video to a journal day to create a film.",
+    "progress": "Processing {{done}} of {{count}}"
   }
 }

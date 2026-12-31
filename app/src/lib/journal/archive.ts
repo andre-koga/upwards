@@ -1,3 +1,4 @@
+import { matchesText } from "./catalog";
 import type { JournalEntry, Memory } from "@/lib/db/types";
 import {
   formatSearchableDate,
@@ -79,12 +80,8 @@ export function journalEntryMatchesQuery(
     locationSearchText(entry),
     holiday,
     entry.is_bookmarked ? "bookmark bookmarked" : "",
-  ]
-    .join(" ")
-    .toLowerCase();
-
-  const terms = q.split(/\s+/).filter(Boolean);
-  return terms.every((term) => haystack.includes(term));
+  ].join(" ");
+  return matchesText(haystack, q);
 }
 
 /** Tri-state structured filter: any / require / exclude. */
@@ -405,7 +402,7 @@ export function formatArchiveMonthLabel(year: number, month: number): string {
   });
 }
 
-/** One map pin per journal day that has at least one geocoded place. */
+/** One pin per geocoded place. */
 export interface JournalArchiveMapPin {
   entryId: string;
   entryDate: string;
@@ -418,7 +415,6 @@ export interface JournalArchiveMapPin {
 
 /**
  * Collect pins for the archive world map (newest entries first).
- * Uses the first place with coordinates on each day.
  */
 export function collectJournalArchiveMapPins(
   entries: JournalEntry[]
@@ -430,23 +426,26 @@ export function collectJournalArchiveMapPins(
 
   for (const entry of sorted) {
     const places = entry.location?.locations ?? [];
-    const place = places.find(
-      (loc) =>
-        loc.lat != null &&
-        loc.lon != null &&
-        Number.isFinite(loc.lat) &&
-        Number.isFinite(loc.lon)
-    );
-    if (!place || place.lat == null || place.lon == null) continue;
-    pins.push({
-      entryId: entry.id,
-      entryDate: entry.entry_date,
-      displayName: place.displayName,
-      lat: place.lat,
-      lon: place.lon,
-      dayEmoji: entry.day_emoji,
-      title: entry.title,
-    });
+    for (const place of places) {
+      if (
+        place.lat == null ||
+        place.lon == null ||
+        !Number.isFinite(place.lat) ||
+        !Number.isFinite(place.lon) ||
+        Math.abs(place.lat) > 90 ||
+        Math.abs(place.lon) > 180
+      )
+        continue;
+      pins.push({
+        entryId: entry.id,
+        entryDate: entry.entry_date,
+        displayName: place.displayName,
+        lat: place.lat,
+        lon: place.lon,
+        dayEmoji: entry.day_emoji,
+        title: entry.title,
+      });
+    }
   }
 
   return pins;

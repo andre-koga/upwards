@@ -1,3 +1,4 @@
+import { matchesText } from "./catalog";
 import type { Memory } from "@/lib/db/types";
 import type { JournalArchiveFilters } from "./archive";
 import { memoryHasContent } from "@/lib/memories";
@@ -106,8 +107,6 @@ export function memoryMatchesFilters(
     memory.time_label ?? "",
     date,
     formatSearchableDate(date),
-  ]
-    .join(" ")
-    .toLowerCase();
-  return terms.every((term) => haystack.includes(term));
+  ].join(" ");
+  return matchesText(haystack, filters.query);
 }

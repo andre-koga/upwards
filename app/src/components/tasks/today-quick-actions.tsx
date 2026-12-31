@@ -30,7 +30,7 @@ interface TodayQuickActionsProps {
 }
 
 /**
- * Projects and quick memo, kept at the bottom for thumb reach. One small
+ * Projects and quick memo sit below the week strip on phones. One small
  * frosted dock above the tab bar (never a second full-width bar): a quiet
  * projects icon and a labelled "Memo" button, edged with a hairline like the
  * rest of the chrome.
@@ -49,8 +49,8 @@ export default function TodayQuickActions({
   const { t } = useTranslation("nav");
 
   return (
-    <div className="lift-above-tabs pointer-events-none fixed inset-x-0 z-[var(--z-floating)]">
-      <div className="mx-auto flex w-full justify-end px-4">
+    <div className="lift-above-tabs pointer-events-none inset-x-0 z-[var(--z-floating)] md:fixed">
+      <div className="mx-auto flex w-full justify-center px-4 md:justify-end">
         <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-foreground/10 bg-background/80 p-1 shadow-[0_10px_30px_-14px_rgb(0_0_0/0.45)] backdrop-blur-md">
           <ActivityGroupsDrawer
             currentActivityId={currentActivityId}
@@ -65,8 +65,8 @@ export default function TodayQuickActions({
             triggerTitle={t("openProjects")}
             triggerIcon={Folder}
             triggerVariant="ghost"
-            triggerSize="iconRoundLg"
-            triggerClassName="h-10 w-10 text-muted-foreground shadow-none"
+            triggerLabel={t("projectsShort")}
+            triggerClassName="h-11 rounded-full px-4 text-muted-foreground shadow-none"
           />
           <AddTaskModal
             onAdd={onAddQuickMemo}
@@ -74,7 +74,7 @@ export default function TodayQuickActions({
             triggerTitle={t("addQuickMemo")}
             triggerLabel={t("quickMemoShort")}
             floating={false}
-            triggerClassName="h-10 gap-0 pl-3 pr-4 shadow-none"
+            triggerClassName="h-11 gap-0 pl-3 pr-4 shadow-none"
           />
         </div>
       </div>

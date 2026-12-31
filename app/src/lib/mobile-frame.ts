@@ -1,4 +1,4 @@
-/** The phone column on a wide window. Overlays portal here so they stay inside it. */
+/** Shared portal target for full-window overlays. */
 export const MOBILE_FRAME_ID = "mobile-frame";
 
 export function mobileFrame(): HTMLElement | undefined {

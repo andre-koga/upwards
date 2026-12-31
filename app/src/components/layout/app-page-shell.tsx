@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 interface AppPageShellProps {
   title: ReactNode;
   subtitle?: ReactNode;
+  actions?: ReactNode;
   /**
    * `center` is the masthead of a reflective page (the Journal): a larger
    * serif title, a small rule, and an italic subtitle, all centered.
@@ -23,6 +24,7 @@ interface AppPageShellProps {
 export function AppPageShell({
   title,
   subtitle,
+  actions,
   align = "start",
   className,
   children,
@@ -34,7 +36,9 @@ export function AppPageShell({
         className={cn(
           centered
             ? "flex flex-col items-center px-4 pb-3 pt-6 text-center"
-            : "space-y-1.5 px-2 pt-1 md:px-0"
+            : actions
+              ? "flex items-center justify-between gap-3 pt-1"
+              : "space-y-1.5 px-2 pt-1 md:px-0"
         )}
       >
         <h1
@@ -47,11 +51,9 @@ export function AppPageShell({
         >
           {title}
         </h1>
+        {actions}
         {centered ? (
-          <span
-            className="mb-4 mt-4 h-px w-10 bg-foreground/25"
-            aria-hidden
-          />
+          <span className="mb-4 mt-4 h-px w-10 bg-foreground/25" aria-hidden />
         ) : null}
         {subtitle != null ? (
           <p
