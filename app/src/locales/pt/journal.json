@@ -25,7 +25,8 @@
       "empty": "Esse vídeo parece vazio ou danificado.",
       "no_h264": "Este navegador não consegue criar vídeos do dia. Tente um Chrome, Edge ou Safari recente.",
       "convert": "Não foi possível converter esse vídeo. Tente outro.",
-      "failed": "Não foi possível processar esse vídeo. Tente de novo."
+      "failed": "Não foi possível processar esse vídeo. Tente de novo.",
+      "audio": "Não foi possível manter o áudio deste vídeo. Tente outro dispositivo."
     }
   },
   "archive": {
@@ -274,7 +275,7 @@
   },
   "reel": {
     "title": "Filme 1SE",
-    "hint": "Um segundo do início de cada vídeo diário, do mais antigo ao mais recente. Cria um MP4 sem som neste dispositivo. Mantenha o Upwards aberto.",
+    "hint": "Mantém o áudio original. Os vídeos aparecem em ordem cronológica. Mantenha o Upwards aberto durante a exportação.",
     "fromDate": "De",
     "toDate": "Até",
     "size": "Formato",
@@ -286,13 +287,32 @@
     "save": "Salvar MP4",
     "share": "Compartilhar",
     "back": "Alterar seleção",
-    "skip": "Datas ignoradas",
     "failed": "Não foi possível criar o filme. Verifique a conexão e o acesso aos vídeos ou escolha um período menor.",
     "unsupported": "Este dispositivo não consegue codificar H.264. Tente outro dispositivo.",
     "saveFailed": "Não foi possível salvar o filme. Verifique o espaço disponível e tente novamente.",
     "saved": "Salvo em {{path}}",
     "empty": "Sem vídeos diários neste período.",
     "start": "Ative o clipe diário nos ajustes e adicione um vídeo no diário para criar um filme.",
-    "progress": "Processando {{done}} de {{count}}"
+    "progress": "Processando {{done}} de {{count}}",
+    "skipped": "Datas ignoradas",
+    "duration": "Segundos por clipe",
+    "limit": "Padrão · 0,1–{{max}} s",
+    "customize": "Editar clipes",
+    "customHint": "Altere a duração ou toque em uma data para cortar e visualizar. Vídeos curtos terminam na duração original.",
+    "lengthFor": "Duração de {{date}}",
+    "startAt": "Início",
+    "scrub": "Escolher início",
+    "preview": "Ver trecho",
+    "available": "{{seconds}} s no total",
+    "loading": "Carregando vídeo…",
+    "previewFailed": "Prévia indisponível. Você ainda pode ajustar o tempo.",
+    "reset": "Usar padrão",
+    "estimate": "{{count}} clipes · até {{seconds}} s",
+    "invalid": "Informe um início e uma duração válidos para cada clipe.",
+    "silent": "Sem áudio original",
+    "shortened": "Mais curtos que o solicitado",
+    "audioFailed": "Não foi possível manter o áudio. Tente outro dispositivo ou período.",
+    "tooLate": "Escolha um início antes do fim do vídeo.",
+    "endsEarly": "Este trecho terá {{seconds}} s."
   }
 }

@@ -8,7 +8,6 @@ import {
   Output,
   QUALITY_HIGH,
   UnsupportedInputFormatError,
-  canEncodeAudio,
   canEncodeVideo,
 } from "mediabunny";
 import {
@@ -19,6 +18,7 @@ import {
   planClipSize,
   type ClipPlan,
 } from "./clip-plan";
+import { ensureAac } from "./clip-audio";
 import { VideoCompressionError } from "./video-compression-error";
 
 export interface ClipEncodeResult {
@@ -37,9 +37,7 @@ export interface ClipEncodeOptions {
 /** The browser exposes WebCodecs; without it no clip can be produced. */
 export function isClipEncodingSupported(): boolean {
   return (
-    typeof VideoEncoder !== "undefined" &&
-    typeof VideoDecoder !== "undefined" &&
-    typeof AudioEncoder !== "undefined"
+    typeof VideoEncoder !== "undefined" && typeof VideoDecoder !== "undefined"
   );
 }
 
@@ -104,10 +102,11 @@ export async function encodeClip(
       videoTrack.displayWidth,
       videoTrack.displayHeight
     );
-    const [h264, aac] = await Promise.all([
-      canEncodeVideo("avc", { width: size.width, height: size.height }),
-      canEncodeAudio("aac"),
-    ]);
+    if (audioTrack) await ensureAac();
+    const h264 = await canEncodeVideo("avc", {
+      width: size.width,
+      height: size.height,
+    });
 
     const plan = planClip(
       {
@@ -116,7 +115,7 @@ export async function encodeClip(
         durationSeconds,
         hasAudio: audioTrack !== null,
       },
-      { h264, aac }
+      { h264 }
     );
 
     const target = new BufferTarget();
@@ -139,10 +138,21 @@ export async function encodeClip(
         keyFrameInterval: CLIP_KEYFRAME_SECONDS,
         quality: QUALITY_HIGH,
       },
-      audio: plan.keepAudio ? { codec: "aac" } : { discard: true },
+      audio: plan.keepAudio
+        ? { codec: "aac", numberOfChannels: 2, sampleRate: 48000 }
+        : { discard: true },
       showWarnings: false,
     });
 
+    if (
+      audioTrack &&
+      conversion.discardedTracks.some(({ track }) => track.id === audioTrack.id)
+    ) {
+      throw new VideoCompressionError(
+        "audio",
+        "The original audio could not be preserved."
+      );
+    }
     if (!conversion.isValid) {
       throw new VideoCompressionError(
         "convert",

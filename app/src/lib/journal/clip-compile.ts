@@ -1,5 +1,6 @@
 import {
   ALL_FORMATS,
+  AudioBufferSource,
   BlobSource,
   BufferTarget,
   CanvasSource,
@@ -10,6 +11,9 @@ import {
   QUALITY_HIGH,
   VideoSampleSink,
 } from "mediabunny";
+import { ensureAac } from "./clip-audio";
+import { cutAudio } from "./reel-audio";
+import { clipWindow, REEL_SAMPLE_RATE, type ClipTiming } from "./reel-timing";
 import { CLIP_FRAME_RATE, CLIP_KEYFRAME_SECONDS } from "./clip-plan";
 import { VideoCompressionError } from "./video-compression-error";
 
@@ -18,6 +22,10 @@ export interface CompileOptions {
   segmentSeconds?: number;
   /** Where in each clip the segment starts, in seconds. Default 0. */
   startSeconds?: number;
+  /** Overrides in the same order as the input clips. */
+  cuts?: readonly ClipTiming[];
+  onSilent?: (index: number) => void;
+  onShortened?: (index: number) => void;
   /** Output size. Every segment is fitted into it, so portrait and landscape can mix. */
   width?: number;
   height?: number;
@@ -39,7 +47,7 @@ export interface CompileResult {
  * The result is never uploaded, so a compilation costs no storage and can be
  * regenerated whenever the clips change.
  *
- * Silent. Load and dispose one clip at a time. Source failures are recoverable;
+ * Load and dispose one clip at a time. Source failures are recoverable;
  * an encoder failure invalidates the whole MP4 and must stop the export.
  */
 export async function compileClips(
@@ -61,6 +69,7 @@ export async function compileClips(
     !(await canEncodeVideo("avc", { width, height }))
   )
     throw new VideoCompressionError("no_h264", "H.264 unavailable");
+  await ensureAac();
   const canvas =
     typeof OffscreenCanvas === "undefined"
       ? Object.assign(document.createElement("canvas"), { width, height })
@@ -80,9 +89,11 @@ export async function compileClips(
     keyFrameInterval: CLIP_KEYFRAME_SECONDS,
   });
   output.addVideoTrack(source, { frameRate: CLIP_FRAME_RATE });
+  const audio = new AudioBufferSource({ codec: "aac", quality: QUALITY_HIGH });
+  output.addAudioTrack(audio);
   await output.start();
 
-  let cursor = 0;
+  let audioFrames = 0;
   let used = 0;
   let skipped = 0;
 
@@ -90,6 +101,7 @@ export async function compileClips(
     for (let i = 0; i < clips.length; i += 1) {
       const clip = clips[i];
       let input: Input | undefined;
+      const cursor = audioFrames / REEL_SAMPLE_RATE;
       let wrote = false,
         encoding = false;
       try {
@@ -103,20 +115,31 @@ export async function compileClips(
         const track = await input.getPrimaryVideoTrack();
         if (!track || !(await track.canDecode())) continue;
         const sink = new VideoSampleSink(track);
-        const first = (await track.getFirstTimestamp()) + start;
-        let base: number | undefined;
+        const timing = options.cuts?.[i] ?? {
+          startSeconds: start,
+          segmentSeconds: segment,
+        };
+        const cut = clipWindow(
+          timing,
+          await track.getFirstTimestamp(),
+          await track.computeDuration()
+        );
+        if (!cut) continue;
+        const audioTrack = await input.getPrimaryAudioTrack();
+        const sound = await cutAudio(audioTrack, cut, options.signal);
+        options.signal?.throwIfAborted();
+        const first = cut.start;
         let end = 0;
-        for await (const sample of sink.samples(first, first + segment)) {
+        for await (const sample of sink.samples(first, first + cut.seconds)) {
           let offset: number, duration: number;
           try {
             options.signal?.throwIfAborted();
-            base ??= sample.timestamp;
-            offset = sample.timestamp - base;
-            if (offset >= segment) break;
-            duration = Math.min(
-              sample.duration > 0 ? sample.duration : frameDuration,
-              segment - offset
-            );
+            const sampleEnd =
+              sample.timestamp +
+              (sample.duration > 0 ? sample.duration : frameDuration);
+            offset = wrote ? Math.max(0, sample.timestamp - first) : 0;
+            duration = Math.min(cut.seconds, sampleEnd - first) - offset;
+            if (duration <= 0) continue;
             ctx.fillStyle = "black";
             ctx.fillRect(0, 0, width, height);
             sample.drawWithFit(ctx, { fit: "contain" });
@@ -129,18 +152,31 @@ export async function compileClips(
           wrote = true;
           end = offset + duration;
         }
-        // Hold the last frame for short clips, including the final day.
-        if (wrote && segment - end > 0.001) {
+        // Fill only sub-frame gaps in the source timestamps.
+        if (wrote && cut.seconds - end > 0.001) {
           encoding = true;
-          await source.add(cursor + end, segment - end);
+          await source.add(cursor + end, cut.seconds - end);
           encoding = false;
         }
+        if (wrote) {
+          options.signal?.throwIfAborted();
+          await audio.add(sound);
+          audioFrames += cut.frames;
+          if (!audioTrack) options.onSilent?.(i);
+          if (cut.seconds + 0.001 < timing.segmentSeconds)
+            options.onShortened?.(i);
+        }
       } catch (error) {
-        if (options.signal?.aborted || encoding || wrote) throw error;
+        if (
+          options.signal?.aborted ||
+          encoding ||
+          wrote ||
+          error instanceof VideoCompressionError
+        )
+          throw error;
       } finally {
         input?.dispose();
         if (wrote) {
-          cursor += segment;
           used++;
         } else if (!options.signal?.aborted) {
           skipped++;
@@ -157,6 +193,7 @@ export async function compileClips(
       );
     }
     source.close();
+    audio.close();
     await output.finalize();
   } catch (error) {
     await output.cancel().catch(() => undefined);
@@ -170,7 +207,7 @@ export async function compileClips(
     blob: new Blob([target.buffer], { type: "video/mp4" }),
     clipsUsed: used,
     clipsSkipped: skipped,
-    seconds: cursor,
+    seconds: audioFrames / REEL_SAMPLE_RATE,
     elapsedMs: performance.now() - startedAt,
   };
 }

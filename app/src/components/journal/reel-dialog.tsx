@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ReelCuts } from "./reel-cuts";
+import { resolveCut, type CutFields } from "@/lib/journal/reel-timing";
 import { Clapperboard, Download, Share } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +23,8 @@ type Film = {
   file: File;
   url: string;
   skipped: string[];
+  silent: string[];
+  shortened: string[];
   count: number;
   seconds: number;
 };
@@ -72,7 +76,7 @@ export function ReelDialog({ entries }: { entries: JournalEntry[] }) {
           {t("reel.title")}
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="grid-cols-[minmax(0,1fr)] p-4 sm:max-w-lg sm:p-6">
         <DialogDismiss />
         <DialogTitle className="pr-7">{t("reel.title")}</DialogTitle>
         <DialogDescription>
@@ -88,6 +92,8 @@ function ReelForm({ clips }: { clips: JournalEntry[] }) {
   const { t } = useTranslation("journal");
   const [from, setFrom] = useState(clips[0].entry_date);
   const [to, setTo] = useState(clips[clips.length - 1].entry_date);
+  const [duration, setDuration] = useState("1");
+  const [edits, setEdits] = useState<Record<string, CutFields>>({});
   const [portrait, setPortrait] = useState(true);
   const [done, setDone] = useState<number | null>(null);
   const [film, setFilm] = useState<Film | null>(null);
@@ -97,6 +103,18 @@ function ReelForm({ clips }: { clips: JournalEntry[] }) {
   const selected = clips.filter(
     (c) => from && to && c.entry_date >= from && c.entry_date <= to
   );
+  const [lengths, setLengths] = useState<Record<string, number>>({});
+  const cuts = selected.map((clip) => resolveCut(duration, edits[clip.id]));
+  const remaining = (index: number) =>
+    (lengths[selected[index].id] ?? Infinity) -
+    (cuts[index]?.startSeconds ?? 0);
+  const total = cuts.reduce(
+    (sum, cut, i) => sum + Math.min(cut?.segmentSeconds ?? 0, remaining(i)),
+    0
+  );
+  const valid =
+    !!resolveCut(duration) &&
+    cuts.every((cut, i) => cut !== null && remaining(i) > 0);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(
@@ -106,9 +124,12 @@ function ReelForm({ clips }: { clips: JournalEntry[] }) {
     [film]
   );
   const build = async () => {
+    if (!valid || !selected.length) return;
     const job = new AbortController();
     controller.current = job;
     const skipped: string[] = [];
+    const silent: string[] = [];
+    const shortened: string[] = [];
     setDone(0);
     setError("");
     setSaved("");
@@ -124,6 +145,9 @@ function ReelForm({ clips }: { clips: JournalEntry[] }) {
             )
         ),
         {
+          cuts: cuts.filter((cut) => cut !== null),
+          onSilent: (i) => silent.push(selected[i].entry_date),
+          onShortened: (i) => shortened.push(selected[i].entry_date),
           signal: job.signal,
           width: portrait ? 720 : 1280,
           height: portrait ? 1280 : 720,
@@ -141,8 +165,10 @@ function ReelForm({ clips }: { clips: JournalEntry[] }) {
         file,
         url: URL.createObjectURL(file),
         skipped,
+        silent,
+        shortened,
         count: result.clipsUsed,
-        seconds: result.seconds,
+        seconds: +result.seconds.toFixed(2),
       });
     } catch (err) {
       if (!job.signal.aborted)
@@ -150,7 +176,9 @@ function ReelForm({ clips }: { clips: JournalEntry[] }) {
           t(
             err instanceof VideoCompressionError && err.code === "no_h264"
               ? "reel.unsupported"
-              : "reel.failed"
+              : err instanceof VideoCompressionError && err.code === "audio"
+                ? "reel.audioFailed"
+                : "reel.failed"
           )
         );
     } finally {
@@ -185,13 +213,16 @@ function ReelForm({ clips }: { clips: JournalEntry[] }) {
           <p role="status">
             {t("reel.ready", { count: film.count, seconds: film.seconds })}
           </p>
-          {film.skipped.length > 0 && (
-            <details>
-              <summary>
-                {t("reel.skip")} ({film.skipped.length})
-              </summary>
-              <p className="text-xs">{film.skipped.join(", ")}</p>
-            </details>
+          {(["silent", "shortened", "skipped"] as const).map(
+            (key) =>
+              film[key].length > 0 && (
+                <details key={key}>
+                  <summary className="cursor-pointer text-sm">
+                    {t("reel." + key)} ({film[key].length})
+                  </summary>
+                  <p className="text-xs">{film[key].join(", ")}</p>
+                </details>
+              )
           )}
           <div className="flex flex-wrap gap-2">
             <Button
@@ -272,6 +303,25 @@ function ReelForm({ clips }: { clips: JournalEntry[] }) {
               />
             </label>
           </div>
+          {selected.length > 0 && (
+            <ReelCuts
+              clips={selected}
+              duration={duration}
+              setDuration={setDuration}
+              edits={edits}
+              onLength={(id, seconds) =>
+                setLengths((prev) => ({ ...prev, [id]: seconds }))
+              }
+              onEdit={(id, fields) =>
+                setEdits((prev) => {
+                  const next = { ...prev };
+                  if (Object.keys(fields).length) next[id] = fields;
+                  else delete next[id];
+                  return next;
+                })
+              }
+            />
+          )}
           <div role="group" aria-label={t("reel.size")} className="flex gap-2">
             {[true, false].map((vertical) => (
               <Button
@@ -287,15 +337,17 @@ function ReelForm({ clips }: { clips: JournalEntry[] }) {
           </div>
           <p role="status" className="text-sm">
             {selected.length
-              ? t("reel.ready", {
-                  count: selected.length,
-                  seconds: selected.length,
-                })
+              ? valid
+                ? t("reel.estimate", {
+                    count: selected.length,
+                    seconds: +total.toFixed(2),
+                  })
+                : t("reel.invalid")
               : t("reel.empty")}
           </p>
           <Button
             className="h-11 w-full"
-            disabled={!selected.length}
+            disabled={!selected.length || !valid}
             onClick={() => void build()}
           >
             {t("reel.build")}

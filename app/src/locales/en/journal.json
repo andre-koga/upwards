@@ -25,7 +25,8 @@
       "empty": "That video looks empty or damaged.",
       "no_h264": "This browser can't make daily clips. Try a recent Chrome, Edge, or Safari.",
       "convert": "That video can't be converted. Try another one.",
-      "failed": "Couldn't process that video. Try again."
+      "failed": "Couldn't process that video. Try again.",
+      "audio": "Couldn’t keep this video’s audio. Try a different device."
     }
   },
   "archive": {
@@ -274,7 +275,7 @@
   },
   "reel": {
     "title": "1SE film",
-    "hint": "One second from the start of each daily video, oldest first. Creates a silent MP4 on this device. Keep Upwards open.",
+    "hint": "Keeps the original sound. Videos play oldest first. Keep Upwards open during export.",
     "fromDate": "From",
     "toDate": "Through",
     "size": "Frame",
@@ -286,13 +287,32 @@
     "save": "Save MP4",
     "share": "Share",
     "back": "Change selection",
-    "skip": "Skipped dates",
     "failed": "Couldn’t make a film. Check your connection and clip access, or try a shorter range.",
     "unsupported": "This device cannot encode H.264. Try another device.",
     "saveFailed": "Couldn’t save the film. Check available storage and try again.",
     "saved": "Saved to {{path}}",
     "empty": "No daily videos in this date range.",
     "start": "Enable Daily clip in Settings and add a video to a journal day to create a film.",
-    "progress": "Processing {{done}} of {{count}}"
+    "progress": "Processing {{done}} of {{count}}",
+    "skipped": "Skipped dates",
+    "duration": "Seconds per clip",
+    "limit": "Default · 0.1–{{max}} s",
+    "customize": "Edit clips",
+    "customHint": "Change a duration or tap a date to trim and preview. Short videos end at their original length.",
+    "lengthFor": "Duration for {{date}}",
+    "startAt": "Start at",
+    "scrub": "Choose start time",
+    "preview": "Play cut",
+    "available": "{{seconds}} s total",
+    "loading": "Loading video…",
+    "previewFailed": "Preview unavailable. You can still edit the timing.",
+    "reset": "Use default",
+    "estimate": "{{count}} clips · up to {{seconds}} s",
+    "invalid": "Enter a valid start and duration for each clip.",
+    "silent": "No original audio",
+    "shortened": "Shorter than requested",
+    "audioFailed": "Couldn’t preserve the soundtrack. Try another device or date range.",
+    "tooLate": "Choose a start before the end of the video.",
+    "endsEarly": "This cut will last {{seconds}} s."
   }
 }
