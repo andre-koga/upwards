@@ -272,12 +272,39 @@ describe("journal readings", () => {
     expect(stored?.days_read).toBe(12);
   });
 
-  it("refuses a reading that claims more than 60 days", async () => {
-    const [bad] = await submitOps(user.deviceA, [
-      readingOp("a", newId(), { days_read: 61 }, null),
-    ]);
-    expect(bad.status).toBe("error");
-  });
+  it.each([61, 90, 180])(
+    "accepts a reading of %i days and replays idempotently",
+    async (days) => {
+      const id = newId();
+      const op = readingOp(
+        "a",
+        id,
+        { days_read: days, span_start: "2026-05-01" },
+        null
+      );
+      const [first] = await submitOps(user.deviceA, [op]);
+      const [replay] = await submitOps(user.deviceA, [op]);
+      expect(first.status).toBe("accepted");
+      expect(replay.status).toBe("duplicate");
+      const { data, error } = await user.deviceB
+        .from("journal_readings")
+        .select("days_read")
+        .eq("id", id)
+        .single();
+      expect(error).toBeNull();
+      expect(data?.days_read).toBe(days);
+    }
+  );
+
+  it.each([0, 181])(
+    "refuses a reading outside the 1–180 day range (%i)",
+    async (days) => {
+      const [bad] = await submitOps(user.deviceA, [
+        readingOp("a", newId(), { days_read: days }, null),
+      ]);
+      expect(bad.status).toBe("error");
+    }
+  );
 
   it("flags a stale edit", async () => {
     const id = newId();

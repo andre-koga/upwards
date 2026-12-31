@@ -287,6 +287,8 @@ export interface SyncPendingOperation {
    * surfaced as a sync issue instead of spinning silently.
    */
   attempt_count?: number;
+  /** Retry budget was restored once after the journal reading limit fix. */
+  journal_reading_limit_retry?: boolean;
   created_at: string;
   updated_at: string;
   acked_at: string | null;

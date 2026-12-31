@@ -140,25 +140,57 @@ export async function markOperationRetryableError(
   });
 }
 
+/** A valid long journal reading rejected by the former 60-day DB constraint.
+ * Restore its retry budget once, without altering the payload or idempotency key.
+ */
+function needsJournalReadingLimitRetry(row: SyncPendingOperation): boolean {
+  const account = getCachedUserId();
+  if (
+    !account ||
+    row.account_id !== account ||
+    row.journal_reading_limit_retry ||
+    row.entity_type !== "journal_reading" ||
+    row.operation_type !== "projection.upsert" ||
+    !row.last_error?.includes(
+      'violates check constraint "journal_readings_days_limit"'
+    )
+  )
+    return false;
+
+  const days = (row.payload as { row?: { days_read?: unknown } } | null)?.row
+    ?.days_read;
+  return (
+    typeof days === "number" &&
+    Number.isInteger(days) &&
+    days > 60 &&
+    days <= 180
+  );
+}
+
 /**
  * Moves failed ops back to pending so the next sync retries them.
  *
- * Ops past `MAX_PUSH_ATTEMPTS` are left alone: retrying them cannot succeed and
- * the loop hid a permanent failure behind an infinitely "busy" queue. They keep
- * their data and their sync issue.
+ * Ops past the attempt ceiling stay failed, except for a one-time retry
+ * budget restoration for valid readings rejected by the old 60-day constraint.
  */
 export async function requeueFailedOperations(): Promise<number> {
   const failed = await listPendingOperations({ status: "failed" });
-  const retryable = failed.filter(
-    (row) => (row.attempt_count ?? 0) < MAX_PUSH_ATTEMPTS
-  );
+  const retryable = failed
+    .map((row) => ({ row, repair: needsJournalReadingLimitRetry(row) }))
+    .filter(
+      ({ row, repair }) =>
+        repair || (row.attempt_count ?? 0) < MAX_PUSH_ATTEMPTS
+    );
   if (retryable.length === 0) return 0;
   const ts = now();
   await Promise.all(
-    retryable.map((row) =>
+    retryable.map(({ row, repair }) =>
       db.syncPendingOperations.update(row.id, {
         status: "pending",
         updated_at: ts,
+        ...(repair
+          ? { attempt_count: 0, journal_reading_limit_retry: true }
+          : {}),
       })
     )
   );
