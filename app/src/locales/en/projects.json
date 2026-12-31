@@ -140,5 +140,11 @@
     "save": "Save changes",
     "saving": "Saving…",
     "cancel": "Cancel"
+  },
+  "find": {
+    "search": "Search projects and activities",
+    "recent": "Recent",
+    "all": "All projects",
+    "empty": "No matching activities."
   }
 }

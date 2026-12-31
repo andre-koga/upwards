@@ -17,11 +17,6 @@ interface AppShellProps {
   children: ReactNode;
 }
 
-/**
- * The phone shell. One column, document
- * scroll, tab bar at the bottom. A wide window puts this inside the phone
- * frame; it does not grow a sidebar.
- */
 export function AppShell({ navigation, chrome, children }: AppShellProps) {
   const { t } = useTranslation("nav");
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -58,7 +53,7 @@ export function AppShell({ navigation, chrome, children }: AppShellProps) {
         >
           {chrome}
           <div data-app-scroll>
-            <div className="mx-auto w-full pb-[var(--app-tab-bar-h,0px)]">
+            <div className="mx-auto w-full max-w-[76rem] pb-[var(--app-tab-bar-h,0px)] lg:px-5 xl:px-8">
               {children}
             </div>
           </div>

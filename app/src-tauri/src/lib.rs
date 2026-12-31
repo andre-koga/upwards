@@ -1,14 +1,20 @@
 mod native_updates;
+mod reel;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .manage(reel::Reel::default())
         .plugin(
             tauri_plugin_opener::Builder::new()
                 .open_js_links_on_click(false)
                 .build(),
         )
         .invoke_handler(tauri::generate_handler![
+            reel::start_reel,
+            reel::append_reel,
+            reel::finish_reel,
+            reel::discard_reel,
             native_updates::native_update_enabled,
             native_updates::check_native_update,
             native_updates::install_native_update,

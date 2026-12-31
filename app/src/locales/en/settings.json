@@ -543,5 +543,14 @@
     "error": "Update failed. Try again.",
     "later": "Later",
     "description": "Save your edits before updating. The app checks for signed releases and keeps local data. Restart when installation finishes."
+  },
+  "index": {
+    "general": "Preferences",
+    "journal": "Journal",
+    "account": "Account & sync",
+    "storage": "Files & backups",
+    "about": "About",
+    "search": "Search settings",
+    "empty": "No settings found."
   }
 }

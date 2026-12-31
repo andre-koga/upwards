@@ -2,8 +2,7 @@
 
 These instructions apply to the entire repository.
 
-- The app is a phone-only PWA. A window wider than a phone shows a notice and a
-  430px frame with the same layout; do not add desktop layouts.
+- Support mobile, tablet, and desktop layouts with responsive breakpoints.
 - All user-visible copy goes through i18n, in both `en` and `pt`.
 - Use theme tokens, not raw hex colors, and make every surface work in light and
   dark mode.

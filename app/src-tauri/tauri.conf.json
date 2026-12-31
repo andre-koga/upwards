@@ -13,8 +13,8 @@
     "windows": [
       {
         "title": "Upwards",
-        "width": 460,
-        "height": 820,
+        "width": 1180,
+        "height": 780,
         "resizable": true,
         "fullscreen": false,
         "label": "main",
@@ -26,7 +26,7 @@
     "security": {
       "csp": {
         "default-src": "'self'",
-        "script-src": "'self'",
+        "script-src": "'self' 'wasm-unsafe-eval'",
         "style-src": "'self' 'unsafe-inline' https://fonts.googleapis.com",
         "font-src": "'self' https://fonts.gstatic.com",
         "img-src": "'self' data: blob: https:",
@@ -39,7 +39,7 @@
       },
       "devCsp": {
         "default-src": "'self'",
-        "script-src": "'self' 'unsafe-inline'",
+        "script-src": "'self' 'wasm-unsafe-eval' 'unsafe-inline'",
         "style-src": "'self' 'unsafe-inline' https://fonts.googleapis.com",
         "font-src": "'self' https://fonts.gstatic.com",
         "img-src": "'self' data: blob: https:",

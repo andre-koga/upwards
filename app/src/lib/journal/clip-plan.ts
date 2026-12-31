@@ -22,8 +22,6 @@ export interface ClipSourceInfo {
 export interface ClipCapabilities {
   /** The browser can encode H.264 at the planned size. */
   h264: boolean;
-  /** The browser can encode AAC. */
-  aac: boolean;
 }
 
 export interface ClipPlan {
@@ -34,8 +32,6 @@ export interface ClipPlan {
   /** True when the source was longer than the cap and is being cut. */
   trimmed: boolean;
   keepAudio: boolean;
-  /** Set when audio was wanted but cannot be encoded, so the clip is silent. */
-  audioDropped: boolean;
 }
 
 export class ClipPlanError extends Error {
@@ -70,9 +66,7 @@ export function planClipSize(
  *
  * - No H.264 encoder: fail clearly. A different codec would break the "one
  *   format everywhere" rule, so we refuse rather than store something else.
- * - No AAC encoder: keep the video and drop the sound. The spec says
- *   compilation falls back to silent output rather than failing, and a silent
- *   clip is better than no clip.
+ * AAC support is established before planning. A failed audio encoder must never silently strip a recording.
  */
 export function planClip(
   source: ClipSourceInfo,
@@ -94,14 +88,12 @@ export function planClip(
 
   const { width, height } = planClipSize(source.width, source.height);
   const trimmed = source.durationSeconds > CLIP_MAX_SECONDS;
-  const wantsAudio = source.hasAudio;
 
   return {
     width,
     height,
     trimEnd: Math.min(source.durationSeconds, CLIP_MAX_SECONDS),
     trimmed,
-    keepAudio: wantsAudio && capabilities.aac,
-    audioDropped: wantsAudio && !capabilities.aac,
+    keepAudio: source.hasAudio,
   };
 }

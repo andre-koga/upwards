@@ -9,7 +9,7 @@ import {
   type ClipSourceInfo,
 } from "./clip-plan";
 
-const CAN: ClipCapabilities = { h264: true, aac: true };
+const CAN: ClipCapabilities = { h264: true };
 const source = (patch: Partial<ClipSourceInfo> = {}): ClipSourceInfo => ({
   width: 1920,
   height: 1080,
@@ -65,7 +65,6 @@ describe("planClip", () => {
       trimEnd: 6,
       trimmed: false,
       keepAudio: true,
-      audioDropped: false,
     });
   });
 
@@ -82,21 +81,13 @@ describe("planClip", () => {
     ).toBe(false);
   });
 
-  it("drops the sound, not the clip, when AAC cannot be encoded", () => {
-    expect(planClip(source(), { h264: true, aac: false })).toMatchObject({
-      keepAudio: false,
-      audioDropped: true,
-    });
-  });
-
-  it("does not report dropped audio for a clip that had none", () => {
-    expect(
-      planClip(source({ hasAudio: false }), { h264: true, aac: false })
-    ).toMatchObject({ keepAudio: false, audioDropped: false });
+  it("only creates a silent daily clip when the source has no audio", () => {
+    expect(planClip(source({ hasAudio: false }), CAN).keepAudio).toBe(false);
+    expect(planClip(source({ hasAudio: true }), CAN).keepAudio).toBe(true);
   });
 
   it("refuses rather than store a different codec when H.264 is missing", () => {
-    expect(() => planClip(source(), { h264: false, aac: true })).toThrow(
+    expect(() => planClip(source(), { h264: false })).toThrow(
       expect.objectContaining({ code: "no_h264" })
     );
   });

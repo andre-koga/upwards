@@ -56,6 +56,13 @@ export default function TodayHeader({
   const isYesterday = selected === toDateString(yesterday);
 
   const weekday = currentDate.toLocaleDateString(locale, { weekday: "long" });
+  const compactDate = currentDate.toLocaleDateString(locale, {
+    month: "short",
+    day: "numeric",
+    ...(currentDate.getFullYear() !== new Date().getFullYear()
+      ? { year: "numeric" }
+      : {}),
+  });
   const longDate = currentDate.toLocaleDateString(locale, {
     month: "long",
     day: "numeric",
@@ -106,8 +113,8 @@ export default function TodayHeader({
           the far corner so nothing pulls the date off centre. */}
       <header
         className={cn(
-          "relative flex flex-col justify-center gap-1 px-3",
-          running ? "pb-4 pt-3" : "h-[6.25rem]"
+          "relative mx-auto flex max-w-2xl flex-col justify-center gap-1 px-3",
+          running ? "pb-4 pt-3" : "h-[5.5rem] md:h-[7rem]"
         )}
       >
         <div className="flex h-6 items-center justify-center text-[0.8125rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">
@@ -136,7 +143,10 @@ export default function TodayHeader({
               onClick={() => setCalendarOpen(true)}
               className="h-auto min-w-0 max-w-full rounded-xl px-3 py-0.5"
             >
-              <span className="truncate font-display text-[2.125rem] font-medium leading-[1.15] tracking-[-0.02em]">
+              <span className="font-display text-2xl min-[400px]:hidden">
+                {compactDate}
+              </span>
+              <span className="hidden truncate font-display text-[clamp(1.5rem,6vw,2.125rem)] font-medium leading-[1.15] tracking-[-0.02em] min-[400px]:inline">
                 {longDate}
               </span>
               <span className="sr-only">. {t("pickDate")}</span>

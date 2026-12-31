@@ -47,5 +47,9 @@
     "start": "Start {{name}}",
     "stop": "Stop {{name}}",
     "manualEntry": "Add time by hand"
+  },
+  "desk": {
+    "reflection": "Journal",
+    "plan": "Activities"
   }
 }

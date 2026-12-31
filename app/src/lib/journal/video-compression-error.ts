@@ -1,4 +1,5 @@
 export type VideoCompressionCode =
+  | "audio"
   | "unsupported"
   | "no_video"
   | "empty"

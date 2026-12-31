@@ -3,6 +3,9 @@ import { useTranslation } from "react-i18next";
 import { useVisualViewportLayout } from "@/hooks/use-visual-viewport-layout";
 import { ChevronDown, Plus, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { fold } from "@/lib/journal/catalog";
+import { Input } from "@/components/ui/input";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { db } from "@/lib/db";
 import type { ActivityGroup, Activity } from "@/lib/db/types";
 import { DEFAULT_GROUP_COLOR } from "@/lib/color-utils";
@@ -35,6 +38,7 @@ import {
 } from "@/components/ui/sheet";
 
 interface ProjectsData {
+  recent: string[];
   active: ActivityGroup[];
   archived: ActivityGroup[];
   /** Every non-deleted activity of the active groups, archived included. */
@@ -42,10 +46,16 @@ interface ProjectsData {
 }
 
 async function loadProjects(): Promise<ProjectsData> {
-  const [active, archived, activities] = await Promise.all([
+  const [active, archived, activities, periods] = await Promise.all([
     db.activityGroups.filter((g) => isActiveGroup(g)).sortBy("created_at"),
     db.activityGroups.filter((g) => isArchivedNow(g)).sortBy("created_at"),
     db.activities.filter((a) => !a.deleted_at).toArray(),
+    db.activityPeriods
+      .orderBy("start_time")
+      .reverse()
+      .filter((p) => !p.deleted_at)
+      .limit(80)
+      .toArray(),
   ]);
   const activitiesByGroup = new Map<string, Activity[]>();
   for (const activity of sortActivitiesByOrder(activities)) {
@@ -53,7 +63,12 @@ async function loadProjects(): Promise<ProjectsData> {
     list.push(activity);
     activitiesByGroup.set(activity.group_id, list);
   }
-  return { active, archived, activitiesByGroup };
+  return {
+    active,
+    archived,
+    activitiesByGroup,
+    recent: [...new Set(periods.map((p) => p.activity_id))],
+  };
 }
 
 /** A quiet "Archived · 3" disclosure at the foot of a list. */
@@ -149,8 +164,12 @@ export default function ActivityGroupsDrawer({
 }: ActivityGroupsDrawerProps) {
   const { t } = useTranslation("projects");
   const resolvedTriggerTitle = triggerTitle ?? t("drawer.pickGroupOrActivity");
+  const wide = useMediaQuery("(min-width: 768px)");
+  const [query, setQuery] = useState("");
+  const [recentOnly, setRecentOnly] = useState(false);
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<ProjectsData>({
+    recent: [],
     active: [],
     archived: [],
     activitiesByGroup: new Map(),
@@ -194,6 +213,8 @@ export default function ActivityGroupsDrawer({
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen);
     if (!nextOpen) {
+      setQuery("");
+      setRecentOnly(false);
       setShowArchivedGroups(false);
       setOpenArchivedFor(new Set());
     }
@@ -232,19 +253,44 @@ export default function ActivityGroupsDrawer({
     ? groupById.get(editingActivity.group_id)
     : undefined;
 
+  const term = fold(query.trim());
+  const recentIds = [currentActivityId, ...data.recent].filter(Boolean);
+  const shown = data.active
+    .map((group) => {
+      const list = (data.activitiesByGroup.get(group.id) ?? []).filter(
+        (a) =>
+          !isActivityArchived(a) &&
+          (!recentOnly || recentIds.includes(a.id)) &&
+          fold(group.name + " " + getActivityDisplayName(a, group)).includes(
+            term
+          )
+      );
+      if (recentOnly)
+        list.sort((a, b) => recentIds.indexOf(a.id) - recentIds.indexOf(b.id));
+      return { group, list };
+    })
+    .filter(
+      ({ group, list }) =>
+        list.length || (!recentOnly && fold(group.name).includes(term))
+    );
+  if (recentOnly)
+    shown.sort(
+      (a, b) =>
+        recentIds.indexOf(a.list[0].id) - recentIds.indexOf(b.list[0].id)
+    );
   const empty = data.active.length === 0 && data.archived.length === 0;
 
   return (
     <>
       <Sheet open={open} onOpenChange={handleOpenChange}>
         <SheetContent
-          side="bottom"
+          side={wide ? "right" : "bottom"}
           showCloseButton={false}
-          className="flex max-h-[85dvh] flex-col gap-0 rounded-t-[1.75rem] border-t border-foreground/[0.07] p-0 shadow-xl"
+          className="flex max-h-[90dvh] flex-col gap-0 rounded-t-[1.75rem] border-t border-foreground/[0.07] p-0 shadow-xl md:max-h-dvh md:max-w-[30rem] md:rounded-none md:pt-[var(--ios-status-shield,0px)]"
           style={{ bottom: bottomInset }}
         >
           <div
-            className="mx-auto mt-3 h-1 w-10 shrink-0 rounded-full bg-foreground/15"
+            className="mx-auto mt-3 h-1 w-10 shrink-0 rounded-full bg-foreground/15 md:hidden"
             aria-hidden
           />
 
@@ -264,7 +310,38 @@ export default function ActivityGroupsDrawer({
               <Plus className="h-4 w-4" aria-hidden />
               {t("drawer.newGroup")}
             </Button>
+            <Button
+              variant="ghost"
+              size="iconRoundLg"
+              aria-label={t("drawer.closePicker")}
+              onClick={() => handleOpenChange(false)}
+            >
+              <X size={18} />
+            </Button>
           </header>
+          <div className="space-y-3 px-5 pb-4">
+            <Input
+              type="search"
+              className="h-11 rounded-full bg-card"
+              placeholder={t("find.search")}
+              aria-label={t("find.search")}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <div className="flex gap-2">
+              {[false, true].map((recent) => (
+                <Button
+                  key={String(recent)}
+                  className="h-10 flex-1 rounded-full"
+                  aria-pressed={recentOnly === recent}
+                  variant={recentOnly === recent ? "default" : "outline"}
+                  onClick={() => setRecentOnly(recent)}
+                >
+                  {t(recent ? "find.recent" : "find.all")}
+                </Button>
+              ))}
+            </div>
+          </div>
 
           <div className="min-h-0 flex-1 space-y-7 overflow-y-auto px-4 pb-10">
             {empty ? (
@@ -273,11 +350,22 @@ export default function ActivityGroupsDrawer({
               </p>
             ) : null}
 
-            {data.active.map((group) => {
+            {!empty && !shown.length && (
+              <p
+                role="status"
+                className="py-5 text-center text-sm text-muted-foreground"
+              >
+                {t("find.empty")}
+              </p>
+            )}
+            {shown.map(({ group, list: live }) => {
               const color = group.color || DEFAULT_GROUP_COLOR;
               const list = data.activitiesByGroup.get(group.id) ?? [];
-              const live = list.filter((a) => !isActivityArchived(a));
-              const archived = list.filter((a) => isActivityArchived(a));
+
+              const archived =
+                recentOnly || term
+                  ? []
+                  : list.filter((a) => isActivityArchived(a));
               const archivedOpen = openArchivedFor.has(group.id);
               const archivedId = `projects-archived-${group.id}`;
               return (
@@ -286,7 +374,7 @@ export default function ActivityGroupsDrawer({
                     <Button
                       type="button"
                       variant="ghost"
-                      className="h-8 min-w-0 flex-1 justify-start gap-2 rounded-full px-3 text-[0.75rem] font-medium uppercase tracking-[0.12em] text-muted-foreground hover:text-foreground"
+                      className="h-11 min-w-0 flex-1 justify-start gap-2 rounded-full px-3 text-[0.75rem] font-medium uppercase tracking-[0.12em] text-muted-foreground hover:text-foreground"
                       title={t("drawer.editGroup", { name: group.name })}
                       aria-label={t("drawer.editGroup", { name: group.name })}
                       onClick={() => setEditingGroup(group)}
@@ -301,7 +389,7 @@ export default function ActivityGroupsDrawer({
                     <Button
                       type="button"
                       variant="ghost"
-                      size="iconRoundSm"
+                      size="iconRoundLg"
                       className="text-muted-foreground"
                       title={t("drawer.newActivityIn", { name: group.name })}
                       aria-label={t("drawer.newActivityIn", {
@@ -313,7 +401,7 @@ export default function ActivityGroupsDrawer({
                     </Button>
                   </div>
 
-                  <div className="divide-y divide-foreground/[0.07] overflow-hidden rounded-2xl bg-muted/45">
+                  <div className="divide-y divide-foreground/[0.07] overflow-hidden rounded-2xl border bg-card">
                     {live.length === 0 ? (
                       <Button
                         type="button"
@@ -404,7 +492,7 @@ export default function ActivityGroupsDrawer({
               );
             })}
 
-            {data.archived.length > 0 ? (
+            {!term && !recentOnly && data.archived.length > 0 ? (
               <section className="overflow-hidden rounded-2xl">
                 <ArchivedToggle
                   count={data.archived.length}

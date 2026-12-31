@@ -1,3 +1,4 @@
+import { CatalogSuggestions } from "@/components/journal/catalog-suggestions";
 import { StoredPhoto } from "@/components/journal/stored-photo";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -152,6 +153,15 @@ export function MemoryEditDialog({
             <FormCharacterCount current={text.length} max={MEMORY_TEXT_LIMIT} />
           }
         />
+        {open && (
+          <CatalogSuggestions
+            text={text}
+            onChange={setText}
+            limit={MEMORY_TEXT_LIMIT}
+            fieldId="memory-note"
+          />
+        )}
+
         <FormField
           id="memory-time-label"
           label={t("dialog.whenLabel")}

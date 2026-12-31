@@ -1,7 +1,24 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
-import { Plus, Search, Trash2, X } from "lucide-react";
+import {
+  SlidersHorizontal,
+  ChevronUp,
+  ChevronDown,
+  ArrowUpToLine,
+  Plus,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
+import { ReelDialog } from "@/components/journal/reel-dialog";
+import { catalog, fold } from "@/lib/journal/catalog";
+import {
+  DialogDismiss,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { FloatingBackButton } from "@/components/ui/floating-back-button";
 import { AppPageShell } from "@/components/layout/app-page-shell";
 import { Input } from "@/components/ui/input";
@@ -64,12 +81,17 @@ export default function JournalPage() {
         : { ...chosenFilters, hasVideo: "any" },
     [clipEnabled, chosenFilters]
   );
-  const [searchInput, setSearchInput] = useState("");
+  const structured = journalArchiveFiltersAreActive({ ...filters, query: "" });
+  const [expanded, setExpanded] = useState(false);
+  const [reading, setReading] = useState(false);
+  const searchInput = filters.query;
+  const setSearchInput = (query: string) =>
+    setFilters((prev) => ({ ...prev, query }));
   const [mapJumpDate, setMapJumpDate] = useState<string | null>(null);
   const [jumpMemoryId, setJumpMemoryId] = useState<string | null>(null);
-  // The day being read: in the rail at `lg`, under the calendar below it.
+  // The day being read: in the rail at `md`, under the calendar below it.
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  const isWide = useMediaQuery("(min-width: 1024px)");
+  const isWide = useMediaQuery("(min-width: 768px)");
   // The view lives in the address, so Back, a reload and a shared link all
   // land on the same view of the record.
   const [searchParams, setSearchParams] = useSearchParams();
@@ -86,7 +108,9 @@ export default function JournalPage() {
     );
   const focusDateParam = searchParams.get("focus");
   const focusMemoryParam = searchParams.get("memory");
-  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const feedRef = useRef<HTMLDivElement>(null);
+  const anchor = useRef<{ element: Element; top: number } | null>(null);
+  const [currentMonth, setCurrentMonth] = useState("");
   // `undefined` is closed; a memory is open for editing; `isNew` marks a blank.
   const [editingMemory, setEditingMemory] = useState<
     { memory: Memory; isNew: boolean } | undefined
@@ -97,22 +121,16 @@ export default function JournalPage() {
   const { summaries: revisionSummaries, reload: reloadRevisions } =
     useJournalRevisionSummaries();
 
-  useEffect(() => {
-    const id = window.setTimeout(() => {
-      setFilters((prev) => {
-        const nextQuery = searchInput.trim();
-        if (prev.query === nextQuery) return prev;
-        return { ...prev, query: nextQuery };
-      });
-    }, 250);
-    return () => window.clearTimeout(id);
-  }, [searchInput]);
-
   const {
     loading,
     visibleItems,
     hasMore,
-    loadMore,
+    first,
+    moveWindow,
+    allEntries,
+    allMemories,
+    months,
+    jumpTo,
     totalMatching,
     totalEntries,
     mapPins,
@@ -131,30 +149,91 @@ export default function JournalPage() {
     reload,
   } = useJournalArchive(filters);
 
+  const tags = useMemo(
+    () => catalog([...allEntries, ...allMemories]),
+    [allEntries, allMemories]
+  );
+  const term = searchInput.split(/\s+/).at(-1) ?? "";
+  const suggestions = tags
+    .filter((item) => fold(item.tag).includes(fold(term)))
+    .slice(0, 12);
   useLayoutEffect(() => {
     scrollAppToTop();
   }, []);
 
+  // Keep one visible card stationary while replacing a page at the far end.
+  useLayoutEffect(() => {
+    const saved = anchor.current;
+    anchor.current = null;
+    if (saved?.element.isConnected)
+      window.scrollBy(0, saved.element.getBoundingClientRect().top - saved.top);
+  }, [visibleItems]);
   useEffect(() => {
-    const node = sentinelRef.current;
-    if (view !== "feed" || !node || !hasMore) return;
-
-    const root =
-      document.querySelector<HTMLElement>("[data-app-scroll]") ?? null;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          loadMore();
+    const feed = feedRef.current;
+    if (!feed || view !== "feed") return;
+    let previous = window.scrollY;
+    let frame = 0;
+    const track = () => {
+      frame = 0;
+      const y = window.scrollY;
+      const bounds = feed.getBoundingClientRect();
+      const cards = feed.querySelectorAll<HTMLElement>("[data-record-date]");
+      const element = Array.from(cards).find(
+        (node) => node.getBoundingClientRect().bottom > 80
+      );
+      if (element) {
+        setCurrentMonth(element.dataset.recordDate!.slice(0, 7));
+        const direction =
+          y > previous && hasMore && bounds.bottom < innerHeight + 300
+            ? 1
+            : y < previous && first > 0 && bounds.top > -300
+              ? -1
+              : 0;
+        if (direction && !focusEntryDate && !focusMemoryId) {
+          anchor.current = {
+            element,
+            top: element.getBoundingClientRect().top,
+          };
+          moveWindow(direction);
         }
-      },
-      { root: root?.clientHeight ? root : null, rootMargin: "240px 0px" }
+      }
+      previous = y;
+    };
+    const request = () => {
+      if (!frame) frame = requestAnimationFrame(track);
+    };
+    request();
+    window.addEventListener("scroll", request, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", request);
+    };
+  }, [
+    view,
+    visibleItems,
+    first,
+    hasMore,
+    moveWindow,
+    focusEntryDate,
+    focusMemoryId,
+  ]);
+
+  function goToMonth(key: string) {
+    const month = months.find((m) => m.key === key);
+    if (!month) return;
+    setSelectedDate(month.date);
+    setCurrentMonth(key);
+    jumpTo(month.index);
+    requestAnimationFrame(() =>
+      document
+        .getElementById("month-" + key)
+        ?.scrollIntoView({ block: "start" })
     );
-
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [view, hasMore, loadMore, visibleItems.length]);
-
+  }
+  const monthIndex = Math.max(
+    0,
+    months.findIndex((m) => m.key === currentMonth)
+  );
   // Consume a pending map-jump request once filters allow it, then clear it
   // so it doesn't fire again on the next render.
   /* eslint-disable react-hooks/set-state-in-effect */
@@ -208,7 +287,7 @@ export default function JournalPage() {
         `[data-journal-memory-id="${focusMemoryId}"]`
       );
       if (!target) return;
-      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      target.scrollIntoView({ block: "start" });
       clearFocusMemoryId();
     });
 
@@ -223,7 +302,7 @@ export default function JournalPage() {
         `[data-journal-entry-date="${focusEntryDate}"]`
       );
       if (!target) return;
-      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      target.scrollIntoView({ block: "start" });
       clearFocusEntryDate();
     });
 
@@ -233,25 +312,11 @@ export default function JournalPage() {
   const handleWorldMapSelect = (
     selection: JournalArchiveMapClusterSelection
   ) => {
-    setSearchInput("");
-    // Both outcomes read the days in the feed.
+    const date = selection.entryDates[0];
+    if (!date) return;
     setView("feed");
-    if (selection.entryDates.length <= 1) {
-      // Single pin: clear filters and scroll to that day in the full feed.
-      setFilters(DEFAULT_JOURNAL_ARCHIVE_FILTERS);
-      setMapJumpDate(selection.entryDates[0] ?? null);
-      if (selection.entryDates[0]) setSelectedDate(selection.entryDates[0]);
-      return;
-    }
-
-    // Cluster: filter the journal list to exactly those location days.
-    setMapJumpDate(null);
-    setFilters({
-      ...DEFAULT_JOURNAL_ARCHIVE_FILTERS,
-      mapEntryDates: selection.entryDates,
-      mapPlaceLabel: selection.placeLabel,
-    });
-    scrollAppToTop();
+    setSelectedDate(date);
+    revealEntryDate(date);
   };
 
   const filtersActive = journalArchiveFiltersAreActive(filters);
@@ -308,7 +373,10 @@ export default function JournalPage() {
       highlighted={focusEntryDate === entry.entry_date}
       revisions={revisionSummaries.get(entry.entry_date)}
       onOpenVersions={setVersionsDate}
-      onSelect={showRail ? setSelectedDate : undefined}
+      onSelect={(date) => {
+        setSelectedDate(date);
+        if (!showRail) setReading(true);
+      }}
       selected={showRail && readerDate === entry.entry_date}
       compact={showRail}
     />
@@ -327,27 +395,26 @@ export default function JournalPage() {
   );
 
   const showMemoryInFeed = (memoryId: string) => {
-    setSearchInput("");
-    setFilters(DEFAULT_JOURNAL_ARCHIVE_FILTERS);
-    setJumpMemoryId(memoryId);
+    const memory = matchingMemories.find((m) => m.id === memoryId);
+    if (memory) setSelectedDate(memoryRememberedDate(memory));
+    revealMemory(memoryId);
     setView("feed");
   };
 
   return (
     <AppPageShell
       title={t("archive.title")}
-      subtitle={t("archive.subtitle")}
-      align="center"
-      className="space-y-5"
+      actions={!loading && <ReelDialog entries={allEntries} />}
+      className="space-y-4 px-4"
     >
       <div
         className={cn(
           showRail &&
-            "lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start lg:gap-x-6 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-x-8"
+            "md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start md:gap-x-5 xl:gap-x-8"
         )}
       >
-        <div className="min-w-0 space-y-5">
-          <div className="space-y-4">
+        <div className="min-w-0 space-y-3">
+          <div className="space-y-3">
             <div className="flex items-center gap-2">
               <div className="relative min-w-0 flex-1">
                 <Search
@@ -358,8 +425,11 @@ export default function JournalPage() {
                   type="search"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder={t("archive.searchPlaceholder")}
-                  className="h-12 rounded-full pl-11 pr-11"
+                  placeholder={t("browse.search")}
+                  className={cn(
+                    "h-12 rounded-full bg-card pl-11 [&::-webkit-search-cancel-button]:hidden",
+                    searchInput ? "pr-10" : "pr-2"
+                  )}
                   aria-label={t("archive.searchPlaceholder")}
                 />
                 {searchInput ? (
@@ -377,6 +447,16 @@ export default function JournalPage() {
                 ) : null}
               </div>
 
+              <Button
+                variant={expanded || structured ? "default" : "outline"}
+                size="iconRoundLg"
+                className="size-12"
+                aria-expanded={expanded}
+                aria-label={t("browse.filters")}
+                onClick={() => setExpanded(!expanded)}
+              >
+                <SlidersHorizontal size={18} />
+              </Button>
               <Button
                 type="button"
                 variant="outline"
@@ -409,16 +489,46 @@ export default function JournalPage() {
               ) : null}
             </div>
 
-            {!loading && totalEntries > 0 ? (
-              <JournalArchiveSearchFilters
-                filters={filters}
-                onChange={setFilters}
-                availableYears={availableYears}
-                entryDates={entryDates}
-                bookmarkedDates={bookmarkedDates}
-                className="justify-center gap-2"
-              />
+            {!loading && totalEntries > 0 && expanded ? (
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <JournalArchiveSearchFilters
+                  filters={filters}
+                  onChange={setFilters}
+                  availableYears={availableYears}
+                  entryDates={entryDates}
+                  bookmarkedDates={bookmarkedDates}
+                  className="justify-center gap-2"
+                />
+              </div>
             ) : null}
+            {suggestions.length > 0 && (
+              <div
+                role="group"
+                aria-label={t("catalog.filter")}
+                className="flex gap-2 overflow-x-auto pb-1"
+              >
+                {suggestions.map(({ tag, count }) => (
+                  <Button
+                    key={tag}
+                    variant={term === tag ? "default" : "outline"}
+                    size="sm"
+                    className="h-10 rounded-full"
+                    onClick={() => {
+                      const prefix = searchInput.slice(
+                        0,
+                        searchInput.length - term.length
+                      );
+                      setSearchInput(
+                        term === tag ? prefix.trimEnd() : prefix + tag
+                      );
+                    }}
+                  >
+                    {tag}
+                    <span className="opacity-75">{count}</span>
+                  </Button>
+                ))}
+              </div>
+            )}
           </div>
 
           {!loading && totalEntries > 0 && filtersActive ? (
@@ -462,7 +572,10 @@ export default function JournalPage() {
               value={view}
               onValueChange={(next) => setView(parseJournalView(next))}
             >
-              <TabsList aria-label={t("archive.views.label")}>
+              <TabsList
+                className="h-12 [&_button]:px-1 [&_button]:text-[13px]"
+                aria-label={t("archive.views.label")}
+              >
                 <TabsTrigger value="feed">
                   {t("archive.views.feed")}
                 </TabsTrigger>
@@ -486,20 +599,85 @@ export default function JournalPage() {
                     </p>
                   </div>
                 ) : (
-                  <div className="space-y-6 pt-2">
+                  <div
+                    ref={feedRef}
+                    className="space-y-5 [overflow-anchor:none]"
+                  >
+                    <div className="sticky top-[var(--ios-status-shield,0px)] z-20 flex items-center gap-1 border-b bg-background/95 py-1 backdrop-blur-md">
+                      <Button
+                        variant="ghost"
+                        size="iconRoundLg"
+                        disabled={monthIndex === 0}
+                        aria-label={t("browse.newer")}
+                        onClick={() => goToMonth(months[monthIndex - 1].key)}
+                      >
+                        <ChevronUp size={18} />
+                      </Button>
+                      <select
+                        className="h-11 min-w-0 flex-1 appearance-none rounded-lg bg-transparent px-1 text-center font-display text-lg font-medium"
+                        aria-label={t("browse.jump")}
+                        value={months[monthIndex]?.key}
+                        onChange={(e) => goToMonth(e.target.value)}
+                      >
+                        {months.map(({ key }) => (
+                          <option key={key} value={key}>
+                            {formatArchiveMonthLabel(
+                              +key.slice(0, 4),
+                              +key.slice(5)
+                            )}
+                          </option>
+                        ))}
+                      </select>
+                      <Button
+                        variant="ghost"
+                        size="iconRoundLg"
+                        disabled={monthIndex >= months.length - 1}
+                        aria-label={t("browse.older")}
+                        onClick={() => goToMonth(months[monthIndex + 1].key)}
+                      >
+                        <ChevronDown size={18} />
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="iconRoundLg"
+                        aria-label={t("browse.latest")}
+                        title={t("browse.latest")}
+                        onClick={() => {
+                          jumpTo(0);
+                          setSelectedDate(months[0]?.date ?? null);
+                          scrollAppToTop();
+                        }}
+                      >
+                        <ArrowUpToLine size={17} />
+                      </Button>
+                    </div>
+                    {first > 0 && (
+                      <Button
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => moveWindow(-1)}
+                      >
+                        {t("browse.moreRecent")}
+                      </Button>
+                    )}
                     {visibleItems.map((item) => {
                       if (item.kind === "month") {
                         return (
-                          <JournalArchiveBanner
+                          <div
                             key={item.key}
-                            variant="month"
-                            month={item.month}
-                            hemisphere={hemisphere}
-                            label={formatArchiveMonthLabel(
-                              item.year,
-                              item.month
-                            )}
-                          />
+                            className="scroll-mt-16"
+                            id={"month-" + item.key}
+                          >
+                            <JournalArchiveBanner
+                              variant="month"
+                              month={item.month}
+                              hemisphere={hemisphere}
+                              label={formatArchiveMonthLabel(
+                                item.year,
+                                item.month
+                              )}
+                            />
+                          </div>
                         );
                       }
                       if (item.kind === "holiday") {
@@ -512,17 +690,33 @@ export default function JournalPage() {
                         );
                       }
                       if (item.kind === "memory") {
-                        return renderMemory(item.memory, true);
+                        return (
+                          <div
+                            key={item.memory.id}
+                            data-record-date={item.date}
+                          >
+                            {renderMemory(item.memory, true)}
+                          </div>
+                        );
                       }
-                      return renderEntry(item.entry);
+                      return (
+                        <div
+                          key={item.entry.id}
+                          data-record-date={item.entry.entry_date}
+                        >
+                          {renderEntry(item.entry)}
+                        </div>
+                      );
                     })}
 
-                    <div ref={sentinelRef} className="h-8" aria-hidden />
-
                     {hasMore ? (
-                      <p className="pb-4 text-center text-xs text-muted-foreground">
-                        {t("archive.loadingMore")}
-                      </p>
+                      <Button
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => moveWindow(1)}
+                      >
+                        {t("browse.moreOlder")}
+                      </Button>
                     ) : (
                       <p className="pb-4 text-center text-xs text-muted-foreground">
                         {t("archive.end")}
@@ -565,8 +759,9 @@ export default function JournalPage() {
 
         {showRail ? (
           <aside
+            key={readerDate}
             aria-label={t("reader.rail")}
-            className="lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto"
+            className="rounded-3xl border bg-card p-4 [overflow-wrap:anywhere] md:sticky md:top-4 md:max-h-[calc(100dvh-6rem)] md:overflow-y-auto lg:p-6"
           >
             <JournalReader
               date={readerDate}
@@ -582,6 +777,27 @@ export default function JournalPage() {
         ) : null}
       </div>
 
+      {!showRail && reading && (
+        <Dialog open onOpenChange={setReading}>
+          <DialogContent
+            className="pt-10 [overflow-wrap:anywhere]"
+            aria-describedby={undefined}
+          >
+            <DialogDismiss />
+            <DialogTitle className="sr-only">{t("catalog.read")}</DialogTitle>
+            <JournalReader
+              date={readerDate}
+              entry={readerEntry}
+              memories={readerMemories}
+              renderMemory={(m) => renderMemory(m, false)}
+              revisions={
+                readerDate ? revisionSummaries.get(readerDate) : undefined
+              }
+              onOpenVersions={setVersionsDate}
+            />
+          </DialogContent>
+        </Dialog>
+      )}
       <MemoryEditDialog
         open={editingMemory !== undefined}
         memory={editingMemory?.memory ?? null}

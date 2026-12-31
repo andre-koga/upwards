@@ -47,5 +47,9 @@
     "start": "Iniciar {{name}}",
     "stop": "Parar {{name}}",
     "manualEntry": "Adicionar tempo manualmente"
+  },
+  "desk": {
+    "reflection": "Diário",
+    "plan": "Atividades"
   }
 }

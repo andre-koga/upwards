@@ -86,5 +86,7 @@
     "resultCount_one": "{{count}} result",
     "resultCount_other": "{{count}} results",
     "openShort": "Search"
-  }
+  },
+  "brand": "Upwards",
+  "projectsShort": "Projects"
 }

@@ -543,5 +543,14 @@
     "error": "Falha na atualização. Tente novamente.",
     "later": "Depois",
     "description": "Salve suas alterações antes de atualizar. O app verifica versões assinadas e mantém os dados locais. Reinicie após a instalação."
+  },
+  "index": {
+    "general": "Preferências",
+    "journal": "Diário",
+    "account": "Conta e sincronização",
+    "storage": "Arquivos e backups",
+    "about": "Sobre",
+    "search": "Buscar ajustes",
+    "empty": "Nenhum ajuste encontrado."
   }
 }
