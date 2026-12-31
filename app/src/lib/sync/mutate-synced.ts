@@ -31,6 +31,7 @@ import {
 } from "./semantic-operations";
 import type { SyncTable } from "./sync-transformers";
 import { recordSyncIssue } from "./sync-issues-store";
+import { hasPendingOperationForEntity } from "./unsynced-data";
 import {
   buildJournalConflictPayload,
   isJournalConflictPayload,
@@ -181,6 +182,40 @@ const CONFLICT_PROTECTED_FIELDS = new Set([
  * (journal only). They are recorded first, so choosing a side is never the end
  * of the other side's words. Returns the new row's `updated_at`.
  */
+/** Settle equal content without writing a new projection. The caller supplies
+ * a content comparison and completes the review in the same transaction. */
+export async function reconcileEquivalentJournalRevision(input: {
+  entityId: string;
+  accountId: string | null;
+  revision: string;
+  matches: (row: JournalEntry) => boolean;
+  onSettled: () => Promise<void>;
+}): Promise<boolean> {
+  return db.transaction(
+    "rw",
+    db.journalEntries,
+    db.syncPendingOperations,
+    db.syncIssues,
+    async () => {
+      if (getCachedUserId() !== input.accountId)
+        throw new Error("Account changed");
+      const row = await db.journalEntries.get(input.entityId);
+      if (
+        !row ||
+        !input.matches(row) ||
+        (await hasPendingOperationForEntity(input.entityId))
+      )
+        return false;
+      await db.journalEntries.update(input.entityId, {
+        updated_at: input.revision,
+        synced_at: input.revision,
+      });
+      await input.onSettled();
+      return true;
+    }
+  );
+}
+
 export async function applyConflictResolution(input: {
   entityType: string;
   entityId: string;

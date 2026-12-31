@@ -879,6 +879,12 @@ describe("pullAndApplyOperations", () => {
     expect(syncIssues).toHaveLength(1);
     expect(syncIssues[0].operation_id).toBe("op-conflict-remote");
     expect(syncIssues[0].kind).toBe("conflict");
+
+    // A history replay after review must not reopen the same rejected op.
+    syncIssues[0].status = "resolved";
+    await pullAndApplyOperations(10);
+    expect(syncIssues).toHaveLength(1);
+    expect(syncIssues[0].status).toBe("resolved");
   });
 
   it("applies remote daily_entry count deltas from other devices", async () => {
