@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ReelCuts } from "./reel-cuts";
-import { resolveCut, type CutFields } from "@/lib/journal/reel-timing";
+import {
+  latestStart,
+  resolveCut,
+  type CutFields,
+} from "@/lib/journal/reel-timing";
 import { Clapperboard, Download, Share } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -114,7 +118,12 @@ function ReelForm({ clips }: { clips: JournalEntry[] }) {
   );
   const valid =
     !!resolveCut(duration) &&
-    cuts.every((cut, i) => cut !== null && remaining(i) > 0);
+    cuts.every(
+      (cut, i) =>
+        cut !== null &&
+        cut.startSeconds <=
+          latestStart(lengths[selected[i].id] ?? Infinity) + 1e-6
+    );
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(

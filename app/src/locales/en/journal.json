@@ -296,7 +296,7 @@
     "progress": "Processing {{done}} of {{count}}",
     "skipped": "Skipped dates",
     "duration": "Seconds per clip",
-    "limit": "Default · 0.1–{{max}} s",
+    "limit": "Default · {{min}}–{{max}} s",
     "customize": "Edit clips",
     "customHint": "Change a duration or tap a date to trim and preview. Short videos end at their original length.",
     "lengthFor": "Duration for {{date}}",
@@ -312,7 +312,7 @@
     "silent": "No original audio",
     "shortened": "Shorter than requested",
     "audioFailed": "Couldn’t preserve the soundtrack. Try another device or date range.",
-    "tooLate": "Choose a start before the end of the video.",
+    "tooLate": "Leave at least one second, or start at zero for a shorter video.",
     "endsEarly": "This cut will last {{seconds}} s."
   }
 }

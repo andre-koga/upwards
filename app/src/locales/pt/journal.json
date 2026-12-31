@@ -296,7 +296,7 @@
     "progress": "Processando {{done}} de {{count}}",
     "skipped": "Datas ignoradas",
     "duration": "Segundos por clipe",
-    "limit": "Padrão · 0,1–{{max}} s",
+    "limit": "Padrão · {{min}}–{{max}} s",
     "customize": "Editar clipes",
     "customHint": "Altere a duração ou toque em uma data para cortar e visualizar. Vídeos curtos terminam na duração original.",
     "lengthFor": "Duração de {{date}}",
@@ -312,7 +312,7 @@
     "silent": "Sem áudio original",
     "shortened": "Mais curtos que o solicitado",
     "audioFailed": "Não foi possível manter o áudio. Tente outro dispositivo ou período.",
-    "tooLate": "Escolha um início antes do fim do vídeo.",
+    "tooLate": "Deixe pelo menos um segundo ou comece do zero se o vídeo for mais curto.",
     "endsEarly": "Este trecho terá {{seconds}} s."
   }
 }

@@ -9,6 +9,8 @@ import { toJournalVideoPath } from "@/lib/journal/video-storage";
 import { CLIP_MAX_SECONDS } from "@/lib/journal/clip-plan";
 import {
   resolveCut,
+  REEL_MIN_SECONDS,
+  latestStart,
   type ClipTiming,
   type CutFields,
 } from "@/lib/journal/reel-timing";
@@ -33,7 +35,7 @@ function Seconds({
         type="number"
         inputMode="decimal"
         step="0.1"
-        min={start ? 0 : 0.1}
+        min={start ? 0 : REEL_MIN_SECONDS}
         max={start ? undefined : CLIP_MAX_SECONDS}
         aria-label={label}
         aria-invalid={invalid}
@@ -148,7 +150,7 @@ function CutPreview({
             className="h-8 w-full accent-primary"
             aria-label={t("reel.scrub")}
             min={0}
-            max={Math.max(0, Math.floor((length - 0.1) * 10) / 10)}
+            max={Math.floor((latestStart(length) + 1e-6) * 10) / 10}
             step=".1"
             value={start}
             onChange={(e) => onStart(e.target.value)}
@@ -160,7 +162,7 @@ function CutPreview({
             <Button
               variant="outline"
               className="h-11 rounded-full"
-              disabled={!timing || start >= length}
+              disabled={!timing || start > latestStart(length) + 1e-6}
               onClick={() => {
                 const video = ref.current;
                 if (!video) return;
@@ -172,7 +174,7 @@ function CutPreview({
               {t("reel.preview")}
             </Button>
           </div>
-          {start >= length ? (
+          {start > latestStart(length) + 1e-6 ? (
             <p role="alert" className="text-sm text-destructive">
               {t("reel.tooLate")}
             </p>
@@ -216,7 +218,7 @@ export function ReelCuts({
         <div>
           <p className="text-sm font-medium">{t("reel.duration")}</p>
           <p className="text-xs text-muted-foreground">
-            {t("reel.limit", { max: CLIP_MAX_SECONDS })}
+            {t("reel.limit", { min: REEL_MIN_SECONDS, max: CLIP_MAX_SECONDS })}
           </p>
         </div>
         <Seconds

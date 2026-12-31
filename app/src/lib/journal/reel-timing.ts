@@ -1,5 +1,10 @@
 import { CLIP_MAX_SECONDS } from "./clip-plan";
 
+export const REEL_MIN_SECONDS = 1;
+export function latestStart(length: number) {
+  return Math.max(0, length - REEL_MIN_SECONDS);
+}
+
 export interface ClipTiming {
   startSeconds: number;
   segmentSeconds: number;
@@ -15,10 +20,11 @@ export function clipWindow(timing: ClipTiming, first: number, end: number) {
     !Number.isFinite(startSeconds) ||
     startSeconds < 0 ||
     !Number.isFinite(segmentSeconds) ||
-    segmentSeconds <= 0 ||
+    segmentSeconds < REEL_MIN_SECONDS ||
     segmentSeconds > CLIP_MAX_SECONDS
   )
     return null;
+  if (startSeconds > latestStart(end - first) + 1e-6) return null;
   const start = first + startSeconds;
   const frames = Math.round(
     Math.min(segmentSeconds, end - start) * REEL_SAMPLE_RATE
@@ -44,7 +50,7 @@ export function resolveCut(
     start < 0 ||
     fields.start === "" ||
     !Number.isFinite(duration) ||
-    duration < 0.1 ||
+    duration < REEL_MIN_SECONDS ||
     duration > CLIP_MAX_SECONDS
   )
     return null;
