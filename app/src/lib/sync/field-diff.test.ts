@@ -36,6 +36,18 @@ describe("differingFields", () => {
     ).toEqual(["photo_paths"]);
   });
 
+  it("ignores nested JSON object key order without ignoring changed media", () => {
+    const a = {
+      location: { locations: [{ city: "A", lat: 1 }] },
+      photo_paths: ["a"],
+    };
+    const b = {
+      location: { locations: [{ lat: 1, city: "A" }] },
+      photo_paths: ["b"],
+    };
+    expect(differingFields(a, b)).toEqual(["photo_paths"]);
+  });
+
   it("counts a field only one side has as different", () => {
     expect(differingFields({ a: 1 }, { b: 2 })).toEqual(["a", "b"]);
   });

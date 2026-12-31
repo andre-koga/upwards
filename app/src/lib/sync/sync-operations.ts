@@ -233,7 +233,7 @@ async function ensureConflictIssueForRemoteOp(
       (issue) =>
         issue.operation_id === op.operation_id &&
         issue.kind === "conflict" &&
-        issue.status === "open"
+        issue.account_id === getCachedUserId()
     )
     .first();
 

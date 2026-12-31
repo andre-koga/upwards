@@ -3,7 +3,10 @@ import type { JournalEntryRevision, SyncIssue } from "@/lib/db/types";
 import { getOrCreateDeviceId } from "@/lib/sync/device-id";
 import { differingFields, type ConflictChoice } from "@/lib/sync/field-diff";
 import { keepBothFields } from "@/lib/journal/keep-both";
-import { applyConflictResolution } from "@/lib/sync/mutate-synced";
+import {
+  applyConflictResolution,
+  reconcileEquivalentJournalRevision,
+} from "@/lib/sync/mutate-synced";
 import { deferSyncIssue } from "@/lib/sync/sync-issues-store";
 import { normalizeSyncRow } from "@/lib/sync/sync-transformers";
 import { getCachedUserId, supabase } from "@/lib/supabase";
@@ -88,7 +91,9 @@ function snapshotFromJournalRow(
 }
 
 async function fetchRemoteJournalEntry(
-  entityId: string
+  entityId: string,
+  entryDate?: string | null,
+  strict = false
 ): Promise<Record<string, unknown> | null> {
   const userId = getCachedUserId();
   if (!supabase || !userId) return null;
@@ -100,8 +105,32 @@ async function fetchRemoteJournalEntry(
     .eq("user_id", userId)
     .maybeSingle();
 
-  if (error || !data) return null;
-  return normalizeSyncRow("journal_entries", data as Record<string, unknown>);
+  if (getCachedUserId() !== userId) throw new Error("Account changed");
+  if (error) {
+    if (strict) throw new Error("Could not check the current cloud version");
+    return null;
+  }
+  if (data)
+    return normalizeSyncRow("journal_entries", data as Record<string, unknown>);
+  // Older clients can still hold a pre-natural-ID row for the same day.
+  if (!entryDate) return null;
+  const byDate = await supabase
+    .from("journal_entries")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("entry_date", entryDate)
+    .maybeSingle();
+  if (getCachedUserId() !== userId) throw new Error("Account changed");
+  if (byDate.error) {
+    if (strict) throw new Error("Could not check the current cloud version");
+    return null;
+  }
+  return byDate.data
+    ? normalizeSyncRow(
+        "journal_entries",
+        byDate.data as Record<string, unknown>
+      )
+    : null;
 }
 
 function journalLabelFromFields(fields: Record<string, unknown>): {
@@ -166,7 +195,12 @@ export async function buildJournalConflictPayload(input: {
   if (Object.keys(remoteRecord).length > 0) {
     remote = snapshotFromJournalRow(remoteRecord, input.remoteDeviceId ?? null);
   } else if (hasLocalRow) {
-    const fetched = await fetchRemoteJournalEntry(input.entity_id);
+    const fetched = await fetchRemoteJournalEntry(
+      input.entity_id,
+      typeof local.fields.entry_date === "string"
+        ? local.fields.entry_date
+        : null
+    );
     if (fetched) {
       remote = snapshotFromJournalRow(fetched, null);
     }
@@ -194,7 +228,28 @@ export async function buildJournalConflictPayload(input: {
 export async function refreshJournalConflictPayload(
   payload: JournalConflictPayload
 ): Promise<JournalConflictPayload> {
-  if (payload.remote) return payload;
+  if (payload.remote) {
+    // A fetched cloud snapshot can go stale while a review is open. A rejected
+    // remote operation, however, is a separate unsent version; never replace it.
+    if (payload.source !== "backup" && payload.remote.device_id === null) {
+      const current = await fetchRemoteJournalEntry(
+        payload.entity_id,
+        payload.entry_date
+      );
+      if (current) {
+        const remote = snapshotFromJournalRow(current, null);
+        return {
+          ...payload,
+          remote,
+          differing_fields: differingFields(
+            payload.local.fields,
+            remote.fields
+          ),
+        };
+      }
+    }
+    return payload;
+  }
   const dexieRow = await db.journalEntries.get(payload.entity_id);
   const localRow = dexieRow
     ? {
@@ -246,6 +301,17 @@ function revisionFromFields(
     updated_at: at,
     synced_at: null,
   };
+}
+
+/** All persisted journal fields must be present before we can prove equality. */
+function sameJournalFields(
+  a: Record<string, unknown>,
+  b: Record<string, unknown>
+) {
+  return (
+    JOURNAL_CONFLICT_FIELD_KEYS.every((key) => key in a && key in b) &&
+    differingFields(a, b).length === 0
+  );
 }
 
 function markJournalFields(
@@ -303,7 +369,11 @@ export async function resolveJournalConflict(
   // A second tap, or a second tab, must not write the choice twice.
   if ((await db.syncIssues.get(issue.id))?.status === "resolved") return;
 
-  const payload = await refreshJournalConflictPayload(issue.payload);
+  // Use exactly the versions the user reviewed. Do not silently replace a
+  // reviewed version with a newer one when the button is pressed.
+  const payload = issue.payload.remote
+    ? issue.payload
+    : await refreshJournalConflictPayload(issue.payload);
   const mine = payload.local.fields;
   const theirs = payload.remote?.fields ?? null;
   if (choice !== "keep_local" && !theirs) {
@@ -315,6 +385,8 @@ export async function resolveJournalConflict(
     chosen = mine;
   } else if (choice === "keep_remote") {
     chosen = theirs as Record<string, unknown>;
+  } else if (theirs && sameJournalFields(mine, theirs)) {
+    chosen = mine;
   } else {
     chosen = keepBothFields(
       mine as Parameters<typeof keepBothFields>[0],
@@ -323,21 +395,83 @@ export async function resolveJournalConflict(
   }
 
   const entryDate = payload.entry_date;
+  const account = getCachedUserId();
+  let baseRevision =
+    payload.source === "backup" ? null : (payload.remote?.updated_at ?? null);
+  // A conflict pulled from another device contains the rejected operation, not
+  // necessarily the current server revision. Rebase only if we can prove the
+  // cloud still holds one of the reviewed versions; never blind-overwrite a
+  // third version or use a rejected operation's timestamp as the cloud base.
+  const cloud =
+    payload.source !== "backup" && supabase && account
+      ? await fetchRemoteJournalEntry(payload.entity_id, entryDate, true)
+      : null;
+  if (cloud) {
+    const cloudFields = journalFieldsFromRow(cloud);
+    if (
+      !sameJournalFields(cloudFields, mine) &&
+      !(theirs && sameJournalFields(cloudFields, theirs))
+    ) {
+      throw new Error(
+        "The cloud version changed since review; reopen the conflict to review it again"
+      );
+    }
+    if (typeof cloud.updated_at !== "string")
+      throw new Error("Missing cloud revision");
+    baseRevision = cloud.updated_at;
+    // When every version agrees exactly, reconcile bookkeeping rather than
+    // creating yet another edit and duplicate previous version. A newer local
+    // edit or any queued operation must remain untouched.
+    if (
+      theirs &&
+      sameJournalFields(mine, theirs) &&
+      sameJournalFields(chosen, cloudFields) &&
+      cloud.id === payload.entity_id
+    ) {
+      const settled = await reconcileEquivalentJournalRevision({
+        entityId: payload.entity_id,
+        accountId: account,
+        revision: baseRevision,
+        matches: (row) =>
+          sameJournalFields(journalFieldsFromRow(asRecord(row)), cloudFields),
+        onSettled: () =>
+          markJournalIssueResolved(issue, payload, choice, baseRevision),
+      });
+      if (settled) return;
+      throw new Error(
+        "The local version has pending changes; sync it before resolving"
+      );
+    }
+  }
+  const existing = await db.journalEntries.get(payload.entity_id);
+  if (
+    existing &&
+    !sameJournalFields(journalFieldsFromRow(asRecord(existing)), mine) &&
+    !(
+      theirs &&
+      sameJournalFields(journalFieldsFromRow(asRecord(existing)), theirs)
+    )
+  ) {
+    throw new Error(
+      "The local version changed since review; reopen the conflict to review it again"
+    );
+  }
   const at = now();
   // The side a single choice leaves out is kept as a previous version. "Keep
   // both" leaves nothing out.
   const leftOut =
     choice === "keep_local" ? theirs : choice === "keep_remote" ? mine : null;
   const revision =
-    leftOut && entryDate ? revisionFromFields(entryDate, leftOut, at) : null;
+    leftOut && entryDate && !sameJournalFields(chosen, leftOut)
+      ? revisionFromFields(entryDate, leftOut, at)
+      : null;
 
   // A backup's revision was never on the server; the row this device synced is the base.
   const resultingUpdatedAt = await applyConflictResolution({
     entityType: "journal_entry",
     entityId: payload.entity_id,
     fields: markJournalFields(chosen),
-    baseRevision:
-      payload.source === "backup" ? null : (payload.remote?.updated_at ?? null),
+    baseRevision,
     keepAsRevisions: revision ? [revision] : [],
   });
 

@@ -11,10 +11,26 @@ function isEmpty(value: unknown): boolean {
   return value == null || value === "";
 }
 
+// PostgreSQL JSONB may return object keys in a different order than Dexie.
+// Arrays retain their ordering: differing photo paths must remain reviewable.
+function canonicalJson(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalJson);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([key, item]) => [key, canonicalJson(item)])
+    );
+  }
+  return value;
+}
+
 function valuesEqual(a: unknown, b: unknown): boolean {
   if (isEmpty(a) || isEmpty(b)) return isEmpty(a) && isEmpty(b);
   if (typeof a === "object" || typeof b === "object") {
-    return JSON.stringify(a) === JSON.stringify(b);
+    return (
+      JSON.stringify(canonicalJson(a)) === JSON.stringify(canonicalJson(b))
+    );
   }
   return String(a) === String(b);
 }

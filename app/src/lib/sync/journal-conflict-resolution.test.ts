@@ -5,6 +5,12 @@ const auth = vi.hoisted(() => ({
   userId: "88888888-8888-4888-8888-888888888888" as string | null,
 }));
 
+const cloud = vi.hoisted(() => ({
+  enabled: false,
+  row: null as Record<string, unknown> | null,
+  error: false,
+}));
+
 const storage = new Map<string, string>();
 vi.stubGlobal("localStorage", {
   getItem: (key: string) => storage.get(key) ?? null,
@@ -13,7 +19,31 @@ vi.stubGlobal("localStorage", {
 });
 
 vi.mock("@/lib/supabase", () => ({
-  supabase: null,
+  get supabase() {
+    if (!cloud.enabled) return null;
+    return {
+      from: () => ({
+        select: () => {
+          const filters: [string, unknown][] = [];
+          const query = {
+            eq: (key: string, value: unknown) => {
+              filters.push([key, value]);
+              return query;
+            },
+            maybeSingle: async () => ({
+              data:
+                cloud.row &&
+                filters.every(([key, val]) => cloud.row?.[key] === val)
+                  ? cloud.row
+                  : null,
+              error: cloud.error ? { message: "offline" } : null,
+            }),
+          };
+          return query;
+        },
+      }),
+    };
+  },
   isSupabaseConfigured: false,
   getCachedUserId: () => auth.userId,
   getQueueAccountId: () => auth.userId,
@@ -112,6 +142,9 @@ async function ops(entityType: string) {
 
 beforeEach(async () => {
   storage.clear();
+  cloud.enabled = false;
+  cloud.row = null;
+  cloud.error = false;
   await Promise.all([
     db.journalEntries.clear(),
     db.journalEntryRevisions.clear(),
@@ -147,6 +180,65 @@ describe("buildJournalConflictPayload", () => {
 });
 
 describe("resolveJournalConflict", () => {
+  const CLOUD_AT = "2026-08-03T11:00:00.000Z";
+  it("bases a rejected remote edit on the actual cloud revision", async () => {
+    const { issue } = await openConflict(
+      { text_content: "Mine" },
+      { text_content: "Theirs" }
+    );
+    cloud.enabled = true;
+    cloud.row = {
+      ...journal({ text_content: "Mine", updated_at: CLOUD_AT }),
+      user_id: auth.userId,
+    };
+    await resolveJournalConflict(issue, "keep_remote");
+    expect((await ops("journal_entry"))[0].base_revision).toBe(CLOUD_AT);
+    expect(await db.journalEntries.get(ID)).toMatchObject({
+      text_content: "Theirs",
+    });
+    expect(await db.journalEntryRevisions.toArray()).toMatchObject([
+      { text_content: "Mine" },
+    ]);
+  });
+
+  it("settles identical reviewed and cloud content without another edit", async () => {
+    const { issue } = await openConflict({}, {});
+    cloud.enabled = true;
+    cloud.row = { ...journal({ updated_at: CLOUD_AT }), user_id: auth.userId };
+    await resolveJournalConflict(issue, "keep_both");
+    expect(await db.journalEntries.get(ID)).toMatchObject({
+      updated_at: CLOUD_AT,
+      synced_at: CLOUD_AT,
+    });
+    expect(await ops("journal_entry")).toHaveLength(0);
+    expect(await db.journalEntryRevisions.toArray()).toHaveLength(0);
+    expect((await db.syncIssues.get(issue.id))?.status).toBe("resolved");
+  });
+
+  it("does not overwrite a distinct third cloud version", async () => {
+    const { issue } = await openConflict({}, { text_content: "Theirs" });
+    cloud.enabled = true;
+    cloud.row = {
+      ...journal({ text_content: "Third version", updated_at: CLOUD_AT }),
+      user_id: auth.userId,
+    };
+    await expect(resolveJournalConflict(issue, "keep_local")).rejects.toThrow(
+      "cloud version changed"
+    );
+    expect(await ops("journal_entry")).toHaveLength(0);
+    expect((await db.syncIssues.get(issue.id))?.status).toBe("open");
+  });
+
+  it("does not submit a resolution based on a failed cloud read", async () => {
+    const { issue } = await openConflict({}, {});
+    cloud.enabled = true;
+    cloud.error = true;
+    await expect(resolveJournalConflict(issue, "keep_local")).rejects.toThrow(
+      "current cloud version"
+    );
+    expect(await ops("journal_entry")).toHaveLength(0);
+  });
+
   it("keep mine: writes this device's day on the other side's revision", async () => {
     const { issue } = await openConflict(
       { text_content: "Mine", day_emoji: "🌙" },

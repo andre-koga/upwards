@@ -72,11 +72,17 @@ export function ConflictReviewCard({
   useEffect(() => {
     let cancelled = false;
     if (storedJournal) {
-      void refreshJournalConflictPayload(storedJournal).then((next) => {
-        if (!cancelled) {
-          setRefreshed({ issueId: issue.id, journal: next, projection: null });
-        }
-      });
+      void refreshJournalConflictPayload(storedJournal)
+        .then((next) => {
+          if (!cancelled) {
+            setRefreshed({
+              issueId: issue.id,
+              journal: next,
+              projection: null,
+            });
+          }
+        })
+        .catch((err) => console.warn("Journal conflict refresh failed", err));
     } else if (storedProjection) {
       void refreshProjectionConflictPayload(storedProjection).then((next) => {
         if (!cancelled) {
@@ -115,7 +121,10 @@ export function ConflictReviewCard({
 
   const resolveJournal = (choice: ConflictChoice) =>
     run(choice, async () => {
-      await resolveJournalConflict(issue, choice);
+      await resolveJournalConflict(
+        journalPayload ? { ...issue, payload: journalPayload } : issue,
+        choice
+      );
       onResolved();
       if (choice !== "keep_both" || !journalPayload) return;
       // The joined day is saved. Open it for editing, so it can be trimmed.
