@@ -5,6 +5,7 @@ import { StoredPhoto } from "./stored-photo";
 import MediaLightbox from "@/components/journal/media-lightbox";
 import { useViewportMedia } from "@/hooks/use-viewport-media";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 interface LightboxState {
   key: string;
@@ -21,9 +22,8 @@ export default function JournalArchivePhotoGrid({
   /** How many photos show before the rest collapse into a "+N" tile. */
   previewLimit?: number;
   /**
-   * `grid` is square tiles (the archive). `banner` fills the same 2:1 frame
-   * as the day's clip: one photo whole, two side by side, three or more as a
-   * large photo with two stacked beside it.
+   * `strip` shows a day’s full gallery. `banner` is a compact feed collage:
+   * one wide photo, two side by side, or a large photo with two stacked beside it.
    */
   layout?: "grid" | "banner" | "strip";
 }) {
@@ -71,14 +71,7 @@ export default function JournalArchivePhotoGrid({
           layout === "strip" ? "day-photos" : "grid gap-1.5",
           layout !== "strip" &&
             (banner
-              ? cn(
-                  "aspect-[2/1] overflow-hidden rounded-3xl",
-                  previewPaths.length >= 3
-                    ? "grid-cols-[2fr_1fr] grid-rows-2"
-                    : previewPaths.length === 2
-                      ? "grid-cols-2"
-                      : "grid-cols-1"
-                )
+              ? "archive-photo-grid"
               : singlePreview
                 ? "grid-cols-1"
                 : "grid-cols-2")
@@ -88,9 +81,10 @@ export default function JournalArchivePhotoGrid({
           const isOverflowTile =
             hiddenCount > 0 && index === previewPaths.length - 1;
           return (
-            <button
-              key={path}
+            <Button
+              key={`${path}-${index}`}
               type="button"
+              variant="bare"
               onClick={(e) => {
                 e.stopPropagation();
                 // Overflow tile jumps to the first hidden photo in the lightbox.
@@ -98,14 +92,11 @@ export default function JournalArchivePhotoGrid({
                 setLightbox({ key: pathsKey, index: openIndex, open: true });
               }}
               className={cn(
-                "relative overflow-hidden bg-muted",
+                "relative overflow-hidden bg-muted !p-0",
                 layout === "strip"
                   ? "aspect-square rounded-[10px]"
                   : banner
-                    ? cn(
-                        "h-full min-h-0 rounded-md",
-                        previewPaths.length >= 3 && index === 0 && "row-span-2"
-                      )
+                    ? "h-full min-h-0 rounded-[9px]"
                     : cn(
                         "rounded-lg",
                         singlePreview ? "aspect-[2/1]" : "aspect-square"
@@ -136,7 +127,7 @@ export default function JournalArchivePhotoGrid({
                   </span>
                 </span>
               ) : null}
-            </button>
+            </Button>
           );
         })}
       </div>
