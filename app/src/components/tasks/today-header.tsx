@@ -18,6 +18,7 @@ interface TodayHeaderProps {
   onNextDay: () => void;
   entryDates: Set<string>;
   bookmarkedDates: Set<string>;
+  dayEmojis?: Record<string, string>;
   loadJournalMeta: () => Promise<void>;
   /** A session is running: the running card gets its own row under the date. */
   running?: boolean;
@@ -39,6 +40,7 @@ export default function TodayHeader({
   onNextDay,
   entryDates,
   bookmarkedDates,
+  dayEmojis,
   loadJournalMeta,
   running = false,
   children,
@@ -154,7 +156,7 @@ export default function TodayHeader({
           </h1>
           <div className="flex justify-end">{nextButton}</div>
         </div>
-        {running ? <div className="px-2 pt-3">{children}</div> : null}
+        {running ? <div>{children}</div> : null}
       </header>
       <JournalDateCalendarDialog
         open={calendarOpen}
@@ -163,6 +165,7 @@ export default function TodayHeader({
         onSelectDate={onDateChange}
         entryDates={entryDates}
         bookmarkedDates={bookmarkedDates}
+        dayEmojis={dayEmojis}
         onCalendarOpen={loadJournalMeta}
       />
     </>

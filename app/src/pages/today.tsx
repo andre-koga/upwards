@@ -118,6 +118,7 @@ export default function TodayPage() {
     journal,
     entryDates,
     bookmarkedDates,
+    entryEmojiByDate,
     loadJournalMeta,
     activities,
     lookupActivities,
@@ -267,6 +268,7 @@ export default function TodayPage() {
           onNextDay={goToNextDay}
           entryDates={entryDates}
           bookmarkedDates={bookmarkedDates}
+          dayEmojis={entryEmojiByDate}
           loadJournalMeta={loadJournalMeta}
           running={Boolean(dailyTasks.currentActivityId)}
         >

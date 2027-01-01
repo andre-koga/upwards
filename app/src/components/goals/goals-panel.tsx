@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 import {
   Calendar,
   Check,
@@ -16,6 +17,7 @@ import {
   DialogDismiss,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { FormSelectField } from "@/components/forms/form-select-field";
 import {
   PottedPlant,
   RingMark,
@@ -26,6 +28,7 @@ import {
   ACTIVE_GOAL_LIMIT,
   countActiveGoals,
   deleteGoalItem,
+  getGoalLineage,
   markPeriodWelcomed,
   saveGoalItem,
   toggleGoalDone,
@@ -33,9 +36,22 @@ import {
   useGoalsState,
   type GoalItem,
 } from "@/lib/goals/goals-store";
+import {
+  loadGoalProgressDays,
+  loadLinkableActivities,
+  type GoalProgressDay,
+  type LinkableActivityOption,
+} from "@/lib/goals/goal-activity";
+import { rememberJournalJumpDate } from "@/lib/journal/archive";
 import { getActiveLocaleTag } from "@/lib/i18n";
-import { todayDateString } from "@/lib/time-utils";
+import {
+  formatDateShort,
+  fromDateString,
+  todayDateString,
+} from "@/lib/time-utils";
 import { cn } from "@/lib/utils";
+
+const NONE_VALUE = "__none__";
 
 function formatMonthLabel(key: string): string {
   return new Date(`${key}-01T12:00:00`).toLocaleDateString(
@@ -48,6 +64,21 @@ function shiftMonthKey(key: string, delta: number): string {
   const d = new Date(`${key}-01T12:00:00`);
   d.setMonth(d.getMonth() + delta);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function formatEffort(day: GoalProgressDay): string {
+  const parts: string[] = [];
+  if (day.count > 0) parts.push(`${day.count}×`);
+  if (day.seconds > 0) {
+    const h = Math.floor(day.seconds / 3600);
+    const m = Math.floor(day.seconds / 60) % 60;
+    const s = day.seconds % 60;
+    const dur = [h ? `${h}h` : "", m ? `${m}m` : "", !h && !m && s ? `${s}s` : ""]
+      .filter(Boolean)
+      .join(" ");
+    if (dur) parts.push(dur);
+  }
+  return parts.join(" · ");
 }
 
 function CapacityDots({
@@ -66,9 +97,8 @@ function CapacityDots({
     : isLong
       ? t("goals.capDreams", { count, max: ACTIVE_GOAL_LIMIT })
       : t("goals.capOpen", { count, max: ACTIVE_GOAL_LIMIT });
-  const filledClass = full
-    ? "bg-gold border-gold"
-    : tone === "gold"
+  const filledClass =
+    full || tone === "gold"
       ? "bg-gold border-gold"
       : tone === "sky"
         ? "bg-sky border-sky"
@@ -117,24 +147,44 @@ export function GoalsPanel() {
   const currentMonth = today.slice(0, 7);
   const currentYear = Number(today.slice(0, 4));
   const nextMonthKey = shiftMonthKey(currentMonth, 1);
-  const nextMonthName = new Date(`${nextMonthKey}-01T12:00:00`).toLocaleDateString(
-    getActiveLocaleTag(),
-    { month: "long" }
-  );
+  const nextMonthName = new Date(
+    `${nextMonthKey}-01T12:00:00`
+  ).toLocaleDateString(getActiveLocaleTag(), { month: "long" });
 
   const [monthKey, setMonthKey] = useState(currentMonth);
   const [yearNum, setYearNum] = useState(currentYear);
+  const [activities, setActivities] = useState<LinkableActivityOption[]>([]);
+  const [focusDays, setFocusDays] = useState<GoalProgressDay[]>([]);
   const [editing, setEditing] = useState<{
     goal?: GoalItem;
     period: string;
   } | null>(null);
-  const [celebrating, setCelebrating] = useState<GoalItem | null>(null);
+  const [trailGoal, setTrailGoal] = useState<GoalItem | null>(null);
+  const [celebrating, setCelebrating] = useState<{
+    goal: GoalItem;
+    effortDays: number;
+  } | null>(null);
   const [welcomeKey, setWelcomeKey] = useState<string | null>(() => {
     if (today.endsWith("-01") && !welcomedPeriods.includes(currentMonth)) {
       return currentMonth;
     }
     return null;
   });
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadLinkableActivities().then((items) => {
+      if (!cancelled) setActivities(items);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const activityById = useMemo(
+    () => new Map(activities.map((a) => [a.id, a])),
+    [activities]
+  );
 
   const focusGoal = useMemo(
     () => goals.find((g) => g.id === focusId && !g.done) ?? null,
@@ -144,6 +194,21 @@ export function GoalsPanel() {
     ? goals.find((g) => g.id === focusGoal.parentId)
     : undefined;
 
+  useEffect(() => {
+    if (!focusGoal?.activityId) {
+      /* eslint-disable-next-line react-hooks/set-state-in-effect -- clearing progress when focus has no linked activity */
+      setFocusDays([]);
+      return;
+    }
+    let cancelled = false;
+    void loadGoalProgressDays(focusGoal).then((rows) => {
+      if (!cancelled) setFocusDays(rows);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [focusGoal]);
+
   const yearKey = String(yearNum);
   const longGoals = goals.filter((g) => g.period === "long");
   const yearGoals = goals.filter((g) => g.period === yearKey);
@@ -151,7 +216,11 @@ export function GoalsPanel() {
 
   const handleToggle = (id: string) => {
     const updated = toggleGoalDone(id);
-    if (updated?.done) setCelebrating(updated);
+    if (updated?.done) {
+      void loadGoalProgressDays(updated).then((rows) => {
+        setCelebrating({ goal: updated, effortDays: rows.length });
+      });
+    }
   };
 
   const renderProgressBar = (list: GoalItem[], tone: "sky" | "green") => {
@@ -164,9 +233,7 @@ export function GoalsPanel() {
     return (
       <div className="mb-2.5 space-y-1.5">
         <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span>
-            {t("goals.completeCount", { done, total: list.length })}
-          </span>
+          <span>{t("goals.completeCount", { done, total: list.length })}</span>
           <strong
             className={cn(
               "font-semibold tabular-nums",
@@ -228,7 +295,6 @@ export function GoalsPanel() {
 
   return (
     <div className="space-y-2">
-      {/* Top Plan Next Month button */}
       <div className="flex justify-end px-1">
         <Button
           type="button"
@@ -241,14 +307,12 @@ export function GoalsPanel() {
         </Button>
       </div>
 
-      {/* Focus Hero (no bottom divider line!) */}
+      {/* Focus Hero */}
       <Button
         type="button"
         variant="bare"
         onClick={() =>
-          focusGoal
-            ? setEditing({ goal: focusGoal, period: focusGoal.period })
-            : setEditing({ period: currentMonth })
+          focusGoal ? setTrailGoal(focusGoal) : setEditing({ period: currentMonth })
         }
         className="flex h-auto w-full items-center justify-between gap-3 rounded-2xl px-1 pb-5 pt-2 text-left"
         style={{
@@ -269,12 +333,16 @@ export function GoalsPanel() {
             </span>
           ) : null}
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
-            {focusGoal ? t("goals.viewGoal") : t("goals.chooseGoal")}
+            {focusGoal
+              ? focusDays.length > 0
+                ? t("goals.progressDays", { count: focusDays.length })
+                : t("goals.viewGoal")
+              : t("goals.chooseGoal")}
             <ChevronRight className="h-3.5 w-3.5" aria-hidden />
           </span>
         </span>
         <PottedPlant
-          blooms={focusGoal?.done ? 5 : focusGoal ? 2 : 0}
+          blooms={focusGoal?.done ? 5 : focusDays.length}
           className="h-28 w-28 shrink-0 sm:h-36 sm:w-36"
         />
       </Button>
@@ -376,7 +444,7 @@ export function GoalsPanel() {
 
       <HorizonFlow />
 
-      {/* THIS YEAR · Big display heading + sky chapter tiles */}
+      {/* THIS YEAR */}
       <section className="px-1">
         <div className="mb-1 flex items-end justify-between gap-2">
           <div>
@@ -421,6 +489,9 @@ export function GoalsPanel() {
               const parent = goal.parentId
                 ? goals.find((g) => g.id === goal.parentId)
                 : undefined;
+              const linkedAct = goal.activityId
+                ? activityById.get(goal.activityId)
+                : undefined;
               return (
                 <article
                   key={goal.id}
@@ -441,7 +512,7 @@ export function GoalsPanel() {
                   <Button
                     type="button"
                     variant="bare"
-                    onClick={() => setEditing({ goal, period: yearKey })}
+                    onClick={() => setTrailGoal(goal)}
                     className="flex h-auto flex-col items-start gap-1 whitespace-normal p-0 text-left"
                   >
                     <strong className="text-[0.9375rem] font-medium leading-snug text-foreground">
@@ -450,6 +521,16 @@ export function GoalsPanel() {
                     {parent ? (
                       <span className="text-xs italic text-muted-foreground">
                         ↳ {parent.name}
+                      </span>
+                    ) : null}
+                    {linkedAct ? (
+                      <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{ backgroundColor: linkedAct.color }}
+                          aria-hidden
+                        />
+                        {linkedAct.label}
                       </span>
                     ) : null}
                   </Button>
@@ -493,7 +574,7 @@ export function GoalsPanel() {
 
       <HorizonFlow />
 
-      {/* THIS MONTH · Clean Today-style checklist + exclusive In focus sprout */}
+      {/* THIS MONTH */}
       <section className="px-1">
         <div className="mb-1 flex items-end justify-between gap-2">
           <div>
@@ -544,6 +625,9 @@ export function GoalsPanel() {
               const parent = goal.parentId
                 ? goals.find((g) => g.id === goal.parentId)
                 : undefined;
+              const linkedAct = goal.activityId
+                ? activityById.get(goal.activityId)
+                : undefined;
               const isFocus = goal.id === focusId && !goal.done;
               return (
                 <div
@@ -570,7 +654,7 @@ export function GoalsPanel() {
                   <Button
                     type="button"
                     variant="bare"
-                    onClick={() => setEditing({ goal, period: monthKey })}
+                    onClick={() => setTrailGoal(goal)}
                     className="flex h-auto min-w-0 flex-1 flex-col items-start gap-0.5 whitespace-normal p-0 text-left"
                   >
                     <span
@@ -583,9 +667,21 @@ export function GoalsPanel() {
                     >
                       {goal.name}
                     </span>
-                    {parent ? (
-                      <span className="text-xs italic text-muted-foreground">
-                        ↳ {parent.name}
+                    {parent || linkedAct ? (
+                      <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted-foreground">
+                        {parent ? (
+                          <span className="italic">↳ {parent.name}</span>
+                        ) : null}
+                        {linkedAct ? (
+                          <span className="inline-flex items-center gap-1.5">
+                            <span
+                              className="h-2 w-2 rounded-full"
+                              style={{ backgroundColor: linkedAct.color }}
+                              aria-hidden
+                            />
+                            {linkedAct.label}
+                          </span>
+                        ) : null}
                       </span>
                     ) : null}
                   </Button>
@@ -618,21 +714,38 @@ export function GoalsPanel() {
         )}
       </section>
 
-      {/* Edit / Create Goal Dialog */}
+      {trailGoal ? (
+        <GoalTrailDialog
+          goal={trailGoal}
+          allGoals={goals}
+          activity={
+            trailGoal.activityId
+              ? activityById.get(trailGoal.activityId)
+              : undefined
+          }
+          onClose={() => setTrailGoal(null)}
+          onEdit={() => {
+            setEditing({ goal: trailGoal, period: trailGoal.period });
+            setTrailGoal(null);
+          }}
+        />
+      ) : null}
+
       {editing ? (
         <GoalEditorDialog
           goal={editing.goal}
           period={editing.period}
           allGoals={goals}
+          activities={activities}
           onClose={() => setEditing(null)}
-          onCelebrate={(g) => setCelebrating(g)}
+          onCelebrate={(g, effortDays) => setCelebrating({ goal: g, effortDays })}
         />
       ) : null}
 
-      {/* New Month / New Year Welcome Dialog */}
       {welcomeKey ? (
         <GoalWelcomeDialog
           periodKey={welcomeKey}
+          activities={activities}
           onClose={() => {
             markPeriodWelcomed(welcomeKey);
             setWelcomeKey(null);
@@ -646,13 +759,106 @@ export function GoalsPanel() {
         />
       ) : null}
 
-      {/* Monumental Keepsake Celebration Dialog */}
       <GoalCelebrationDialog
-        goal={celebrating}
+        goal={celebrating?.goal ?? null}
         allGoals={goals}
+        effortDays={celebrating?.effortDays ?? 0}
         onClose={() => setCelebrating(null)}
       />
     </div>
+  );
+}
+
+function GoalTrailDialog({
+  goal,
+  allGoals,
+  activity,
+  onClose,
+  onEdit,
+}: {
+  goal: GoalItem;
+  allGoals: GoalItem[];
+  activity?: LinkableActivityOption;
+  onClose: () => void;
+  onEdit: () => void;
+}) {
+  const { t } = useTranslation("you");
+  const navigate = useNavigate();
+  const [days, setDays] = useState<GoalProgressDay[]>([]);
+  const chain = getGoalLineage(allGoals, goal);
+
+  useEffect(() => {
+    if (!goal.activityId) return;
+    let cancelled = false;
+    void loadGoalProgressDays(goal).then((rows) => {
+      if (!cancelled) setDays(rows);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [goal]);
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="w-[calc(100vw-2rem)] max-w-sm rounded-3xl p-5">
+        <DialogDismiss />
+        <DialogTitle className="pr-8 font-display text-2xl font-medium leading-tight">
+          {goal.name}
+        </DialogTitle>
+        <div className="mt-2 space-y-3">
+          {chain.length > 0 ? (
+            <p className="text-xs italic text-muted-foreground">
+              ↳ {chain.join(" → ")}
+            </p>
+          ) : null}
+          {activity ? (
+            <p className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: activity.color }}
+                aria-hidden
+              />
+              {activity.label}
+            </p>
+          ) : null}
+          {days.length > 0 ? (
+            <div className="max-h-60 divide-y divide-border/70 overflow-y-auto">
+              {days.map((d) => (
+                <Button
+                  key={d.date}
+                  type="button"
+                  variant="bare"
+                  onClick={() => {
+                    rememberJournalJumpDate(d.date);
+                    onClose();
+                    navigate("/");
+                  }}
+                  className="flex h-11 w-full items-center justify-between px-1 text-left text-sm"
+                >
+                  <span>{formatDateShort(fromDateString(d.date))}</span>
+                  <span className="flex items-center gap-1 text-xs tabular-nums text-muted-foreground">
+                    {formatEffort(d)}
+                    <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+                  </span>
+                </Button>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {t("goals.form.hint")}
+            </p>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            className="h-10 w-full rounded-full"
+            onClick={onEdit}
+          >
+            {t("goals.form.editTitle")}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -660,18 +866,21 @@ function GoalEditorDialog({
   goal,
   period,
   allGoals,
+  activities,
   onClose,
   onCelebrate,
 }: {
   goal?: GoalItem;
   period: string;
   allGoals: GoalItem[];
+  activities: LinkableActivityOption[];
   onClose: () => void;
-  onCelebrate: (g: GoalItem) => void;
+  onCelebrate: (g: GoalItem, effortDays: number) => void;
 }) {
   const { t } = useTranslation("you");
   const [name, setName] = useState(goal?.name ?? "");
-  const [parentId, setParentId] = useState(goal?.parentId ?? "");
+  const [parentId, setParentId] = useState(goal?.parentId ?? NONE_VALUE);
+  const [activityId, setActivityId] = useState(goal?.activityId ?? NONE_VALUE);
   const periodLabel =
     period === "long"
       ? t("goals.longTerm")
@@ -701,7 +910,8 @@ function GoalEditorDialog({
               id: goal?.id,
               period,
               name,
-              parentId: parentId || null,
+              parentId: parentId === NONE_VALUE ? null : parentId,
+              activityId: activityId === NONE_VALUE ? null : activityId,
             });
             onClose();
           }}
@@ -722,26 +932,38 @@ function GoalEditorDialog({
             />
           </div>
           {parentOptions.length > 0 ? (
-            <div className="space-y-1.5">
-              <Label htmlFor="goal-parent">
-                {period.length === 7
+            <FormSelectField
+              id="goal-parent"
+              label={
+                period.length === 7
                   ? t("goals.form.parentYear", { year: period.slice(0, 4) })
-                  : t("goals.form.parentLong")}
-              </Label>
-              <select
-                id="goal-parent"
-                value={parentId}
-                onChange={(e) => setParentId(e.target.value)}
-                className="h-12 w-full rounded-xl border border-input bg-card px-3 text-sm text-foreground"
-              >
-                <option value="">{t("goals.form.noParent")}</option>
-                {parentOptions.map((opt) => (
-                  <option key={opt.id} value={opt.id}>
-                    {opt.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+                  : t("goals.form.parentLong")
+              }
+              value={parentId}
+              onValueChange={setParentId}
+              options={[
+                { value: NONE_VALUE, label: t("goals.form.noParent") },
+                ...parentOptions.map((opt) => ({
+                  value: opt.id,
+                  label: opt.name,
+                })),
+              ]}
+            />
+          ) : null}
+          {activities.length > 0 ? (
+            <FormSelectField
+              id="goal-activity"
+              label={t("goals.form.activityLabel")}
+              value={activityId}
+              onValueChange={setActivityId}
+              options={[
+                { value: NONE_VALUE, label: t("goals.form.noActivity") },
+                ...activities.map((act) => ({
+                  value: act.id,
+                  label: act.label,
+                })),
+              ]}
+            />
           ) : null}
           <div className="grid gap-2 pt-1">
             <Button type="submit" className="h-11 w-full rounded-full">
@@ -755,7 +977,11 @@ function GoalEditorDialog({
                 onClick={() => {
                   const updated = toggleGoalDone(goal.id);
                   onClose();
-                  if (updated?.done) onCelebrate(updated);
+                  if (updated?.done) {
+                    void loadGoalProgressDays(updated).then((rows) => {
+                      onCelebrate(updated, rows.length);
+                    });
+                  }
                 }}
               >
                 {goal.done
@@ -785,10 +1011,12 @@ function GoalEditorDialog({
 
 function GoalWelcomeDialog({
   periodKey,
+  activities,
   onClose,
   onSaved,
 }: {
   periodKey: string;
+  activities: LinkableActivityOption[];
   onClose: () => void;
   onSaved: (periodKey: string) => void;
 }) {
@@ -801,6 +1029,7 @@ function GoalWelcomeDialog({
   );
   const [yearGoal, setYearGoal] = useState("");
   const [monthGoal, setMonthGoal] = useState("");
+  const [activityId, setActivityId] = useState(NONE_VALUE);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -816,14 +1045,21 @@ function GoalWelcomeDialog({
           onSubmit={(e) => {
             e.preventDefault();
             if (!yearGoal.trim() && !monthGoal.trim()) return;
+            const chosenActivity =
+              activityId === NONE_VALUE ? null : activityId;
             const savedYear = yearGoal.trim()
-              ? saveGoalItem({ period: year, name: yearGoal })
+              ? saveGoalItem({
+                  period: year,
+                  name: yearGoal,
+                  activityId: monthGoal.trim() ? null : chosenActivity,
+                })
               : null;
             if (monthGoal.trim()) {
               saveGoalItem({
                 period: periodKey,
                 name: monthGoal,
                 parentId: savedYear?.id ?? null,
+                activityId: chosenActivity,
               });
             }
             onSaved(periodKey);
@@ -859,6 +1095,21 @@ function GoalWelcomeDialog({
               className="h-12 rounded-xl"
             />
           </div>
+          {activities.length > 0 ? (
+            <FormSelectField
+              id="welcome-activity"
+              label={t("goals.form.activityLabel")}
+              value={activityId}
+              onValueChange={setActivityId}
+              options={[
+                { value: NONE_VALUE, label: t("goals.form.noActivity") },
+                ...activities.map((act) => ({
+                  value: act.id,
+                  label: act.label,
+                })),
+              ]}
+            />
+          ) : null}
           <div className="grid gap-1.5 pt-1">
             <Button type="submit" className="h-11 w-full rounded-full">
               {isJanuary

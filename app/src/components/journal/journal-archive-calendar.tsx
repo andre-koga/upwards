@@ -68,6 +68,14 @@ export default function JournalArchiveCalendar({
       ),
     [entries]
   );
+  const dayEmojis = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const entry of entries) {
+      const em = entry.day_emoji?.trim();
+      if (em) map[entry.entry_date] = em;
+    }
+    return map;
+  }, [entries]);
   const firstYear = useMemo(() => {
     let earliest = today;
     for (const date of entryDates) if (date < earliest) earliest = date;
@@ -109,6 +117,7 @@ export default function JournalArchiveCalendar({
       <JournalMarkedCalendar
         entryDates={entryDates}
         bookmarkedDates={bookmarkedDates}
+        dayEmojis={dayEmojis}
         mode="single"
         selected={selected ? fromDateString(selected) : undefined}
         onSelect={(date) => onSelect(date ? toDateString(date) : null)}

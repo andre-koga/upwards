@@ -214,10 +214,12 @@ const PETAL_COLORS = [
 export function GoalCelebrationDialog({
   goal,
   allGoals,
+  effortDays = 0,
   onClose,
 }: {
   goal: GoalItem | null;
   allGoals: GoalItem[];
+  effortDays?: number;
   onClose: () => void;
 }) {
   const { t } = useTranslation("you");
@@ -277,7 +279,11 @@ export function GoalCelebrationDialog({
               ↳ {chain.join(" → ")}
             </p>
           ) : null}
-          {goal.completedOn ? (
+          {effortDays > 0 ? (
+            <p className="text-xs text-muted-foreground">
+              {t("goals.celebration.daysEffort", { count: effortDays })}
+            </p>
+          ) : goal.completedOn ? (
             <p className="text-xs text-muted-foreground">
               {t("goals.celebration.savedOn", {
                 date: formatDateShort(fromDateString(goal.completedOn)),

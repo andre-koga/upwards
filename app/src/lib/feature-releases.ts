@@ -12,6 +12,21 @@ export interface FeatureRelease {
 /** Newest first. Edit this list when you ship user-visible changes. */
 export const FEATURE_RELEASES: FeatureRelease[] = [
   {
+    id: "2027-01-01-upwards-redesign",
+    date: "2027-01-01",
+    title: "A fresh notebook, layered goals and new icons",
+    bullets: [
+      "Upwards has a new leaf icon, wordmark and favicon across web and mobile.",
+      "You now puts your goals first: North star dreams flow into yearly chapter tiles and a monthly checklist with two active goals at a time and one monthly focus shown on Today.",
+      "Link any goal to an activity to see the days you worked toward it, and celebrate completed goals with keepsake rosette modals, Today banners and grouped milestone breaks in Journal.",
+      "Journal keeps favorite days as subtly tilted taped keepsake cards, adds passport stamps under dates, moves 1SE beside the section tabs, and improves dark-mode map contrast.",
+      "The calendar uses clean inline month and year grids, centered day numbers, favorite tints and tiny tilted day emoji stickers.",
+      "Project colors now offer eleven quick presets alongside custom Hue, Saturation and Lightness sliders with a live contrast preview.",
+      "Settings opens with a compact Upwards card, soft search bar and rounded preference groups with tinted icon badges.",
+      "The live timer glows softly along the bottom edge with a tilted LIVE stamp and an orbiting seconds marker.",
+    ],
+  },
+  {
     id: "2026-11-14-all-types",
     date: "2026-11-14",
     title: "Every type, in one place",
