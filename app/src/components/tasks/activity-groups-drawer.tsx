@@ -372,7 +372,7 @@ export default function ActivityGroupsDrawer({
                     </span>
                     <ChevronDown className="size-4" aria-hidden />
                   </summary>
-                  <div className="mb-1.5 flex items-center gap-1 pl-1">
+                  <div className="mb-1.5 flex items-center gap-1 pl-2.5">
                     <Button
                       type="button"
                       variant="ghost"
@@ -405,7 +405,7 @@ export default function ActivityGroupsDrawer({
                     </Button>
                   </div>
 
-                  <div className="divide-y divide-foreground/[0.07] overflow-hidden rounded-2xl bg-muted/45">
+                  <div className="space-y-0.5 rounded-2xl pl-2.5">
                     {live.length === 0 ? (
                       <Button
                         type="button"
@@ -420,7 +420,7 @@ export default function ActivityGroupsDrawer({
                       live.map((activity) => {
                         const isRunning = currentActivityId === activity.id;
                         return (
-                          <div key={activity.id} className="px-2 py-1.5">
+                          <div key={activity.id} className="py-1.5">
                             <ActivityPill
                               appearance="row"
                               name={getActivityDisplayName(activity, group)}
@@ -459,7 +459,7 @@ export default function ActivityGroupsDrawer({
                         {archivedOpen ? (
                           <div id={archivedId} className="pb-1.5">
                             {archived.map((activity) => (
-                              <div key={activity.id} className="px-2 py-1">
+                              <div key={activity.id} className="py-1">
                                 <ActivityPill
                                   appearance="row"
                                   className="opacity-70"
@@ -509,7 +509,7 @@ export default function ActivityGroupsDrawer({
                 {showArchivedGroups ? (
                   <div
                     id="projects-archived-groups"
-                    className="divide-y divide-foreground/[0.07] rounded-2xl bg-muted/30"
+                    className="space-y-0.5 rounded-2xl pl-2.5"
                   >
                     {data.archived.map((group) => (
                       <Button
