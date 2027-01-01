@@ -11,6 +11,7 @@ export interface JournalDateCalendarDialogProps {
   onSelectDate: (date: Date) => void;
   entryDates?: Set<string>;
   bookmarkedDates?: Set<string>;
+  dayEmojis?: Record<string, string>;
   /** Called when the dialog opens (e.g. refresh journal meta for markers). */
   onCalendarOpen?: () => void;
 }
@@ -22,6 +23,7 @@ export function JournalDateCalendarDialog({
   onSelectDate,
   entryDates = new Set(),
   bookmarkedDates = new Set(),
+  dayEmojis,
   onCalendarOpen,
 }: JournalDateCalendarDialogProps) {
   const { t } = useTranslation("nav");
@@ -53,6 +55,7 @@ export function JournalDateCalendarDialog({
         <JournalMarkedCalendar
           entryDates={entryDates}
           bookmarkedDates={bookmarkedDates}
+          dayEmojis={dayEmojis}
           mode="single"
           selected={currentDate}
           onSelect={handleDaySelect}

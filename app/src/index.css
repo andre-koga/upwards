@@ -303,3 +303,114 @@ html.ios-standalone [data-ios-top-chrome] {
     animation: none;
   }
 }
+
+/* Design-library shared motion & surface utilities */
+@keyframes timer-drift {
+  from {
+    transform: translateX(-15%);
+  }
+  to {
+    transform: translateX(15%);
+  }
+}
+@keyframes press-seal {
+  0% {
+    opacity: 0;
+    transform: scale(1.65) rotate(-10deg);
+  }
+  58% {
+    opacity: 1;
+    transform: scale(0.94) rotate(2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(var(--seal-tilt, -2deg));
+  }
+}
+@keyframes petal-burst {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--petal-angle, 0deg)) translateY(-18px) scale(0.8);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--petal-angle, 0deg)) translateY(-82px)
+      rotate(160deg) scale(1);
+  }
+}
+@keyframes doze-zzz {
+  50% {
+    transform: translate(3px, -5px);
+    opacity: 0.45;
+  }
+}
+@keyframes leaf-sway {
+  to {
+    transform: rotate(4deg);
+  }
+}
+
+.running-glow::before {
+  content: "";
+  position: absolute;
+  inset: auto -35% 0;
+  height: 24px;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 18% 90% at 40% 115%,
+      hsl(var(--gold) / 0.68),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 26% 125% at 58% 125%,
+      hsl(var(--green-deep) / 0.35),
+      transparent
+    );
+}
+@media (prefers-reduced-motion: no-preference) {
+  .running-glow::before {
+    animation: timer-drift 8s ease-in-out infinite alternate;
+  }
+  .animate-press-seal {
+    animation: press-seal 0.52s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+  }
+  .animate-petal-burst {
+    animation: petal-burst 0.9s var(--petal-delay, 0s) ease-out forwards;
+  }
+  .animate-doze {
+    animation: doze-zzz 3.4s ease-in-out infinite;
+  }
+  .animate-leaf-sway {
+    transform-origin: 73px 87px;
+    animation: leaf-sway 5s ease-in-out infinite alternate;
+  }
+}
+
+/* Favorite taped keepsake card in Journal */
+.journal-keepsake-tape::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 58px;
+  height: 16px;
+  border-radius: 2px;
+  background: hsl(var(--terracotta) / 0.42);
+  box-shadow: inset 0 0 0 1px hsl(var(--paper) / 0.28);
+  transform: translateX(-50%) rotate(calc(var(--card-tilt, -0.7deg) * -3));
+  pointer-events: none;
+}
+
+/* Improved dark-mode contrast for OpenStreetMap world & street tiles */
+.dark .upwards-map-tiles {
+  filter: invert(0.86) hue-rotate(180deg) brightness(1.14) contrast(1.22)
+    saturate(0.72);
+}
+.dark .upwards-map-surface {
+  background-color: #304d56;
+}
+.upwards-map-surface {
+  background-color: #aad3df;
+}

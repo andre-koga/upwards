@@ -5,7 +5,8 @@ import { useDailyTasks } from "@/components/tasks/hooks/use-daily-tasks";
 
 export function useTodayPage(currentDate: Date, dayResetTick = 0) {
   const journal = useJournalEntry(currentDate);
-  const { entryDates, bookmarkedDates, loadJournalMeta } = useJournalMeta();
+  const { entryDates, bookmarkedDates, entryEmojiByDate, loadJournalMeta } =
+    useJournalMeta();
 
   const {
     activities,
@@ -36,6 +37,7 @@ export function useTodayPage(currentDate: Date, dayResetTick = 0) {
     journal,
     entryDates,
     bookmarkedDates,
+    entryEmojiByDate,
     loadJournalMeta,
     activities,
     lookupActivities,

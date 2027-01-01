@@ -35,15 +35,15 @@ export function SettingsGroup({
     <section id={id} aria-labelledby={headingId} className="scroll-mt-6">
       <h2
         id={headingId}
-        className="mb-2 px-4 text-[0.75rem] font-medium uppercase tracking-[0.12em] text-muted-foreground"
+        className="mb-2 px-3 text-[0.6875rem] font-bold uppercase tracking-[0.13em] text-muted-foreground"
       >
         {title}
       </h2>
-      <div className="divide-y divide-foreground/[0.07] overflow-hidden rounded-2xl bg-muted/45">
+      <div className="divide-y divide-foreground/[0.06] overflow-hidden rounded-[1.125rem] bg-card shadow-[0_1px_0_hsl(var(--ink)/0.04)]">
         {children}
       </div>
       {footer ? (
-        <div className="mt-2 px-4 text-xs leading-relaxed text-muted-foreground">
+        <div className="mt-2 px-3 text-xs leading-relaxed text-muted-foreground">
           {footer}
         </div>
       ) : null}
@@ -79,7 +79,12 @@ export function SettingsRow({
   return (
     <div className={ROW}>
       {Icon ? (
-        <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+        <span
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-[0.625rem] bg-sage/80 text-primary"
+          aria-hidden
+        >
+          <Icon className="h-[17px] w-[17px]" aria-hidden />
+        </span>
       ) : null}
       <div className="min-w-0 flex-1 space-y-0.5">
         {htmlFor ? (
@@ -160,16 +165,20 @@ export function SettingsActionRow({
   const content = (
     <>
       {RowIcon ? (
-        <RowIcon
+        <span
           className={cn(
-            "h-4 w-4 shrink-0",
-            busy && "animate-spin",
+            "grid h-8 w-8 shrink-0 place-items-center rounded-[0.625rem]",
             tone === "destructive"
-              ? "text-destructive"
-              : "text-muted-foreground"
+              ? "bg-destructive/15 text-destructive"
+              : "bg-sage/80 text-primary"
           )}
           aria-hidden
-        />
+        >
+          <RowIcon
+            className={cn("h-[17px] w-[17px]", busy && "animate-spin")}
+            aria-hidden
+          />
+        </span>
       ) : null}
       <span className="min-w-0 flex-1 space-y-0.5 text-left">
         <span

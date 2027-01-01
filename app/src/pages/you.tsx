@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { DailyQuestion } from "@/components/you/daily-question";
+import { GoalsPanel } from "@/components/goals/goals-panel";
 import { JournalReadingPanel } from "@/components/you/journal-reading-panel";
 import { PersonalityResult } from "@/components/you/personality-result";
 import { PersonalityTest } from "@/components/you/personality-test";
@@ -31,19 +31,12 @@ import { startSitting } from "@/lib/personality/store";
 import { scrollAppToTop } from "@/lib/scroll-app-to-top";
 import { formatDateShort } from "@/lib/time-utils";
 
-/**
- * With a portrait on screen the page opens with the same centred masthead as
- * the Journal: a serif title, a small rule, and a quiet italic line. Before
- * there is one, the centred intro is the whole screen and the heading stays
- * for screen readers only.
- */
 function YouLayout({
   title,
   subtitle,
   children,
 }: {
   title: string;
-  /** Shown under the title when there is a portrait; hides the masthead if absent. */
   subtitle?: string | null;
   children: ReactNode;
 }) {
@@ -55,7 +48,7 @@ function YouLayout({
           <h1 className="font-display text-[2.5rem] font-medium leading-[1.1] tracking-[-0.02em]">
             {title}
           </h1>
-          {subtitle && (
+          {subtitle ? (
             <>
               <span
                 aria-hidden="true"
@@ -65,7 +58,7 @@ function YouLayout({
                 {subtitle}
               </p>
             </>
-          )}
+          ) : null}
         </header>
       ) : (
         <h1 className="sr-only">{title}</h1>
@@ -75,10 +68,6 @@ function YouLayout({
   );
 }
 
-/**
- * Content held in the middle of the free space between the top of the screen
- * and the tab bar. It scrolls on very short screens instead of being cut off.
- */
 function CenteredScreen({
   labelledBy,
   children,
@@ -98,10 +87,6 @@ function CenteredScreen({
   );
 }
 
-/**
- * A test that was started and not finished. On its own it fills the screen;
- * above a finished result (a retake in progress) it is a short note.
- */
 function ResumePrompt({
   centered,
   title,
@@ -124,7 +109,7 @@ function ResumePrompt({
         {title}
       </h2>
       <p className="mt-2 text-[0.9375rem] text-muted-foreground">{left}</p>
-      <Button type="button" className="mt-4" onClick={onResume}>
+      <Button type="button" className="mt-4 rounded-full" onClick={onResume}>
         {action}
       </Button>
     </>
@@ -143,17 +128,16 @@ function ResumePrompt({
 }
 
 /**
- * Who you are. Reflective, so editorial: the same centred masthead as the
- * Journal, and serif text set on the page rather than in a box. The portrait
- * comes from a short self-test scored on this device, and, only if asked, from
- * a reading of the journal by the person's own AI.
+ * You: goals take the lead (North star dreams → Year chapter tiles → Month
+ * action checklist with exclusive Today focus), and the personality portrait
+ * sits cleanly at the bottom as its own calm section.
  */
 export default function YouPage() {
   const { t } = useTranslation("you");
   const { t: tp } = useTranslation("personality");
   const range = useLookBackRange();
   const { data, reload } = usePersonality();
-  const { data: daily, reload: reloadDaily } = useDailyQuestion();
+  const { data: daily } = useDailyQuestion();
   const [testing, setTesting] = useState<PersonalitySitting | null>(null);
   const [confirmRetake, setConfirmRetake] = useState(false);
 
@@ -206,8 +190,6 @@ export default function YouPage() {
   const previous = data?.completed[1] ?? null;
   const current = data?.current ?? null;
 
-  // The quiet line under the title: when the test was taken, what it is based
-  // on, and how many days of journal the reading covered.
   const subtitle = latest
     ? [
         latest.completed_at
@@ -225,10 +207,19 @@ export default function YouPage() {
     : null;
 
   return (
-    <YouLayout title={t("title")} subtitle={subtitle}>
+    <YouLayout title={t("title")} subtitle={isYouMode ? subtitle : null}>
+      {!isYouMode && (
+        <div className="mx-auto max-w-2xl pb-4">
+          <h1 className="font-display text-[2.375rem] font-medium leading-[1.1] tracking-[-0.035em] text-foreground">
+            {t("title")}
+          </h1>
+          <GoalsPanel />
+        </div>
+      )}
+
       {current && (
         <ResumePrompt
-          centered={!latest}
+          centered={!latest && isYouMode}
           title={tp("test.resumeTitle")}
           left={tp("test.resumeLeft", {
             count: ITEM_COUNT - countAnswered(current.answers),
@@ -242,47 +233,74 @@ export default function YouPage() {
       )}
 
       {data && !latest && !current && (
-        <CenteredScreen labelledBy="you-empty">
+        <section className="mx-auto max-w-2xl border-t border-border pt-6">
+          <span className="text-[11px] font-bold uppercase tracking-[0.13em] text-muted-foreground">
+            {t("goals.portraitSection")}
+          </span>
           <h2
             id="you-empty"
-            className="font-display text-[1.625rem] italic leading-snug tracking-[-0.01em] text-foreground/85"
+            className="mt-1 font-display text-[1.625rem] font-medium leading-snug tracking-[-0.02em] text-foreground"
           >
             {t("empty.heading")}
           </h2>
-          <p className="mt-4 font-display text-[1.0625rem] leading-relaxed text-muted-foreground">
+          <p className="mt-2 font-display text-[1.0625rem] leading-relaxed text-muted-foreground">
             {t("empty.body")}
           </p>
-          <p className="mt-4 text-[0.9375rem] leading-relaxed text-muted-foreground">
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
             {tp("test.intro")}
           </p>
-          <Button type="button" className="mt-6" onClick={() => void begin()}>
+          <Button
+            type="button"
+            className="mt-5 rounded-full"
+            onClick={() => void begin()}
+          >
             {tp("test.start")}
           </Button>
-        </CenteredScreen>
+        </section>
       )}
 
       {latest && (
-        <>
-          <PersonalityResult
-            latest={latest}
-            previous={previous}
-            reading={data?.reading ?? null}
-            evidence={daily?.evidence ?? null}
-            portraitOnly={isYouMode}
-          />
+        <section className="mx-auto max-w-2xl space-y-4 border-t border-border pt-7">
+          {!isYouMode && (
+            <div className="flex items-end justify-between gap-3">
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-[0.13em] text-muted-foreground">
+                  {t("goals.portraitSection")}
+                </span>
+                <h2 className="font-display text-[1.625rem] font-medium leading-tight tracking-[-0.02em]">
+                  {t("goals.portraitHeading")}
+                </h2>
+              </div>
+              <Button asChild variant="ghost" size="sm" className="text-primary">
+                <Link to="/you/types">{tp("types.open")}</Link>
+              </Button>
+            </div>
+          )}
+          <div className="rounded-3xl border border-border bg-card p-4">
+            <PersonalityResult
+              latest={latest}
+              previous={previous}
+              reading={data?.reading ?? null}
+              evidence={daily?.evidence ?? null}
+              portraitOnly={isYouMode}
+            />
+          </div>
           <div className="flex flex-wrap justify-center gap-2">
             {!current && (
               <Button
                 type="button"
                 variant="outline"
+                className="rounded-full"
                 onClick={() => setConfirmRetake(true)}
               >
                 {tp("test.retake")}
               </Button>
             )}
-            <Button asChild variant="outline">
-              <Link to="/you/types">{tp("types.open")}</Link>
-            </Button>
+            {isYouMode && (
+              <Button asChild variant="outline" className="rounded-full">
+                <Link to="/you/types">{tp("types.open")}</Link>
+              </Button>
+            )}
           </div>
           {!isYouMode && (
             <JournalReadingPanel
@@ -293,19 +311,13 @@ export default function YouPage() {
               onSaved={reload}
             />
           )}
-        </>
+        </section>
       )}
 
       {latest && (
         <footer className="px-4 pt-2 text-center text-xs leading-relaxed text-muted-foreground">
           <p>{tp("funDisclaimer")}</p>
         </footer>
-      )}
-
-      {/* Fixed, so it stays last: an earlier sibling would still take a
-          space-y slot and open a gap under the masthead. */}
-      {latest && daily && (
-        <DailyQuestion key={daily.date} data={daily} onChanged={reloadDaily} />
       )}
 
       <AlertDialog open={confirmRetake} onOpenChange={setConfirmRetake}>

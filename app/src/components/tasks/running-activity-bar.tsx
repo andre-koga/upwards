@@ -109,14 +109,13 @@ export default function RunningActivityBar({
   if (!currentActivityId || !resolvedActivity) return null;
 
   const name = getActivityDisplayName(resolvedActivity, resolvedGroup);
-  const eyebrow = resolvedGroup?.name
-    ? `${resolvedGroup.name} · ${t("label")}`
-    : t("label");
+  const secondsAngle = (Math.floor(elapsedMs / 1000) % 60) * 6;
+  const isLight = textColor === "#000000";
 
   return (
     <section aria-label={t("label")} className="min-w-0 flex-1">
       <div
-        className="flex h-16 items-center gap-3 rounded-[1.25rem] pl-2 pr-2.5"
+        className="running-glow relative isolate flex items-center gap-3 overflow-hidden rounded-b-[1rem] px-4 pb-3.5 pt-2.5 shadow-[0_4px_14px_rgba(0,0,0,0.16)]"
         style={{ backgroundColor: color, color: textColor, boxShadow }}
       >
         <Button
@@ -126,18 +125,33 @@ export default function RunningActivityBar({
           disabled={!onEdit}
           title={t("edit", { name })}
           aria-label={t("edit", { name })}
-          className="h-12 min-w-0 flex-1 flex-col items-start justify-center gap-1 rounded-2xl px-3 text-left hover:bg-black/5 disabled:opacity-100"
+          className="h-auto min-w-0 flex-1 flex-col items-start justify-center gap-0.5 rounded-xl py-1 text-left hover:opacity-90 disabled:opacity-100"
           style={{ color: textColor }}
         >
-          <span className="w-full truncate text-[0.6875rem] font-medium uppercase leading-none tracking-[0.12em] opacity-75">
-            {eyebrow}
+          <span className="flex w-full items-center gap-1.5 truncate text-[0.625rem] font-semibold uppercase tracking-[0.1em]">
+            <span
+              className="inline-flex -rotate-[5deg] items-center gap-1 rounded border px-1 py-px text-[0.5625rem] leading-none"
+              style={{ borderColor: hexToRgba(textColor, 0.75) }}
+            >
+              <span
+                className="h-1.5 w-1.5 rounded-full"
+                style={{
+                  backgroundColor: isLight ? textColor : "#ffda87",
+                }}
+                aria-hidden
+              />
+              {t("label")}
+            </span>
+            {resolvedGroup?.name ? (
+              <span className="truncate opacity-85">{resolvedGroup.name}</span>
+            ) : null}
           </span>
-          <span className="w-full truncate text-base font-semibold leading-tight">
+          <span className="line-clamp-2 w-full font-display text-[1.1875rem] font-medium leading-[1.15]">
             {name}
           </span>
         </Button>
 
-        <span className="shrink-0 text-[1.375rem] font-semibold tabular-nums tracking-tight">
+        <span className="shrink-0 text-[1.25rem] font-semibold tabular-nums tracking-tight">
           {formatTimerDisplay(elapsedMs)}
         </span>
 
@@ -147,9 +161,21 @@ export default function RunningActivityBar({
           onClick={onStop}
           title={t("stopNamed", { name })}
           aria-label={t("stopNamed", { name })}
-          className="h-11 w-11 shrink-0 rounded-full border p-0 hover:bg-black/5"
-          style={{ color: textColor, borderColor: hexToRgba(textColor, 0.4) }}
+          className="relative h-11 w-11 shrink-0 rounded-full border-2 p-0 hover:opacity-85"
+          style={{
+            color: textColor,
+            borderColor: hexToRgba(textColor, 0.45),
+            backgroundColor: hexToRgba(textColor, 0.1),
+          }}
         >
+          <span
+            className="pointer-events-none absolute h-[7px] w-[7px] rounded-full motion-reduce:hidden"
+            style={{
+              backgroundColor: isLight ? textColor : "#ffda87",
+              transform: `rotate(${secondsAngle}deg) translateY(-21px)`,
+            }}
+            aria-hidden
+          />
           <Square
             className="h-3.5 w-3.5"
             style={{ fill: textColor }}

@@ -12,6 +12,19 @@ export interface ReleaseText {
 }
 
 export const FEATURE_RELEASES_PT: Record<string, ReleaseText> = {
+  "2027-01-01-upwards-redesign": {
+    title: "Um novo caderno, metas em camadas e novos ícones",
+    bullets: [
+      "O Upwards tem um novo ícone de folha, marca e favicon na web e no celular.",
+      "Você agora coloca suas metas em primeiro lugar: sonhos estrela-guia levam aos cartões anuais e à lista mensal, com no máximo duas metas ativas por vez e um foco mensal mostrado em Hoje.",
+      "Vincule qualquer meta a uma atividade para rever os dias em que você avançou, e celebre metas concluídas com rosetas comemorativas, faixas em Hoje e marcos agrupados no Diário.",
+      "O Diário destaca dias favoritados como cartões levemente inclinados presos com fita, adiciona carimbos de passaporte sob a data, coloca o 1SE ao lado das abas e melhora o contraste do mapa no modo escuro.",
+      "O calendário usa grades inline limpas de mês e ano, números centralizados, destaque para favoritos e pequenos adesivos inclinados com o emoji do dia.",
+      "As cores de projetos agora trazem onze opções prontas junto aos controles de Matiz, Saturação e Luminosidade com prévia de contraste ao vivo.",
+      "Configurações abre com um cartão compacto do Upwards, busca suave e grupos arredondados com ícones coloridos.",
+      "O cronômetro ativo brilha suavemente na borda inferior com selo AO VIVO inclinado e marcador de segundos orbitando o botão de parar.",
+    ],
+  },
   "2026-11-14-all-types": {
     title: "Todos os tipos, num só lugar",
     bullets: [

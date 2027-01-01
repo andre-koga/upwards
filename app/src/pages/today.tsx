@@ -18,6 +18,7 @@ import TodayHeader from "@/components/tasks/today-header";
 import RunningActivityBar from "@/components/tasks/running-activity-bar";
 import SessionDetailsDialog from "@/components/activities/session-details-dialog";
 import TodayQuickActions from "@/components/tasks/today-quick-actions";
+import { GoalMilestoneBanner } from "@/components/goals/goal-milestones";
 import { useTodayPage } from "@/hooks/use-today-page";
 import { useDayResetTimer } from "@/hooks/use-day-reset-timer";
 import { JOURNAL_JUMP_DATE_KEY } from "@/lib/journal/archive";
@@ -117,6 +118,7 @@ export default function TodayPage() {
     journal,
     entryDates,
     bookmarkedDates,
+    entryEmojiByDate,
     loadJournalMeta,
     activities,
     lookupActivities,
@@ -266,6 +268,7 @@ export default function TodayPage() {
           onNextDay={goToNextDay}
           entryDates={entryDates}
           bookmarkedDates={bookmarkedDates}
+          dayEmojis={entryEmojiByDate}
           loadJournalMeta={loadJournalMeta}
           running={Boolean(dailyTasks.currentActivityId)}
         >
@@ -284,8 +287,9 @@ export default function TodayPage() {
         </TodayHeader>
       </div>
 
-      <div className="mx-auto max-w-2xl space-y-16 px-5 pb-8 pt-6 lg:grid lg:max-w-none lg:grid-cols-2 lg:items-start lg:gap-10 lg:space-y-0">
+      <div className="mx-auto max-w-2xl space-y-12 px-5 pb-8 pt-5 lg:grid lg:max-w-none lg:grid-cols-2 lg:items-start lg:gap-10 lg:space-y-0">
         <div className="min-w-0">
+          <GoalMilestoneBanner dateStr={toDateString(currentDate)} />
           <JournalCard
             key={toDateString(currentDate)}
             currentDate={currentDate}

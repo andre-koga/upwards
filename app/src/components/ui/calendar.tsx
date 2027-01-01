@@ -84,7 +84,7 @@ function Calendar({
           defaultClassNames.dropdowns
         ),
         dropdown_root: cn(
-          "relative has-focus:border-ring border border-border shadow-xs has-focus:ring-ring/50 has-focus:ring-[3px] rounded-md",
+          "relative rounded-lg px-2 py-1 hover:bg-sage/70 has-focus:ring-ring/50 has-focus:ring-[2px]",
           defaultClassNames.dropdown_root
         ),
         dropdown: cn(
@@ -92,10 +92,10 @@ function Calendar({
           defaultClassNames.dropdown
         ),
         caption_label: cn(
-          "select-none font-medium",
+          "select-none font-display text-[1.125rem] font-medium text-foreground",
           captionLayout === "label"
-            ? "text-sm"
-            : "rounded-md pl-2 pr-1 flex items-center gap-1 text-sm h-8 [&>svg]:text-muted-foreground [&>svg]:size-3.5",
+            ? ""
+            : "flex h-8 items-center gap-1 rounded-lg px-1 [&>svg]:hidden",
           defaultClassNames.caption_label
         ),
         table: "w-full border-collapse",
