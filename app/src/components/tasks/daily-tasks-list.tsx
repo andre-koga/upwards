@@ -1,17 +1,26 @@
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetDescription,
+} from "@/components/ui/sheet";
 import AddTaskModal from "./add-task-modal";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { Activity } from "@/lib/db/types";
 import ActivityTaskItem from "./activity-task-item";
+import { formatSessionDuration } from "@/lib/activity/utils";
 import ActivityTimelineItem from "./activity-timeline-item";
 import OneTimeTaskItem from "./one-time-task-item";
 import AssignActivityDialog from "./assign-activity-dialog";
 import { useDailyTasks } from "./hooks/use-daily-tasks";
 import ManualTimeEntryDialog from "./manual-time-entry-dialog";
 import { ArchivedMemosDialog } from "./archived-memos-dialog";
-import { Archive, Plus } from "lucide-react";
+
+import { getActiveLocaleTag } from "@/lib/i18n";
+import { activityTracksTime, getActivityDisplayName } from "@/lib/activity";
+import { Archive, Plus, Moon, Check } from "lucide-react";
 import { TodayFocusNote } from "@/components/goals/goal-milestones";
 import { SleepingSun } from "@/components/ui/keepsake-art";
 import { Button } from "@/components/ui/button";
@@ -90,7 +99,7 @@ export default function DailyTasksList({
     isToday,
     temporalForViewDate,
     loading,
-    activityStreaks,
+
     dailyActivities,
     getGroup,
     timelineSessions,
@@ -114,7 +123,6 @@ export default function DailyTasksList({
     loadActivityPeriods,
     getActivityElapsedMs,
     addManualActivityPeriod,
-    formatTimerDisplay,
   } = daily;
 
   // When we navigate back to today with a pending activity, consume the
@@ -130,8 +138,6 @@ export default function DailyTasksList({
   const pausedTaskIdSet = new Set(pausedTaskIds);
   const doneLast = useDoneLast();
   const orderOptions = useMemo(() => ({ doneLast }), [doneLast]);
-  // Pinned first, then not yet done (unless done habits stay in place), then
-  // the person's own stored order.
   const orderedActivities = useMemo(
     () => orderActivitiesForToday(dailyActivities, taskCounts, orderOptions),
     [dailyActivities, taskCounts, orderOptions]
@@ -149,8 +155,24 @@ export default function DailyTasksList({
     (activity) =>
       (taskCounts[activity.id] || 0) >= (activity.completion_target ?? 1)
   ).length;
+  const [chooseManual, setChooseManual] = useState(false);
+  const [confirmBreak, setConfirmBreak] = useState(false);
+  const credit = progressItems.reduce(
+    (sum, a) =>
+      sum +
+      Math.min(
+        1,
+        (taskCounts[a.id] || 0) / Math.max(1, a.completion_target ?? 1)
+      ),
+    0
+  );
+  const percent =
+    progressDone === progressItems.length
+      ? 100
+      : Math.min(99, Math.round((100 * credit) / progressItems.length));
+  const showProgress = !loading && !isBreakDay && progressItems.length > 0;
   const [reorderRequested, setReorderRequested] = useState(false);
-  const reordering = isToday && reorderRequested;
+  const reordering = isToday && reorderRequested && dailyActivities.length > 1;
   const moveInFlight = useRef(false);
 
   // A reload after a move hands back fresh rows; until then a second tap would
@@ -194,16 +216,6 @@ export default function DailyTasksList({
       onTasksDataChanged,
     ]
   );
-  const togglePin = useCallback(
-    async (activity: Activity) => {
-      await patchActivity(activity.id, {
-        is_pinned: activity.is_pinned !== true,
-        updated_at: now(),
-      });
-      onTasksDataChanged?.();
-    },
-    [onTasksDataChanged]
-  );
   const manualEntryActivity = manualEntryActivityId
     ? (activities.find((item) => item.id === manualEntryActivityId) ?? null)
     : null;
@@ -233,6 +245,31 @@ export default function DailyTasksList({
     }
   };
 
+  const byProject = new Map<
+    string,
+    { color: string; total: number; name: string }
+  >();
+  const sessions = [...timelineSessions].reverse();
+  let longest = 1;
+  for (const session of sessions) {
+    if (session.intervalMs <= 0) continue;
+    longest = Math.max(longest, session.intervalMs);
+    const project = byProject.get(session.groupId);
+    if (project) project.total += session.intervalMs;
+    else
+      byProject.set(session.groupId, {
+        color: session.groupColor,
+        total: session.intervalMs,
+        name: daily.lookupGroupById.get(session.groupId)?.name ?? session.name,
+      });
+  }
+  const manualOptions = !isToday ? activities.filter(activityTracksTime) : [];
+  const drawerClass = cn(
+    "overflow-y-auto border-0 bg-card pb-[calc(32px+var(--app-safe-bottom))] shadow-none [&>button:last-child]:text-primary",
+    wide
+      ? "w-[440px] p-8 sm:max-w-[440px] [&>button:last-child]:right-8 [&>button:last-child]:top-8"
+      : "max-h-[90dvh] rounded-t-[22px] px-[clamp(18px,5.6vw,46px)] pt-[18px]"
+  );
   const orderState: TodayOrderState = {
     canArrange: dailyActivities.length > 1,
     canReorder: isToday,
@@ -243,7 +280,7 @@ export default function DailyTasksList({
   };
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-[30px]">
       <Sheet open={memosOpen} onOpenChange={onMemosChange}>
         <SheetContent
           side={wide ? "right" : "bottom"}
@@ -329,50 +366,115 @@ export default function DailyTasksList({
         </SheetContent>
       </Sheet>
 
+      <Sheet open={chooseManual} onOpenChange={setChooseManual}>
+        <SheetContent
+          side={wide ? "right" : "bottom"}
+          className={drawerClass}
+          aria-describedby={undefined}
+        >
+          <SheetTitle className="drawer-heading mb-4 pr-11">
+            {t("logTime")}
+          </SheetTitle>
+          {manualOptions.map((a) => (
+            <Button
+              key={a.id}
+              variant="ghost"
+              className="h-auto min-h-11 w-full justify-start whitespace-normal text-left"
+              onClick={() => {
+                setChooseManual(false);
+                setManualEntryActivityId(a.id);
+              }}
+            >
+              {getActivityDisplayName(a, getGroup(a))}
+            </Button>
+          ))}
+        </SheetContent>
+      </Sheet>
+      <Sheet open={confirmBreak} onOpenChange={setConfirmBreak}>
+        <SheetContent side={wide ? "right" : "bottom"} className={drawerClass}>
+          <SheetTitle className="mb-4 flex min-h-11 items-center pr-11 font-display text-[25px] font-medium leading-[1.1] tracking-[-0.02em]">
+            {isToday
+              ? t("breakDay.question")
+              : t("breakDay.past", {
+                  date: currentDate.toLocaleDateString(getActiveLocaleTag(), {
+                    month: "short",
+                    day: "numeric",
+                  }),
+                })}
+          </SheetTitle>
+          <div className="flex items-center gap-3 text-primary">
+            <SleepingSun className="w-[38%] max-w-[148px] shrink-0" />
+            <SheetDescription className="mt-2.5 max-w-[24ch] text-[15px] leading-[1.4]">
+              {t("breakDay.confirm")}
+            </SheetDescription>
+          </div>
+          <Button
+            className="mt-3.5 h-11 rounded-full px-4 font-semibold"
+            onClick={() => {
+              setConfirmBreak(false);
+              void toggleBreakDay();
+            }}
+          >
+            {t("breakDay.take")}
+          </Button>
+        </SheetContent>
+      </Sheet>
       <TodaySection
         label={t("sections.forToday")}
         meta={
-          !loading && progressItems.length > 0
-            ? t("progress", {
+          showProgress ? (
+            percent === 100 ? (
+              <span className="earned">
+                <Check aria-hidden />
+                {t("allDone")}
+                <span aria-hidden>✦</span>
+              </span>
+            ) : (
+              t("activityProgress", {
                 done: progressDone,
                 total: progressItems.length,
               })
-            : undefined
+            )
+          ) : undefined
         }
-        progress={
-          !loading && progressItems.length > 0
-            ? progressDone / progressItems.length
-            : undefined
-        }
+        progress={showProgress ? percent / 100 : undefined}
         aside={
           loading ? null : (
             <Button
               type="button"
-              variant="bare"
-              onClick={() => {
-                void toggleBreakDay();
-              }}
+              variant={isBreakDay ? "ghost" : "bare"}
+              onClick={() =>
+                isBreakDay ? void toggleBreakDay() : setConfirmBreak(true)
+              }
               className={cn(
-                "h-11 shrink-0 gap-1 rounded-full pl-1.5 pr-3.5 text-sm font-semibold transition-colors",
+                "h-11 shrink-0 gap-1 rounded-full text-sm font-semibold",
                 isBreakDay
-                  ? "bg-gold/25 text-gold-text"
-                  : "bg-gold/15 text-gold-text hover:bg-gold/25"
+                  ? "px-0 text-primary"
+                  : "bg-gold/[.13] pl-1.5 pr-[13px] text-gold-text"
               )}
-              aria-pressed={isBreakDay}
-              title={isBreakDay ? t("breakDay.unset") : t("breakDay.set")}
+              aria-haspopup={isBreakDay ? undefined : "dialog"}
             >
-              <SleepingSun className="h-7 w-9 shrink-0" />
-              {isBreakDay ? t("breakDay.active") : t("breakDay.short")}
+              {!isBreakDay && <SleepingSun className="w-10 shrink-0" />}
+              {isBreakDay ? t("breakDay.resume") : t("breakDay.short")}
             </Button>
           )
         }
       >
-        {loading || !reordering ? null : (
-          <p className="pb-2 text-xs text-muted-foreground">
-            {t("order.reorderHint")}
-          </p>
+        {isBreakDay && !loading && (
+          <div className="mb-3.5 mt-2.5 flex items-center gap-3 text-primary">
+            <SleepingSun className="w-[38%] max-w-[148px] shrink-0" />
+            <div>
+              <span className="earned rest-stamp">
+                <Moon aria-hidden />
+                {t("breakDay.rest")}
+                <span aria-hidden>✦</span>
+              </span>
+              <p className="mt-2.5 max-w-[24ch] text-[15px] leading-[1.4] text-muted-foreground">
+                {t("breakDay.protected")}
+              </p>
+            </div>
+          </div>
         )}
-
         {loading ? null : (
           <TodayFocusNote
             dateStr={toDateString(currentDate)}
@@ -385,23 +487,27 @@ export default function DailyTasksList({
           </p>
         )}
         {!loading && (
-          <details open={!isBreakDay} className="[&:not([open])]:mb-2">
+          <details
+            open={!isBreakDay}
+            className="group/rest"
+            key={toDateString(currentDate)}
+          >
             <summary
               className={
                 isBreakDay
-                  ? "cursor-pointer py-3 text-sm font-semibold text-primary"
+                  ? "flex min-h-14 cursor-pointer items-center justify-between border-b border-line-strong/30 text-base font-medium text-muted-foreground after:content-['+'] group-open/rest:after:content-['−'] [&::-webkit-details-marker]:hidden"
                   : "hidden"
               }
             >
               {t("sections.optional")}
             </summary>
             {orderedActivities.map((activity) => (
-              <TodayRow key={activity.id}>
+              <TodayRow className="py-0" key={activity.id}>
                 <ActivityTaskItem
                   activity={activity}
                   group={getGroup(activity)}
                   count={taskCounts[activity.id] || 0}
-                  streak={activityStreaks[activity.id] || 0}
+                  isToday={isToday}
                   timeSpent={getActivityElapsedMs(activity.id)}
                   isPaused={pausedTaskIdSet.has(activity.id)}
                   isBreakDay={isBreakDay}
@@ -417,7 +523,7 @@ export default function DailyTasksList({
                   onShowRetiredInfo={(kind, activityName) =>
                     setRetiredInfo({ kind, activityName })
                   }
-                  onTogglePin={togglePin}
+
                   reorder={
                     reordering
                       ? {
@@ -443,62 +549,85 @@ export default function DailyTasksList({
                 />
               </TodayRow>
             ))}
+            <div className="flex items-center justify-between">
+              <Button
+                variant="ghost"
+                className="h-11 gap-1.5 px-0 font-semibold text-primary"
+                onClick={onAddActivity}
+                aria-haspopup="dialog"
+              >
+                <Plus className="size-4" aria-hidden />
+                {t("addActivity")}
+              </Button>
+              <TodayOrderControls {...orderState} />
+            </div>
           </details>
         )}
-        {isBreakDay && (
-          <p className="text-sm text-muted-foreground">
-            {t("breakDay.helper")}
-          </p>
-        )}
-        <div className="flex items-center justify-between">
-          <Button
-            variant="ghost"
-            className="h-11 gap-2 px-0 text-primary"
-            onClick={onAddActivity}
-            aria-haspopup="dialog"
-          >
-            <Plus className="size-4" aria-hidden />
-            {t("addActivity")}
-          </Button>
-          <TodayOrderControls {...orderState} />
-        </div>
       </TodaySection>
-      {timelineSessions.length > 0 && (
+      {!loading && (
         <TodaySection
           label={t(isToday ? "timeToday" : "timeLogged")}
           meta={
-            <span className="tabular-nums">
-              {formatTimerDisplay(
-                timelineSessions.reduce(
-                  (total, session) => total + session.intervalMs,
-                  0
-                )
+            <span className="font-display text-xl font-medium">
+              {formatSessionDuration(
+                sessions.reduce((sum, s) => sum + s.intervalMs, 0)
               )}
             </span>
           }
         >
           <div
             aria-hidden
-            className="mb-3 flex h-2 overflow-hidden rounded-full bg-sage"
+            className="mb-3 mt-4 flex h-[9px] gap-[3px] overflow-hidden rounded-md"
           >
-            {timelineSessions
-              .filter((session) => session.intervalMs > 0)
-              .map((session) => (
-                <span
-                  key={session.id}
-                  style={{
-                    flex: session.intervalMs,
-                    backgroundColor: session.groupColor,
-                  }}
-                />
-              ))}
+            {[...byProject].map(([id, p]) => (
+              <span key={id} style={{ flex: p.total, background: p.color }} />
+            ))}
           </div>
-          <div className="-mx-1.5 space-y-0.5">
-            {timelineSessions.map((session) => {
+          <div className="mb-[18px] flex flex-wrap gap-x-[18px] gap-y-2.5">
+            {[...byProject].map(([id, p]) => (
+              <span
+                className="flex items-center gap-1.5 text-[13px] text-muted-foreground [overflow-wrap:anywhere]"
+                key={id}
+              >
+                <i
+                  className="size-2 shrink-0 rounded-full"
+                  style={{ background: p.color }}
+                />
+                {p.name}
+                <strong className="whitespace-nowrap font-semibold text-foreground">
+                  {formatSessionDuration(p.total)}
+                </strong>
+              </span>
+            ))}
+          </div>
+          {manualOptions.length > 0 && (
+            <Button
+              variant="secondary"
+              className="h-11 rounded-full bg-sage text-primary"
+              onClick={() => setChooseManual(true)}
+            >
+              <Plus aria-hidden />
+              {t("logTime")}
+            </Button>
+          )}
+          <div>
+            {sessions.length > 0 && (
+              <div className="mb-2 mt-5 flex items-center justify-between">
+                <h3 className="font-display text-[21px] font-medium leading-[1.2]">
+                  {t("sections.timeline")}
+                </h3>
+                <small className="text-[13px] text-muted-foreground">
+                  {t("sessions", { count: sessions.length })}
+                </small>
+              </div>
+            )}
+            {sessions.map((session) => {
               const isUnknown = !session.groupId;
               return (
                 <ActivityTimelineItem
                   key={session.id}
+                  startTime={session.startTime}
+                  longest={longest}
                   activityName={session.name}
                   groupColor={session.groupColor}
                   intervalMs={session.intervalMs}

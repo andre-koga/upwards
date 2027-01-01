@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
+import { ChevronLeft, ChevronRight, Calendar } from "lucide-react";
 import { getActiveLocaleTag } from "@/lib/i18n";
 import { toDateString, todayDateString } from "@/lib/time-utils";
 import { JournalDateCalendarDialog } from "@/components/journal/journal-date-calendar-dialog";
@@ -88,19 +88,31 @@ export default function TodayHeader({
           {children}
         </div>
       )}
-      <header className="mb-[22px] flex items-center justify-between gap-3">
-        <div className="min-w-0">
+      <div className="flex items-center justify-between gap-1 text-[11px] tracking-[0.13em] max-[360px]:text-[10px] max-[360px]:tracking-[0.07em]">
+        <Button
+          variant="ghost"
+          aria-haspopup="dialog"
+          onClick={() => setCalendarOpen(true)}
+          className="-my-3.5 flex h-11 gap-2 whitespace-normal p-0 text-left text-[length:inherit] font-bold uppercase leading-normal tracking-[inherit] text-primary"
+        >
+          {longDate}
+          <Calendar className="size-[15px]" aria-hidden />
+          <span className="sr-only">{t("pickDate")}</span>
+        </Button>
+        {!isSelectedToday && (
           <Button
             variant="ghost"
-            aria-haspopup="dialog"
-            onClick={() => setCalendarOpen(true)}
-            className="-my-3.5 flex h-11 gap-2 whitespace-normal p-0 text-left text-[11px] font-bold uppercase leading-normal tracking-[0.13em] text-primary"
+            className="-my-3.5 h-11 p-0 text-[length:inherit] font-bold uppercase tracking-[inherit] text-primary"
+            onClick={() => onDateChange(new Date(today + "T12:00:00"))}
+            aria-label={tToday("header.goToToday")}
           >
-            {longDate}
-            <CalendarDays className="size-[15px]" aria-hidden />
-            <span className="sr-only">{t("pickDate")}</span>
+            {t("tabs.today")}
           </Button>
-          <h1 className="library-title mt-[7px] first-letter:uppercase">
+        )}
+      </div>
+      <header className="mb-[22px] flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="library-title mt-[7px] first-letter:uppercase max-[360px]:text-[31px]">
             {weekday}
           </h1>
           <div ref={placesRef} />
@@ -108,16 +120,6 @@ export default function TodayHeader({
             {prevButton}
             {nextButton}
           </div>
-          {!isSelectedToday && (
-            <Button
-              variant="ghost"
-              className="px-0 text-primary"
-              onClick={() => onDateChange(new Date(today + "T12:00:00"))}
-              aria-label={tToday("header.goToToday")}
-            >
-              {t("tabs.today")}
-            </Button>
-          )}
         </div>
         <div ref={actionsRef} className="shrink-0" />
       </header>

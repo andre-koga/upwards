@@ -12,6 +12,7 @@
     "nextDay": "Próximo dia"
   },
   "running": {
+    "live": "Ao vivo",
     "label": "Em andamento",
     "stop": "Parar",
     "stopNamed": "Parar {{name}}",
@@ -20,7 +21,7 @@
   "sections": {
     "memos": "Memos",
     "optional": "Atividades opcionais",
-    "forToday": "Para hoje",
+    "forToday": "Atividades",
     "timeline": "Linha do tempo"
   },
   "timelineItem": {
@@ -36,12 +37,19 @@
     "active": "Dia de descanso ativo",
     "short": "Descanso",
     "markAsBreakDay": "Marcar como dia de descanso",
-    "helper": "Tarefas incompletas não prejudicam suas sequências."
+    "helper": "Tarefas incompletas não prejudicam suas sequências.",
+    "resume": "Retomar metas",
+    "rest": "Descanso",
+    "protected": "Hoje não há metas. Suas sequências estão protegidas.",
+    "question": "Descansar hoje?",
+    "past": "Descansar em {{date}}?",
+    "confirm": "Suas sequências estão protegidas. As atividades ficam opcionais e você mantém todo o progresso.",
+    "take": "Descansar"
   },
   "order": {
     "reorder": "Reordenar",
     "doneReordering": "Concluir",
-    "reorderHint": "Mova os hábitos para cima ou para baixo. Os fixados ficam no topo.",
+    "reorderHint": "Mova as atividades para cima ou para baixo.",
     "doneLast": "Feitos por último",
     "doneLastHint": "Os hábitos concluídos vão para o fim. Desative para mantê-los onde estão."
   },
@@ -59,5 +67,15 @@
   "desk": {
     "reflection": "Diário",
     "plan": "Atividades"
-  }
+  },
+  "activityProgress": "{{done}} de {{total}} concluídas",
+  "allDone": "Tudo feito",
+  "slips_one": "{{count}} deslize",
+  "slips_other": "{{count}} deslizes",
+  "clearSlips": "Limpar",
+  "sessions_one": "{{count}} sessão",
+  "sessions_other": "{{count}} sessões",
+  "logTime": "Registrar tempo",
+  "stopShort": "Parar",
+  "manualFor": "Adicionar tempo para {{name}}"
 }

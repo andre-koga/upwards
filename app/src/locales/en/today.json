@@ -12,6 +12,7 @@
     "nextDay": "Next day"
   },
   "running": {
+    "live": "Live",
     "label": "Running",
     "stop": "Stop",
     "stopNamed": "Stop {{name}}",
@@ -20,7 +21,7 @@
   "sections": {
     "memos": "Memos",
     "optional": "Optional activities",
-    "forToday": "For today",
+    "forToday": "Activities",
     "timeline": "Timeline"
   },
   "timelineItem": {
@@ -36,12 +37,19 @@
     "active": "Break Day Active",
     "short": "Break day",
     "markAsBreakDay": "Mark as Break Day",
-    "helper": "Incomplete tasks won't affect streaks."
+    "helper": "Incomplete tasks won't affect streaks.",
+    "resume": "Resume goals",
+    "rest": "Rest day",
+    "protected": "No targets today. Your streaks are protected.",
+    "question": "Take a break today?",
+    "past": "Take a break on {{date}}?",
+    "confirm": "Your streaks are safe. Activities become optional, and you keep all your progress.",
+    "take": "Take a break"
   },
   "order": {
     "reorder": "Reorder",
     "doneReordering": "Done",
-    "reorderHint": "Move habits up or down. Pinned habits stay on top.",
+    "reorderHint": "Move activities up or down.",
     "doneLast": "Done last",
     "doneLastHint": "Finished habits move to the bottom. Turn off to keep them where they are."
   },
@@ -59,5 +67,15 @@
   "desk": {
     "reflection": "Journal",
     "plan": "Activities"
-  }
+  },
+  "activityProgress": "{{done}} of {{total}} complete",
+  "allDone": "All done",
+  "slips_one": "{{count}} slip",
+  "slips_other": "{{count}} slips",
+  "clearSlips": "Clear",
+  "sessions_one": "{{count}} session",
+  "sessions_other": "{{count}} sessions",
+  "logTime": "Log time",
+  "stopShort": "Stop",
+  "manualFor": "Add time for {{name}}"
 }

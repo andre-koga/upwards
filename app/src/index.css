@@ -225,6 +225,9 @@ html.ios-standalone [data-ios-top-chrome] {
   box-shadow: 0 -1px hsl(var(--line-strong) / 0.3);
 }
 .library-nav a {
+  &:not([aria-current]) {
+    font-weight: 600;
+  }
   min-height: 50px;
 }
 .library-brand {
@@ -260,6 +263,10 @@ html.ios-standalone [data-ios-top-chrome] {
 }
 .today-dock button {
   flex: 1;
+  gap: 7px;
+  padding-inline: 16px;
+  min-width: max-content;
+  font-weight: 600;
   min-height: 46px;
 }
 .today-dock svg {
@@ -444,12 +451,12 @@ html.ios-standalone [data-ios-top-chrome] {
   background:
     radial-gradient(
       ellipse 18% 90% at 40% 115%,
-      hsl(var(--gold) / 0.68),
+      hsl(41 100% 76% / 0.68),
       transparent
     ),
     radial-gradient(
       ellipse 26% 125% at 58% 125%,
-      hsl(var(--green-deep) / 0.35),
+      hsl(159 85% 74% / 0.59),
       transparent
     );
 }
@@ -510,7 +517,7 @@ html.ios-standalone [data-ios-top-chrome] {
 @media (width < 700px) {
   .today-columns > :first-child {
     border-bottom: 1px solid hsl(var(--line-strong) / 0.3);
-    padding-bottom: 20px;
+    padding-bottom: 8px;
   }
   .today-columns {
     gap: 18px;
@@ -620,9 +627,45 @@ html.ios-standalone [data-ios-top-chrome] {
 .day-picker [role="grid"] {
   background: transparent;
 }
-.day-picker td button {
-  font-weight: 700;
+.day-picker button:disabled {
+  background: transparent;
+  opacity: 0.5;
 }
+.day-picker td button > svg {
+  width: 8px;
+  height: 8px;
+  right: 5px;
+}
+.day-picker td button > span {
+  opacity: 1;
+}
+.day-picker .rdp-weekdays,
+.day-picker .rdp-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  align-items: center;
+}
+.day-picker .rdp-weekdays {
+  height: 30px;
+}
+.day-picker .rdp-week {
+  margin-top: 2px;
+}
+.day-picker .rdp-week td,
+.day-picker td button {
+  aspect-ratio: auto;
+  height: 48px;
+  min-width: 0;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.day-picker > div:last-child {
+  margin-top: -16px;
+}
+
 .library-page:has(.timer-pin) {
   padding-top: 0;
 }
@@ -655,7 +698,8 @@ html.ios-standalone [data-ios-top-chrome] {
   background: transparent;
 }
 .day-picker .rdp-weekday {
-  font-size: 12px;
+  font-weight: 500;
+  font-size: 13px;
 }
 [data-panel] [data-slot="segmented-control"] {
   background: hsl(var(--sage));
@@ -723,5 +767,71 @@ html.ios-standalone [data-ios-top-chrome] {
   }
   .journal-page > header {
     gap: 2px;
+  }
+}
+
+.day-seals {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 14px 2px;
+}
+.today-columns .day-seals .streak-seal {
+  transform: rotate(3deg);
+  border: 1px dashed currentColor;
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+  border-radius: 20px;
+  padding: 1px 9px 1px 5px;
+  gap: 4px;
+  color: hsl(var(--terracotta-text));
+  background: hsl(var(--gold) / 0.12);
+}
+
+.today-columns .earned {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  transform: rotate(-3deg);
+  border: 3px double currentColor;
+  border-radius: 7px;
+  padding: 3px 8px;
+  color: hsl(var(--primary));
+  font:
+    700 11px/1.2 Figtree,
+    system-ui;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.today-columns .earned:not(.streak-seal) svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.4;
+}
+.today-columns .journal-stamp {
+  color: hsl(var(--terracotta-text));
+  transform: rotate(-2deg);
+}
+.today-columns .rest-stamp {
+  color: hsl(var(--gold-text));
+  transform: rotate(3deg);
+}
+
+.day-media:not(:empty) {
+  margin-top: 14px;
+}
+
+.session-row:nth-child(2) .rail::before {
+  top: 50%;
+}
+.session-row:last-child .rail::before {
+  bottom: 50%;
+}
+
+@media (max-width: 360px) {
+  .library-page .library-title {
+    font-size: 31px;
   }
 }

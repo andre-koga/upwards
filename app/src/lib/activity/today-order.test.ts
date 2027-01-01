@@ -30,29 +30,29 @@ function activity(
 const ids = (list: { id: string }[]) => list.map((a) => a.id);
 
 describe("orderActivitiesForToday", () => {
-  it("puts pinned first, then not-done, then done", () => {
+  it("respects stored order before moving completed activities last", () => {
     const list = [
       activity("done", { order_index: 0 }),
       activity("open", { order_index: 1 }),
       activity("pinned", { order_index: 2, is_pinned: true }),
     ];
     expect(ids(orderActivitiesForToday(list, { done: 1 }))).toEqual([
-      "pinned",
       "open",
+      "pinned",
       "done",
     ]);
   });
 
-  it("keeps pinned items above everything, done or not, open ones first", () => {
+  it("ignores legacy pins in both completion groups", () => {
     const list = [
       activity("a", { order_index: 0 }),
       activity("pinDone", { order_index: 1, is_pinned: true }),
       activity("pinOpen", { order_index: 2, is_pinned: true }),
     ];
     expect(ids(orderActivitiesForToday(list, { pinDone: 1 }))).toEqual([
+      "a",
       "pinOpen",
       "pinDone",
-      "a",
     ]);
   });
 
@@ -129,13 +129,13 @@ describe("orderActivitiesForToday with done habits kept in place", () => {
     ]);
   });
 
-  it("still puts pins first", () => {
+  it("uses manual order across legacy pins", () => {
     const list = [
       activity("a", { order_index: 0 }),
       activity("b", { order_index: 1, is_pinned: true }),
     ];
     expect(ids(orderActivitiesForToday(list, {}, { doneLast: false }))).toEqual(
-      ["b", "a"]
+      ["a", "b"]
     );
   });
 });
@@ -172,7 +172,7 @@ describe("planActivityMove", () => {
     expect(canMoveActivity(shown, "a", 1, {})).toBe(true);
   });
 
-  it("does not cross a pin or done band", () => {
+  it("crosses old pins and respects the done-last preference", () => {
     const all = [
       activity("pin", { order_index: 0, is_pinned: true }),
       activity("open", { order_index: 1 }),
@@ -180,7 +180,10 @@ describe("planActivityMove", () => {
     ];
     const counts = { done: 1 };
     const shown = orderActivitiesForToday(all, counts);
-    expect(planActivityMove(all, shown, "open", -1, counts)).toEqual([]);
+    expect(planActivityMove(all, shown, "open", -1, counts)).toEqual([
+      { id: "open", order_index: 0 },
+      { id: "pin", order_index: 1 },
+    ]);
     expect(planActivityMove(all, shown, "open", 1, counts)).toEqual([]);
     expect(canMoveActivity(shown, "open", 1, counts)).toBe(false);
 

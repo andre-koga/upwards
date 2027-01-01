@@ -1,18 +1,16 @@
+import { formatSessionDuration } from "@/lib/activity/utils";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
-import { formatTimerDisplay } from "@/lib/activity";
-import { formatClockTime } from "@/lib/time-utils";
-import { Clock, Play } from "lucide-react";
+import { formatTimeInput } from "@/lib/time-utils";
 import { Button } from "@/components/ui/button";
 
 export const TIMELINE_ITEM_NAME_CLASS =
   "block whitespace-normal break-words text-sm";
 export const TIMELINE_ITEM_NOTE_CLASS =
   "mt-0.5 block whitespace-pre-wrap break-words text-xs text-muted-foreground";
-export const TIMELINE_TIME_PILL_CLASS =
-  "flex shrink-0 items-center gap-1.5 rounded-full bg-muted/60 px-2 py-0.5 tabular-nums text-xs text-muted-foreground";
-
 interface ActivityTimelineItemProps {
+  startTime: number;
+  longest: number;
   activityName: string;
   groupColor: string;
   intervalMs: number;
@@ -28,6 +26,8 @@ interface ActivityTimelineItemProps {
 }
 
 function ActivityTimelineItem({
+  startTime,
+  longest,
   activityName,
   groupColor,
   intervalMs,
@@ -45,106 +45,69 @@ function ActivityTimelineItem({
   const hasPlayAction = !!onStartActivity && !untimed;
   const trimmedNote = note?.trim() || "";
   const clockTime =
-    untimed && completedAtIso ? formatClockTime(completedAtIso) : "";
-  const completedLabel = clockTime
-    ? t("timelineItem.completedAt", { time: clockTime })
-    : "";
-  const activityContent = (
-    <span className="flex min-w-0 items-start gap-2">
-      <span
-        className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
-        style={{ backgroundColor: groupColor }}
-        aria-hidden
-      />
-      <span className="min-w-0 flex-1 text-left">
-        <span className={TIMELINE_ITEM_NAME_CLASS}>{activityName}</span>
-        {fromPreviousDay || continuesNextDay ? (
-          <span className={TIMELINE_ITEM_NOTE_CLASS}>
-            {[
-              fromPreviousDay ? t("timelineItem.fromPreviousDay") : null,
-              continuesNextDay ? t("timelineItem.continuesNextDay") : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </span>
-        ) : null}
-        {trimmedNote ? (
-          <span className={TIMELINE_ITEM_NOTE_CLASS}>{trimmedNote}</span>
-        ) : null}
-      </span>
-    </span>
-  );
-  const trailingDisplay = untimed ? (
-    clockTime ? (
-      <span
-        className={TIMELINE_TIME_PILL_CLASS}
-        title={completedLabel}
-        aria-label={completedLabel}
-      >
-        <Clock className="h-2.5 w-2.5" aria-hidden />
-        {clockTime}
-      </span>
-    ) : null
-  ) : (
-    <span className={TIMELINE_TIME_PILL_CLASS}>
-      <Play className="h-2.5 w-2.5" aria-hidden />
-      {formatTimerDisplay(intervalMs)}
-    </span>
-  );
-
-  if (!hasPlayAction) {
-    return onClick ? (
-      <Button
-        type="button"
-        variant="bare"
-        onClick={onClick}
-        className={`h-auto w-full items-start justify-between gap-3 whitespace-normal rounded-md px-1.5 py-1.5 font-normal hover:bg-muted ${className}`}
-      >
-        <span className="min-w-0 flex-1">{activityContent}</span>
-        {trailingDisplay}
-      </Button>
-    ) : (
-      <div
-        className={`flex items-start justify-between gap-3 whitespace-normal px-1.5 py-1.5 ${className}`}
-      >
-        <div className="min-w-0 flex-1">{activityContent}</div>
-        {trailingDisplay}
-      </div>
-    );
-  }
-
+    untimed && !completedAtIso
+      ? ""
+      : formatTimeInput(new Date(startTime).toISOString()).slice(0, 5);
+  const time = formatSessionDuration(intervalMs);
   return (
-    <div className={`flex items-start justify-between ${className}`}>
-      {onClick ? (
-        <Button
-          type="button"
-          variant="bare"
-          onClick={onClick}
-          className="h-auto min-w-0 flex-1 items-start justify-start whitespace-normal rounded-md py-1.5 pl-1.5 pr-3 text-left font-normal hover:bg-muted"
-        >
-          {activityContent}
-        </Button>
-      ) : (
-        <div className="min-w-0 flex-1 py-1.5 pl-1.5 pr-3">
-          {activityContent}
-        </div>
-      )}
+    <div className={"session-row flex items-center gap-2 " + className}>
       <Button
-        type="button"
-        variant="ghost"
-        onClick={(event) => {
-          event.stopPropagation();
-          onStartActivity?.(activityId);
-        }}
-        className="mr-1.5 mt-1 h-auto shrink-0 gap-1.5 rounded-full bg-muted/60 px-2 py-0.5 text-xs font-normal tabular-nums text-muted-foreground shadow-none"
-        title="Start this activity"
-        aria-label={`Start ${activityName}`}
+        variant="bare"
+        className="grid h-auto min-h-11 min-w-0 flex-1 grid-cols-[5ch_14px_minmax(0,1fr)_auto] items-center gap-2 p-0 text-left text-sm font-medium tabular-nums"
+        onClick={onClick}
       >
-        <Play className="h-2.5 w-2.5" aria-hidden />
-        {formatTimerDisplay(intervalMs)}
+        <time className="text-[13px] text-muted-foreground">{clockTime}</time>
+        <span
+          className="rail relative grid place-items-center self-stretch before:absolute before:inset-y-0 before:border-l before:border-dashed before:border-line-strong/30"
+          aria-hidden
+        >
+          <i
+            className="relative size-2 rounded-full ring-[3px] ring-background"
+            style={{ background: groupColor }}
+          />
+        </span>
+        <span className="min-w-0 py-[9px] leading-tight">
+          <span className={TIMELINE_ITEM_NAME_CLASS}>{activityName}</span>
+          {fromPreviousDay || continuesNextDay ? (
+            <span className={TIMELINE_ITEM_NOTE_CLASS}>
+              {[
+                fromPreviousDay ? t("timelineItem.fromPreviousDay") : null,
+                continuesNextDay ? t("timelineItem.continuesNextDay") : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          ) : null}
+          {trimmedNote ? (
+            <span className={TIMELINE_ITEM_NOTE_CLASS}>{trimmedNote}</span>
+          ) : null}
+          {!untimed && (
+            <i
+              aria-hidden
+              className="mt-1 block h-[3px] min-w-1 rounded opacity-65"
+              style={{
+                width: (100 * intervalMs) / longest + "%",
+                background: groupColor,
+              }}
+            />
+          )}
+        </span>
+        {!hasPlayAction && !untimed && (
+          <strong className="text-[13px]">{time}</strong>
+        )}
       </Button>
+      {hasPlayAction && (
+        <Button
+          variant="ghost"
+          className="h-11 min-w-11 px-0 text-[13px] font-bold tabular-nums"
+          title={t("timer.start", { name: activityName })}
+          aria-label={t("timer.start", { name: activityName }) + ", " + time}
+          onClick={() => onStartActivity(activityId)}
+        >
+          {time}
+        </Button>
+      )}
     </div>
   );
 }
-
 export default memo(ActivityTimelineItem);

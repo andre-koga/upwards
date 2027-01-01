@@ -333,3 +333,14 @@ export function shouldShowActivity(
 
   return isRoutineDueOnDate(activity, date);
 }
+
+export function formatSessionDuration(ms: number) {
+  const seconds = Math.floor(ms / 1000);
+  const h = Math.floor(seconds / 3600),
+    m = Math.floor(seconds / 60) % 60,
+    s = seconds % 60;
+  return (
+    [h && h + "h", m && m + " min", s && s + "s"].filter(Boolean).join(" ") ||
+    "0 min"
+  );
+}

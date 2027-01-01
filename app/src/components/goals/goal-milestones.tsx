@@ -129,14 +129,14 @@ export function TodayFocusNote({
       type="button"
       variant="bare"
       onClick={() => navigate("/you")}
-      className="my-2 flex h-auto w-full items-center gap-2.5 rounded-xl bg-sage/75 px-3 py-2.5 text-left text-primary transition-colors hover:bg-sage"
+      className="my-2 flex h-auto w-full items-center gap-2.5 whitespace-normal rounded-xl bg-[linear-gradient(105deg,hsl(var(--sage)),hsl(var(--sage)/.28))] px-3 py-2.5 text-left text-primary"
     >
       <SproutMark className="h-4 w-4 shrink-0" />
       <span className="min-w-0 flex-1">
-        <span className="block text-[11px] font-semibold uppercase tracking-[0.09em] text-primary">
+        <span className="my-0.5 block text-xs font-medium text-muted-foreground">
           {t("goals.inFocus")}
         </span>
-        <span className="block truncate text-sm font-medium text-foreground">
+        <span className="block text-sm font-semibold text-foreground [overflow-wrap:anywhere]">
           {focus.name}
         </span>
       </span>
@@ -177,7 +177,10 @@ export function JournalMilestoneGroup({ dateStr }: { dateStr: string }) {
             onClick={() => navigate("/you")}
             className="flex h-auto w-full items-center gap-2.5 rounded-xl py-1.5 pl-1 pr-2 text-left transition-colors hover:bg-foreground/[0.04]"
           >
-            <MilestoneCrest tier={tier} className="h-[34px] w-[34px] -rotate-[5deg]" />
+            <MilestoneCrest
+              tier={tier}
+              className="h-[34px] w-[34px] -rotate-[5deg]"
+            />
             <span className="min-w-0 flex-1">
               <span
                 className={cn(

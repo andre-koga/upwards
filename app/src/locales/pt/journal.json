@@ -10,6 +10,8 @@
   "newMemory": "Nova memória",
   "favoritesOnly": "Só favoritos",
   "memoriesTab": "Memórias",
+  "streakDays_one": "{{count}} dia",
+  "streakDays_other": "{{count}} dias",
   "recorded": "Dia registrado",
   "dayOf": "de",
   "reflectionPrompt": "O que você quer lembrar?",

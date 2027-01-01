@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, ChevronUp, Flame, X } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import type { Activity, ActivityGroup } from "@/lib/db/types";
 import {
   getActivityDisplayName,
@@ -13,13 +13,12 @@ import { Button } from "@/components/ui/button";
 import type { ActivityRetiredKind } from "@/components/activities/activity-retired-info-dialog";
 import DailyTaskActivityPill from "@/components/tasks/daily-task-activity-pill";
 import TaskCheckbox from "@/components/tasks/task-checkbox";
-import { PinToggle } from "@/components/tasks/pin-toggle";
 
 interface ActivityTaskItemProps {
   activity: Activity;
   group: ActivityGroup | undefined;
   count: number;
-  streak: number;
+  isToday: boolean;
   timeSpent: number;
   isPaused: boolean;
   isBreakDay: boolean;
@@ -40,8 +39,6 @@ interface ActivityTaskItemProps {
   onEdit: (activity: Activity) => void;
   /** Opens the shared retired-info dialog hosted by the task list. */
   onShowRetiredInfo: (kind: ActivityRetiredKind, activityName: string) => void;
-  /** Quick pin from the row. */
-  onTogglePin?: (activity: Activity) => void;
   /** Present while reordering: step this row up or down within its band. */
   reorder?: {
     canMoveUp: boolean;
@@ -54,7 +51,7 @@ function ActivityTaskItem({
   activity,
   group,
   count,
-  streak,
+  isToday,
   timeSpent,
   isPaused,
   isBreakDay,
@@ -69,10 +66,11 @@ function ActivityTaskItem({
   onManualEntry,
   onEdit,
   onShowRetiredInfo,
-  onTogglePin,
+
   reorder,
 }: ActivityTaskItemProps) {
   const { t } = useTranslation("projects");
+  const { t: label } = useTranslation("today");
   const neverPressTimeoutRef = useRef<number | null>(null);
   const longPressHandledRef = useRef(false);
 
@@ -117,8 +115,8 @@ function ActivityTaskItem({
   );
 
   return (
-    <div className="flex items-start gap-2 pl-1">
-      <div className="flex h-10 shrink-0 items-center">
+    <div className="flex min-h-[61px] items-center">
+      <div className="-ml-[9px] flex min-h-11 min-w-11 shrink-0 items-center justify-center">
         {isNeverTask ? (
           <Button
             type="button"
@@ -151,33 +149,17 @@ function ActivityTaskItem({
             onPointerLeave={clearNeverPressTimeout}
             onPointerCancel={clearNeverPressTimeout}
             className={cn(
-              "flex h-7 min-w-[2.75rem] touch-manipulation items-center justify-center rounded-full border-[1.5px] px-1 transition-colors",
-              canUpdateCount
-                ? "cursor-pointer"
-                : "cursor-default text-muted-foreground",
-              isComplete
-                ? "border-destructive bg-destructive text-destructive-foreground hover:bg-[color-mix(in_srgb,hsl(var(--destructive))_88%,black)] dark:hover:bg-[color-mix(in_srgb,hsl(var(--destructive))_88%,white)]"
-                : count > 0
-                  ? "border-destructive bg-[color-mix(in_srgb,hsl(var(--destructive))_18%,hsl(var(--background)))] text-destructive hover:bg-[color-mix(in_srgb,hsl(var(--destructive))_28%,hsl(var(--background)))]"
-                  : "border-[hsl(var(--line-strong)/0.35)] bg-transparent hover:bg-muted"
+              "relative h-auto rounded-[10px] p-1.5 text-xs font-semibold leading-[1.2] after:absolute after:-inset-y-2 after:inset-x-0",
+              isBreakDay
+                ? "border border-gold bg-gold/[.12] text-gold-text"
+                : "bg-sage text-primary"
             )}
             title={canUpdateCount ? t("taskItem.neverSlipHint") : undefined}
             disabled={!canUpdateCount}
           >
-            {!isComplete ? (
-              <span className="inline-flex items-center gap-0.5 text-xs font-semibold leading-none text-muted-foreground">
-                <Flame className="h-3 w-3 fill-current" />
-                <span className="mt-0.5 tabular-nums">{streak}</span>
-              </span>
-            ) : count === 1 ? (
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : count > 1 ? (
-              <span className="mt-0.5 text-xs font-semibold tabular-nums leading-none">
-                {count}
-              </span>
-            ) : null}
+            {label("slips", { count })}
           </Button>
-        ) : target <= 1 ? (
+        ) : target <= 1 || isComplete ? (
           <TaskCheckbox
             isComplete={isComplete}
             isToday={canUpdateCount}
@@ -185,59 +167,32 @@ function ActivityTaskItem({
             title={isPaused ? t("taskItem.pausedForDay") : undefined}
             size="sm"
             className={cn(
-              "relative size-[22px] min-h-[22px] min-w-[22px] border-line-strong after:absolute after:-inset-[11px]",
-              (isBreakDay || isPaused) &&
-                (isComplete
-                  ? "border-amber-500 bg-amber-500 text-amber-950"
-                  : "border-[color-mix(in_srgb,rgb(245_158_11)_62%,hsl(var(--border)))] bg-[color-mix(in_srgb,rgb(245_158_11)_12%,hsl(var(--background)))] text-gold-text")
+              "relative size-[22px] min-h-[22px] min-w-[22px] rounded-full border shadow-none after:absolute after:-inset-[11px]",
+              isBreakDay || isPaused
+                ? isComplete
+                  ? "border-gold bg-gold text-background"
+                  : "border-gold bg-gold/[.12] text-gold-text"
+                : !isComplete && "border-line-strong bg-transparent"
             )}
           />
         ) : (
           <Button
             type="button"
-            variant="outline"
-            onClick={
-              canUpdateCount
-                ? () => {
-                    onIncrement(activity.id, target);
-                  }
-                : undefined
-            }
+            variant="bare"
+            onClick={() => onIncrement(activity.id, target)}
             disabled={!canUpdateCount}
             className={cn(
-              "h-7 min-h-[1.75rem] min-w-[2.75rem] rounded-full border-[1.5px] bg-transparent px-2 text-xs font-semibold shadow-none disabled:cursor-default",
+              "relative h-auto rounded-[10px] p-1.5 text-xs font-semibold leading-[1.2] after:absolute after:-inset-y-2 after:inset-x-0",
               isBreakDay || isPaused
-                ? isComplete
-                  ? "border-amber-500 bg-amber-500 text-amber-950"
-                  : count > 0
-                    ? "border-[color-mix(in_srgb,rgb(245_158_11)_82%,hsl(var(--border)))] bg-[color-mix(in_srgb,rgb(245_158_11)_22%,hsl(var(--background)))] text-gold-text"
-                    : "border-[color-mix(in_srgb,rgb(245_158_11)_62%,hsl(var(--border)))] bg-[color-mix(in_srgb,rgb(245_158_11)_12%,hsl(var(--background)))] text-gold-text"
-                : isComplete
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : count > 0
-                    ? "border-primary bg-[color-mix(in_srgb,hsl(var(--primary))_22%,hsl(var(--background)))] text-primary"
-                    : "border-[hsl(var(--line-strong)/0.35)] text-muted-foreground"
+                ? "border border-gold bg-gold/[.12] text-gold-text"
+                : "bg-sage text-primary"
             )}
-            title={
-              canUpdateCount
-                ? t("taskItem.incrementHint", { count, target })
-                : t("taskItem.countTarget", { count, target })
-            }
+            title={t("taskItem.incrementHint", { count, target })}
           >
-            {isComplete ? (
-              <span className="inline-flex items-center gap-0.5 text-xs font-semibold leading-none">
-                <Flame className="h-3 w-3 fill-current" />
-                <span className="mt-0.5 tabular-nums">{streak}</span>
-              </span>
-            ) : (
-              <p className="pt-0.5 tabular-nums">
-                {count}/{target}
-              </p>
-            )}
+            {count}/{target}
           </Button>
         )}
       </div>
-
       <div className="min-w-0 flex-1">
         <DailyTaskActivityPill
           activity={activity}
@@ -246,7 +201,9 @@ function ActivityTaskItem({
           isCurrentActivity={isCurrentActivity}
           isPaused={isPaused}
           interaction={interaction}
-          isDayComplete={isComplete}
+          isDayComplete={isComplete && !isNeverTask}
+          hideTimer={!!reorder}
+          isToday={isToday}
           onNameClick={handleNameClick}
           onStartActivity={onStartActivity}
           onStopActivity={onStopActivity}
@@ -254,11 +211,11 @@ function ActivityTaskItem({
         />
       </div>
       {reorder ? (
-        <div className="flex h-10 shrink-0 items-center gap-0.5">
+        <div className="flex shrink-0 items-center">
           <Button
             type="button"
             variant="ghost"
-            size="taskSm"
+            className="size-11 p-0 text-primary"
             disabled={!reorder.canMoveUp}
             onClick={() => reorder.onMove(activity, -1)}
             aria-label={t("taskItem.moveUp", { name: activityDisplayName })}
@@ -269,7 +226,7 @@ function ActivityTaskItem({
           <Button
             type="button"
             variant="ghost"
-            size="taskSm"
+            className="size-11 p-0 text-primary"
             disabled={!reorder.canMoveDown}
             onClick={() => reorder.onMove(activity, 1)}
             aria-label={t("taskItem.moveDown", { name: activityDisplayName })}
@@ -279,19 +236,19 @@ function ActivityTaskItem({
           </Button>
         </div>
       ) : null}
-      <div className="flex h-10 shrink-0 items-center">
-        <PinToggle
-          pinned={activity.is_pinned === true}
-          onToggle={
-            onTogglePin && !interaction.isReadOnly
-              ? () => onTogglePin(activity)
-              : undefined
-          }
-          pinLabel={t("taskItem.pin")}
-          unpinLabel={t("taskItem.unpin")}
-          pinnedLabel={t("taskItem.pinned")}
-        />
-      </div>
+      {!reorder &&
+        isNeverTask &&
+        count > 0 &&
+        canUpdateCount &&
+        onNeverReset && (
+          <Button
+            variant="ghost"
+            className="px-0 text-primary"
+            onClick={() => onNeverReset(activity.id)}
+          >
+            {label("clearSlips")}
+          </Button>
+        )}
     </div>
   );
 }
