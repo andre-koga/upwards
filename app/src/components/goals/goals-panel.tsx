@@ -20,6 +20,7 @@ import {
 import { GoalCelebrationDialog } from "@/components/goals/goal-milestones";
 import {
   ACTIVE_GOAL_LIMIT,
+  goalAppliesToDate,
   countActiveGoals,
   deleteGoalItem,
   getGoalLineage,
@@ -1138,5 +1139,106 @@ function GoalWelcomeDialog({
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+// Reuse the same trail and goal editor as You, without leaving the selected day.
+export function JournalGoalProgress({ date }: { date: string }) {
+  const { t } = useTranslation("journal");
+  const { goals } = useGoalsState();
+  const [steps, setSteps] = useState<
+    { goal: GoalItem; day: GoalProgressDay }[]
+  >([]);
+  const [activities, setActivities] = useState<LinkableActivityOption[]>([]);
+  const [trail, setTrail] = useState<GoalItem | null>(null);
+  const [edit, setEdit] = useState<GoalItem | null>(null);
+  const [celebration, setCelebration] = useState<{
+    goal: GoalItem;
+    days: number;
+  } | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    const linked = goals.filter(
+      (g) => g.activityId && goalAppliesToDate(g, date)
+    );
+    async function load() {
+      const [options, progress] = await Promise.all([
+        linked.length ? loadLinkableActivities() : [],
+        Promise.all(
+          linked.map(async (goal) => {
+            const day = (await loadGoalProgressDays(goal)).find(
+              (d) => d.date === date
+            );
+            return day ? [{ goal, day }] : [];
+          })
+        ),
+      ]);
+      if (!cancelled) {
+        setActivities(options);
+        setSteps(progress.flat());
+      }
+    }
+    void load().catch((error) =>
+      console.error("Could not read goal progress", error)
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [date, goals]);
+  const activity = (goal: GoalItem) =>
+    activities.find((a) => a.id === goal.activityId);
+  return (
+    <>
+      {steps.map(({ goal, day }) => (
+        <Button
+          key={goal.id}
+          variant="bare"
+          onClick={() => setTrail(goal)}
+          className="my-3 flex h-auto w-full items-center gap-3 rounded-xl bg-sage/70 p-3 text-left text-primary"
+        >
+          <SproutMark className="size-4 shrink-0" />
+          <span className="min-w-0 flex-1">
+            <small className="block">
+              {t("archive.goalProgress")} · {formatEffort(day)}
+            </small>
+            <strong className="block text-sm text-foreground">
+              {goal.name}
+            </strong>
+            <small>{activity(goal)?.label}</small>
+          </span>
+          <ChevronRight className="size-4" />
+        </Button>
+      ))}
+      {trail && (
+        <GoalTrailDialog
+          goal={trail}
+          allGoals={goals}
+          activity={activity(trail)}
+          onClose={() => setTrail(null)}
+          onEdit={() => {
+            setEdit(trail);
+            setTrail(null);
+          }}
+        />
+      )}
+      {edit && (
+        <GoalEditorDialog
+          goal={edit}
+          period={edit.period}
+          allGoals={goals}
+          activities={activities}
+          onClose={() => setEdit(null)}
+          onCelebrate={(goal, days) => setCelebration({ goal, days })}
+        />
+      )}
+      {celebration && (
+        <GoalCelebrationDialog
+          goal={celebration.goal}
+          allGoals={goals}
+          effortDays={celebration.days}
+          onClose={() => setCelebration(null)}
+        />
+      )}
+    </>
   );
 }

@@ -12,7 +12,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Scan } from "lucide-react";
-import { ZoomIn, ZoomOut } from "lucide-react";
+import { Plus, Minus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import {
@@ -193,11 +193,11 @@ function WorldMapSurface({
         © OpenStreetMap
       </a>
       {fullscreen ? (
-        <div className="absolute bottom-3 right-3 z-10 flex flex-col overflow-hidden rounded-md border bg-background shadow-sm">
+        <div className="absolute right-3 top-3 z-10 flex flex-col overflow-hidden rounded-full bg-card shadow-sm">
           <Button
             variant="ghost"
             size="icon"
-            className="size-11 rounded-none border-b"
+            className="order-last size-11 rounded-none"
             onClick={reset}
             aria-label={t("browse.reset")}
           >
@@ -217,7 +217,7 @@ function WorldMapSurface({
             }}
             aria-label={t("locations.zoomIn")}
           >
-            <ZoomIn className="h-4 w-4" aria-hidden />
+            <Plus className="h-4 w-4" aria-hidden />
           </Button>
           <Button
             type="button"
@@ -233,7 +233,7 @@ function WorldMapSurface({
             }}
             aria-label={t("locations.zoomOut")}
           >
-            <ZoomOut className="h-4 w-4" aria-hidden />
+            <Minus className="h-4 w-4" aria-hidden />
           </Button>
         </div>
       ) : null}
@@ -280,13 +280,6 @@ function WorldMapSurface({
           {t("browse.offline")}
         </p>
       )}
-      {fullscreen ? (
-        <p className="pointer-events-none absolute inset-x-2 top-2 rounded-md bg-background/90 px-2 py-1 text-center text-[11px] text-muted-foreground shadow-sm">
-          {pins.length > 0
-            ? t("archive.worldMapHint", { count: pins.length })
-            : t("archive.worldMapEmpty")}
-        </p>
-      ) : null}
     </div>
   );
 }
@@ -315,22 +308,24 @@ export default function JournalArchiveMapView({
     return Array.from(groups);
   }, [pins]);
   return (
-    <div className="space-y-4">
+    <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-2">
       <WorldMapSurface
         key={pins.map((p) => [p.entryId, p.lat, p.lon].join(":")).join("|")}
         pins={pins}
-        className={cn(
-          "h-[min(48dvh,32rem)] min-h-64 rounded-xl border border-border md:h-[min(60dvh,40rem)]",
-          className
-        )}
+        className={cn("h-full min-h-0 rounded-[14px]", className)}
         ariaLabel={t("archive.worldMapTitle")}
         interactive
         fullscreen
         captureWheel={false}
         onSelectCluster={onSelectCluster}
       />
+      {places.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          {t("archive.worldMapEmpty")}
+        </p>
+      )}
       {places.length > 0 && (
-        <div className="divide-y rounded-2xl border bg-card px-4">
+        <div className="max-h-[25dvh] divide-y overflow-y-auto">
           {places.map(([name, rows]) => (
             <details key={name} className="group">
               <summary className="cursor-pointer py-4 text-sm font-medium">

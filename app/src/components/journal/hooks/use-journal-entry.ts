@@ -199,7 +199,7 @@ export function useJournalEntry(currentDate: Date) {
             describeJournalChange(change, t)
           );
           // "Keep editing": leave the draft as it is so nothing typed is lost.
-          if (!decision.confirmed) return;
+          if (!decision.confirmed) return false;
           if (decision.startsSession) {
             const revision = buildJournalRevision({
               before: existing,
@@ -242,8 +242,10 @@ export function useJournalEntry(currentDate: Date) {
           await persistSyncedJournal(entry);
           setJournalEntry(entry);
         }
+        return true;
       } catch (error) {
         console.error("Error saving journal entry:", error);
+        return null;
       }
     },
     [currentDate, t]
@@ -396,6 +398,7 @@ export function useJournalEntry(currentDate: Date) {
       persistedLocations: persistedLocationRoute.locations,
       // actions
       loadJournalEntry,
+      saveJournalEntry,
       saveDraft,
       saveBookmark,
       saveLocationRoute,
@@ -422,6 +425,7 @@ export function useJournalEntry(currentDate: Date) {
       journalCompletionStreak,
       persistedLocationRoute,
       loadJournalEntry,
+      saveJournalEntry,
       saveDraft,
       saveBookmark,
       saveLocationRoute,

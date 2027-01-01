@@ -47,6 +47,15 @@
     }
   },
   "archive": {
+    "mapHeading": "Journal map",
+    "noMemories": "No memories yet",
+    "noMemoriesFound": "No matching memories",
+    "noEntries": "No matching entries",
+    "noFavorites": "No favorites found",
+    "noMedia": "No matching media",
+    "goalProgress": "Goal progress",
+    "resetSearch": "Clear search and filters",
+    "exclude": "No {{label}}",
     "title": "Journal",
     "subtitle": "Every day you've written and every memory you've kept, in one place.",
     "searchPlaceholder": "Search by words, emoji, place, date…",
@@ -159,7 +168,13 @@
       "trash": "Move memory to trash",
       "add": "Add memory",
       "deleted": "Deleted memories ({{count}})"
-    }
+    },
+    "monthCount_one": "{{count}} entry",
+    "monthCount_other": "{{count}} entries",
+    "rest": "Rest day",
+    "done": "All done",
+    "editError": "Could not save the entry. Please try again.",
+    "bookmarkError": "Could not update favorite. Please try again."
   },
   "untitled": "Untitled",
   "noReflection": "No reflection written.",
