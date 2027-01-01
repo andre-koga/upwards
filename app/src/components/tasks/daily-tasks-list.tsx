@@ -341,9 +341,9 @@ export default function DailyTasksList({
             triggerLabel={t("newMemo")}
             triggerTitle={nav("addQuickMemo")}
             triggerVariant="ghost"
-            triggerClassName="justify-start px-0 text-primary shadow-none"
+            triggerClassName="mt-1.5 justify-start px-0 text-primary shadow-none"
           />
-          <div className="mt-3 border-t border-line-strong/30 py-2">
+          <div className="mt-3 py-2">
             {" "}
             <Button
               type="button"
@@ -468,7 +468,7 @@ export default function DailyTasksList({
             <summary
               className={
                 isBreakDay
-                  ? "flex min-h-14 cursor-pointer items-center justify-between border-b border-line-strong/30 text-base font-medium text-muted-foreground after:content-['+'] group-open/rest:after:content-['−'] [&::-webkit-details-marker]:hidden"
+                  ? "flex min-h-14 cursor-pointer items-center justify-between text-base font-medium text-muted-foreground after:content-['+'] group-open/rest:after:content-['−'] [&::-webkit-details-marker]:hidden"
                   : "hidden"
               }
             >
