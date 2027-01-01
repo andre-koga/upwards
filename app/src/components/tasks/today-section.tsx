@@ -78,7 +78,7 @@ export function TodayRow({
   children: ReactNode;
 }) {
   return (
-    <div className={cn("border-b border-line-strong/30 py-2", className)}>
+    <div className={cn("py-2", className)}>
       {children}
     </div>
   );
