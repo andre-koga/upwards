@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Clapperboard, MapPin } from "lucide-react";
+import { useTheme } from "next-themes";
+import { useFilmAudio, setFilmAudio } from "@/lib/journal/use-film-audio";
+import { Clapperboard, MapPin, Moon, Volume2 } from "lucide-react";
 
 import {
   SettingsGroup,
@@ -16,6 +18,8 @@ import { useAccountSettings } from "@/lib/use-account-settings";
 
 export function PrivacyOptInsCard() {
   const { t } = useTranslation("settings");
+  const { resolvedTheme, setTheme } = useTheme();
+  const audio = useFilmAudio();
   const { autoLocation, dailyClip } = useAccountSettings();
   const [checking, setChecking] = useState(false);
   const [problem, setProblem] = useState<LocationProblem>(null);
@@ -38,12 +42,24 @@ export function PrivacyOptInsCard() {
   };
 
   return (
-    <SettingsGroup title={t("optIns.title")} footer={t("optIns.description")}>
+    <SettingsGroup title={t("preferences")}>
+      <SettingsRow
+        htmlFor="dark-appearance"
+        icon={Moon}
+        label={t("darkMode")}
+        control={
+          <Switch
+            id="dark-appearance"
+            checked={resolvedTheme === "dark"}
+            onCheckedChange={(next) => setTheme(next ? "dark" : "light")}
+          />
+        }
+      />
       <SettingsRow
         htmlFor="opt-in-auto-location"
         icon={MapPin}
-        label={t("optIns.autoLocation.label")}
-        hint={t("optIns.autoLocation.hint")}
+        label={t("locationShort")}
+        hint={t("locationHint")}
         hintId="opt-in-auto-location-hint"
         control={
           <Switch
@@ -65,16 +81,27 @@ export function PrivacyOptInsCard() {
         htmlFor="opt-in-daily-clip"
         icon={Clapperboard}
         label={t("optIns.dailyClip.label")}
-        hint={t("optIns.dailyClip.hint")}
-        hintId="opt-in-daily-clip-hint"
+
         control={
           <Switch
             id="opt-in-daily-clip"
-            aria-describedby="opt-in-daily-clip-hint"
+            title={t("optIns.dailyClip.hint")}
             checked={dailyClip === true}
             onCheckedChange={(next) =>
               updateAccountSettings({ dailyClip: next })
             }
+          />
+        }
+      />
+      <SettingsRow
+        htmlFor="film-audio"
+        icon={Volume2}
+        label={t("filmAudio")}
+        control={
+          <Switch
+            id="film-audio"
+            checked={audio}
+            onCheckedChange={setFilmAudio}
           />
         }
       />

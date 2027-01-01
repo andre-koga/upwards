@@ -84,7 +84,7 @@ export default function TodayHeader({
   return (
     <>
       {running && (
-        <div className="sticky top-[var(--ios-status-shield,0px)] z-[var(--z-chrome)] mb-4 bg-background py-2">
+        <div className="timer-pin sticky top-[var(--ios-status-shield,0px)] z-[var(--z-chrome)] mb-5 bg-background">
           {children}
         </div>
       )}

@@ -1,4 +1,13 @@
 {
+  "photosHeading": "Fotos",
+  "clipHeading": "Vídeo diário",
+  "emojiField": "Emoji",
+  "shortTitle": "Título",
+  "shortJournal": "Diário",
+  "searchEntries": "Buscar registros ou lugares",
+  "searchMemories": "Buscar memórias",
+  "searchGallery": "Buscar na galeria",
+  "newMemory": "Nova memória",
   "favoritesOnly": "Só favoritos",
   "memoriesTab": "Memórias",
   "recorded": "Dia registrado",

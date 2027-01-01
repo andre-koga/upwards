@@ -115,7 +115,7 @@ export default function RunningActivityBar({
   return (
     <section aria-label={t("label")} className="min-w-0 flex-1">
       <div
-        className="running-glow relative isolate flex items-center gap-3 overflow-hidden rounded-b-[1rem] px-4 pb-3.5 pt-2.5 shadow-[0_4px_14px_rgba(0,0,0,0.16)]"
+        className="running-glow relative isolate flex items-center gap-3 overflow-hidden rounded-b-[14px] pb-3.5 pl-4 pr-[13px] pt-2.5 shadow-[0_4px_14px_rgba(0,0,0,0.16)]"
         style={{ backgroundColor: color, color: textColor, boxShadow }}
       >
         <Button
@@ -146,12 +146,13 @@ export default function RunningActivityBar({
               <span className="truncate opacity-85">{resolvedGroup.name}</span>
             ) : null}
           </span>
-          <span className="line-clamp-2 w-full font-display text-[1.1875rem] font-medium leading-[1.15]">
+          <span className="line-clamp-2 w-full font-display text-[20px] font-medium leading-[1.15]">
             {name}
           </span>
         </Button>
 
-        <span className="shrink-0 text-[1.25rem] font-semibold tabular-nums tracking-tight">
+        <span className="shrink-0 text-[20px] font-bold tabular-nums tracking-tight">
+          {elapsedMs < 3600000 ? "00:" : ""}
           {formatTimerDisplay(elapsedMs)}
         </span>
 

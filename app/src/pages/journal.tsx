@@ -64,7 +64,7 @@ import {
 } from "@/lib/journal/archive";
 import { memoriesByDate, memoryRememberedDate } from "@/lib/journal/record";
 import { useAccountSettings } from "@/lib/use-account-settings";
-import { useHemisphere } from "@/lib/holidays/use-holiday-calendars";
+
 import { scrollAppToTop } from "@/lib/scroll-app-to-top";
 import { cn } from "@/lib/utils";
 
@@ -72,7 +72,7 @@ export default function JournalPage() {
   const { t } = useTranslation("journal");
   const { t: tNav } = useTranslation("nav");
   const clipEnabled = useAccountSettings().dailyClip === true;
-  const hemisphere = useHemisphere();
+
   const [chosenFilters, setFilters] = useState<JournalArchiveFilters>(
     DEFAULT_JOURNAL_ARCHIVE_FILTERS
   );
@@ -387,7 +387,7 @@ export default function JournalPage() {
         if (!showRail) setReading(true);
       }}
       selected={showRail && readerDate === entry.entry_date}
-      compact={showRail}
+      compact
     />
   );
 
@@ -396,6 +396,7 @@ export default function JournalPage() {
   const renderMemory = (memory: Memory, showDate: boolean) => (
     <JournalArchiveMemory
       key={memory.id}
+      standalone={view === "memories"}
       memory={memory}
       showDate={showDate}
       onEdit={(m) => setEditingMemory({ memory: m, isNew: false })}
@@ -419,9 +420,8 @@ export default function JournalPage() {
             <>
               <Button
                 type="button"
-                variant="ghost"
-                size="icon"
-                className="h-12 w-12 shrink-0 rounded-full"
+                variant="default"
+                className="h-11 shrink-0 rounded-full px-3"
                 onClick={() =>
                   setEditingMemory({ memory: blankMemory(), isNew: true })
                 }
@@ -429,6 +429,9 @@ export default function JournalPage() {
                 aria-label={t("archive.memory.add")}
               >
                 <Plus className="h-4 w-4" aria-hidden />
+                <span className="hidden min-[370px]:inline">
+                  {t("newMemory")}
+                </span>
               </Button>
               {trashedMemories.length > 0 ? (
                 <Button
@@ -496,7 +499,7 @@ export default function JournalPage() {
           )}
         </div>
       }
-      className="space-y-5"
+      className="journal-page space-y-5"
     >
       <div
         className={cn(
@@ -511,7 +514,7 @@ export default function JournalPage() {
           >
             <div className="flex items-center justify-between gap-2 border-b border-border">
               <TabsList
-                className="h-12 min-w-0 flex-1 rounded-none bg-transparent p-0 [&_button[data-state=active]]:bg-transparent [&_button[data-state=active]]:text-primary [&_button[data-state=active]]:shadow-[inset_0_-2px_currentColor] [&_button]:rounded-none [&_button]:px-1 [&_button]:text-[clamp(11px,3.5vw,14px)] [&_button]:font-semibold"
+                className="journal-tabs h-12 min-w-0 flex-1 rounded-none bg-transparent p-0 [&_button[data-state=active]]:bg-transparent [&_button[data-state=active]]:text-primary [&_button[data-state=active]]:shadow-[inset_0_-2px_currentColor] [&_button]:rounded-none [&_button]:px-1 [&_button]:text-[clamp(11px,3.5vw,14px)] [&_button]:font-semibold"
                 aria-label={t("archive.views.label")}
               >
                 <TabsTrigger
@@ -544,9 +547,15 @@ export default function JournalPage() {
                     type="search"
                     value={searchInput}
                     onChange={(e) => setSearchInput(e.target.value)}
-                    placeholder={t("browse.search")}
+                    placeholder={t(
+                      view === "memories"
+                        ? "searchMemories"
+                        : view === "gallery"
+                          ? "searchGallery"
+                          : "searchEntries"
+                    )}
                     className={cn(
-                      "h-12 rounded-xl border-transparent bg-card pl-11 [&::-webkit-search-cancel-button]:hidden",
+                      "h-12 rounded-full border-transparent bg-muted/70 pl-11 [&::-webkit-search-cancel-button]:hidden",
                       searchInput ? "pr-10" : "pr-2"
                     )}
                     aria-label={t("archive.searchPlaceholder")}
@@ -566,16 +575,18 @@ export default function JournalPage() {
                   ) : null}
                 </div>
 
-                <Button
-                  variant={expanded || structured ? "default" : "outline"}
-                  size="iconRoundLg"
-                  className="size-12"
-                  aria-expanded={expanded}
-                  aria-label={t("browse.filters")}
-                  onClick={() => setExpanded(!expanded)}
-                >
-                  <SlidersHorizontal size={18} />
-                </Button>
+                {(view === "feed" || structured || expanded) && (
+                  <Button
+                    variant={expanded || structured ? "default" : "ghost"}
+                    size="iconRoundLg"
+                    className="size-12"
+                    aria-expanded={expanded}
+                    aria-label={t("browse.filters")}
+                    onClick={() => setExpanded(!expanded)}
+                  >
+                    <SlidersHorizontal size={18} />
+                  </Button>
+                )}
               </div>
 
               {!loading && totalEntries > 0 && expanded ? (
@@ -686,9 +697,9 @@ export default function JournalPage() {
                   ) : (
                     <div
                       ref={feedRef}
-                      className="space-y-5 [overflow-anchor:none]"
+                      className="space-y-2.5 [overflow-anchor:none]"
                     >
-                      <div className="sticky top-[var(--ios-status-shield,0px)] z-20 flex items-center gap-1 border-b bg-background/95 py-1 backdrop-blur-md">
+                      <div className="archive-jump sticky top-[var(--ios-status-shield,0px)] z-20 flex items-center gap-1 bg-background py-1">
                         <Button
                           variant="ghost"
                           size="iconRoundLg"
@@ -699,7 +710,7 @@ export default function JournalPage() {
                           <ChevronUp size={18} />
                         </Button>
                         <select
-                          className="h-11 min-w-0 flex-1 appearance-none rounded-lg bg-transparent px-1 text-center font-display text-lg font-medium"
+                          className="order-first h-11 min-w-0 flex-1 appearance-none bg-transparent text-left font-display text-[clamp(28px,7.2vw,34px)] font-medium tracking-tight"
                           aria-label={t("browse.jump")}
                           value={months[monthIndex]?.key}
                           onChange={(e) => goToMonth(e.target.value)}
@@ -753,15 +764,14 @@ export default function JournalPage() {
                               className="scroll-mt-16"
                               id={"month-" + item.key}
                             >
-                              <JournalArchiveBanner
-                                variant="month"
-                                month={item.month}
-                                hemisphere={hemisphere}
-                                label={formatArchiveMonthLabel(
-                                  item.year,
-                                  item.month
-                                )}
-                              />
+                              {item.key !== months[0]?.key && (
+                                <h2 className="pt-3 font-display text-[28px] font-medium tracking-tight">
+                                  {formatArchiveMonthLabel(
+                                    item.year,
+                                    item.month
+                                  )}
+                                </h2>
+                              )}
                             </div>
                           );
                         }

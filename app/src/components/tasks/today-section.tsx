@@ -29,8 +29,8 @@ export function TodaySection({
   return (
     <section className={cn("space-y-3", className)}>
       <div className="space-y-1.5">
-        <header className="flex min-h-9 items-baseline gap-2.5">
-          <h2 className="font-display text-[25px] font-medium leading-tight tracking-[-0.01em]">
+        <header className="flex min-h-9 items-center gap-2.5">
+          <h2 className="font-display text-[25px] font-medium leading-[1.1] tracking-[-0.02em]">
             {label}
           </h2>
           {meta && progress == null ? (

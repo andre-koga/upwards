@@ -35,6 +35,25 @@ export default function SettingsPage() {
   const [query, setQuery] = useState("");
   const categories = [
     {
+      id: "journal",
+      items: [
+        {
+          keys: [
+            "optIns",
+            "filmAudio",
+            "preferences",
+            "darkMode",
+            "locationShort",
+          ],
+          node: !isYouMode && <PrivacyOptInsCard />,
+        },
+        {
+          keys: ["ai"],
+          node: isSupabaseConfigured && !isYouMode && <AiCard />,
+        },
+      ],
+    },
+    {
       id: "general",
       items: [
         {
@@ -42,16 +61,6 @@ export default function SettingsPage() {
           node: <GeneralSettingsGroup />,
         },
         { keys: ["holidays"], node: !isYouMode && <HolidaysCard /> },
-      ],
-    },
-    {
-      id: "journal",
-      items: [
-        { keys: ["optIns"], node: !isYouMode && <PrivacyOptInsCard /> },
-        {
-          keys: ["ai"],
-          node: isSupabaseConfigured && !isYouMode && <AiCard />,
-        },
       ],
     },
     {
@@ -121,7 +130,7 @@ export default function SettingsPage() {
   return (
     <AppPageShell
       title={t("page.title")}
-      className="mx-auto max-w-2xl space-y-6"
+      className="settings-page mx-auto space-y-5"
     >
       <div
         className="flex items-center gap-3 rounded-[1.125rem] border border-primary/25 bg-card p-3.5"
@@ -151,12 +160,12 @@ export default function SettingsPage() {
       <div className="relative">
         <Search
           size={17}
-          className="pointer-events-none absolute left-4 top-3.5 text-muted-foreground"
+          className="pointer-events-none absolute left-4 top-4 text-muted-foreground"
           aria-hidden
         />
         <Input
           type="search"
-          className="h-11 rounded-xl border-transparent bg-card pl-10"
+          className="h-12 rounded-full border-transparent bg-muted/70 pl-11"
           aria-label={t("index.search")}
           placeholder={t("index.search")}
           value={query}

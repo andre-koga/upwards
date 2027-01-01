@@ -1,4 +1,13 @@
 {
+  "photosHeading": "Photos",
+  "clipHeading": "Daily clip",
+  "emojiField": "Emoji",
+  "shortTitle": "Title",
+  "shortJournal": "Journal",
+  "searchEntries": "Search entries or places",
+  "searchMemories": "Search memories",
+  "searchGallery": "Search gallery",
+  "newMemory": "New memory",
   "favoritesOnly": "Favorites only",
   "memoriesTab": "Memories",
   "recorded": "Day recorded",

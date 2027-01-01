@@ -15,6 +15,7 @@ interface JournalArchiveMemoryProps {
    * Show the day it was remembered on in the left rail, as a day does. Off
    * where the day is already the heading, such as the reader.
    */
+  standalone?: boolean;
   showDate?: boolean;
 }
 
@@ -28,6 +29,7 @@ export default function JournalArchiveMemory({
   memory,
   onEdit,
   onTrash,
+  standalone = false,
   showDate = true,
 }: JournalArchiveMemoryProps) {
   const { t } = useTranslation("journal", { keyPrefix: "archive.memory" });
@@ -40,7 +42,10 @@ export default function JournalArchiveMemory({
   });
 
   return (
-    <article data-journal-memory-id={memory.id} className="py-1">
+    <article
+      data-journal-memory-id={memory.id}
+      className={standalone ? "standalone-memory py-4" : "py-1"}
+    >
       <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
         <div className="flex w-12 shrink-0 flex-col items-center gap-1 pt-1">
           {showDate ? (

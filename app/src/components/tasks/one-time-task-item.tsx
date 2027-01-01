@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import type { OneTimeTask } from "@/lib/db/types";
 import TaskCheckbox from "@/components/tasks/task-checkbox";
+import { Button } from "@/components/ui/button";
+import { Folder } from "lucide-react";
 import { PinToggle } from "@/components/tasks/pin-toggle";
 import { MemoEditDialog } from "@/components/tasks/memo-edit-dialog";
 import { ArchiveMemoDialog } from "@/components/tasks/archive-memo-dialog";
@@ -179,6 +181,8 @@ function OneTimeTaskItem({
     <>
       <div className="flex items-center gap-2">
         <TaskCheckbox
+          size="sm"
+          className="relative size-[22px] min-h-[22px] min-w-[22px] border-line-strong after:absolute after:-inset-[11px]"
           isComplete={!!task.is_completed}
           isToday={isToday}
           onClick={() => onToggle(task)}
@@ -233,6 +237,17 @@ function OneTimeTaskItem({
           </p>
         </div>
 
+        {isToday && onArchive && (
+          <Button
+            variant="ghost"
+            size="iconRoundLg"
+            className="shrink-0 text-primary"
+            aria-label={t("memo.archive")}
+            onClick={handleArchiveClick}
+          >
+            <Folder className="size-4" aria-hidden />
+          </Button>
+        )}
         <PinToggle
           pinned={!!task.is_pinned}
           onToggle={isToday ? handleTogglePin : undefined}
@@ -257,7 +272,7 @@ function OneTimeTaskItem({
       />
 
       <ArchiveMemoDialog
-        open={editOpen && archiveConfirmOpen}
+        open={archiveConfirmOpen}
         memoId={task.id}
         memoTitle={task.title}
         onOpenChange={setArchiveConfirmOpen}

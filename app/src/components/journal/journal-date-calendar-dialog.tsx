@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDismiss,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import JournalMarkedCalendar from "@/components/journal/journal-marked-calendar";
 import { fromDateString, todayDateString } from "@/lib/time-utils";
 
@@ -47,11 +53,9 @@ export function JournalDateCalendarDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        size="sm"
-        className="w-[calc(100vw-2rem)] max-w-sm rounded-2xl p-2 sm:max-w-sm"
-      >
-        <DialogTitle className="sr-only">{t("pickDate")}</DialogTitle>
+      <DialogContent panel className="day-picker">
+        <DialogTitle>{t("chooseDay")}</DialogTitle>
+        <DialogDismiss />
         <JournalMarkedCalendar
           entryDates={entryDates}
           bookmarkedDates={bookmarkedDates}
@@ -65,9 +69,24 @@ export function JournalDateCalendarDialog({
           captionLayout="dropdown"
           startMonth={new Date(2020, 0)}
           endMonth={effectiveToday}
+          showOutsideDays={false}
           fixedWeeks
-          className="w-full [--cell-size:3rem]"
+          className="w-full p-0 [--cell-size:3rem]"
         />
+        <div className="flex items-center justify-between gap-2">
+          <Button
+            variant="ghost"
+            className="h-11 px-0 font-bold text-primary"
+            onClick={() => handleDaySelect(effectiveToday)}
+          >
+            {t("returnToday")}
+          </Button>
+          <span className="text-xs text-muted-foreground">
+            <span className="text-terracotta-text">●</span> {t("entryMarker")} ·{" "}
+            <span className="text-terracotta-text">♥</span>{" "}
+            {t("favoriteMarker")}
+          </span>
+        </div>
       </DialogContent>
     </Dialog>
   );

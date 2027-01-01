@@ -77,7 +77,7 @@ export function SettingsRow({
   children?: ReactNode;
 }) {
   return (
-    <div className={cn(ROW, "flex-wrap")}>
+    <div data-setting={htmlFor} className={cn(ROW, "flex-wrap")}>
       {Icon ? (
         <span
           className="grid h-8 w-8 shrink-0 place-items-center rounded-[0.625rem] bg-sage/80 text-primary"

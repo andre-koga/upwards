@@ -207,6 +207,12 @@ export default function JournalCard({
   };
 
   const handleJournalPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (
+      event.target instanceof Element &&
+      (!event.currentTarget.contains(event.target) ||
+        event.target.closest("button, input, textarea, video"))
+    )
+      return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
     clearJournalHoldTimer();
     journalHoldTimerRef.current = setTimeout(() => {
@@ -357,6 +363,8 @@ export default function JournalCard({
 
         <JournalEditDialog
           open={journalEditOpen}
+          placeNames={displayLocations.map((place) => place.displayName)}
+          onEditPlaces={() => handleLocationsOpenChange(true)}
           initialEmoji={journal.draftEmoji}
           initialTitle={journal.draftTitle}
           initialText={journal.draftText}

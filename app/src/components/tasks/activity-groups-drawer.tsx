@@ -290,30 +290,16 @@ export default function ActivityGroupsDrawer({
         <SheetContent
           side={wide ? "right" : "bottom"}
           showCloseButton={false}
-          className="flex max-h-[90dvh] flex-col gap-0 rounded-t-[1.75rem] border-t border-foreground/[0.07] p-0 shadow-xl min-[700px]:max-h-dvh min-[700px]:max-w-[440px] min-[700px]:rounded-none min-[700px]:pt-[var(--ios-status-shield,0px)]"
+          className="library-drawer flex max-h-[90dvh] flex-col gap-0 rounded-t-[1.75rem] border-t border-foreground/[0.07] p-0 shadow-xl min-[700px]:max-h-dvh min-[700px]:max-w-[440px] min-[700px]:rounded-none min-[700px]:pt-[var(--ios-status-shield,0px)]"
           style={{ bottom: bottomInset }}
         >
-          <div
-            className="mx-auto mt-3 h-1 w-10 shrink-0 rounded-full bg-foreground/15 min-[700px]:hidden"
-            aria-hidden
-          />
-
-          <header className="flex shrink-0 items-center justify-between gap-3 px-5 pb-4 pt-4">
-            <SheetTitle className="font-display text-[1.75rem] font-medium leading-tight tracking-[-0.02em]">
+          <header className="flex shrink-0 items-center justify-between gap-3 pb-4">
+            <SheetTitle className="drawer-heading">
               {t("drawer.title")}
             </SheetTitle>
             <SheetDescription className="sr-only">
               {t("drawer.pickGroupOrActivity")}
             </SheetDescription>
-            <Button
-              type="button"
-              variant="ghost"
-              className="h-9 gap-1.5 rounded-full bg-muted/70 px-3.5 text-[0.8125rem] font-medium hover:bg-muted"
-              onClick={() => setNewGroupDialogOpen(true)}
-            >
-              <Plus className="h-4 w-4" aria-hidden />
-              {t("drawer.newGroup")}
-            </Button>
             <Button
               variant="ghost"
               size="iconRoundLg"
@@ -323,10 +309,10 @@ export default function ActivityGroupsDrawer({
               <X size={18} />
             </Button>
           </header>
-          <div className="flex items-center gap-2 px-5 pb-4">
+          <div className="flex items-center gap-2 pb-4">
             <Input
               type="search"
-              className="h-11 min-w-0 flex-1 rounded-full bg-card"
+              className="h-12 min-w-0 flex-1 rounded-xl border-line-strong/30 bg-card"
               placeholder={t("find.search")}
               aria-label={t("find.search")}
               value={query}
@@ -342,7 +328,7 @@ export default function ActivityGroupsDrawer({
             </Button>
           </div>
 
-          <div className="min-h-0 flex-1 space-y-7 overflow-y-auto px-4 pb-10">
+          <div className="min-h-0 overflow-y-auto pb-4">
             {empty ? (
               <p className="py-10 text-center font-display text-lg italic text-muted-foreground">
                 {t("drawer.noGroupsYet")}
@@ -368,7 +354,24 @@ export default function ActivityGroupsDrawer({
               const archivedOpen = openArchivedFor.has(group.id);
               const archivedId = `projects-archived-${group.id}`;
               return (
-                <section key={group.id} aria-label={group.name}>
+                <details
+                  key={group.id}
+                  open={Boolean(term || recentOnly)}
+                  className="project-disclosure"
+                >
+                  <summary>
+                    <span
+                      className="size-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: color }}
+                    />
+                    <span className="min-w-0 flex-1 truncate font-display text-[23px] tracking-tight">
+                      {group.name}
+                    </span>
+                    <span className="text-[13px] text-muted-foreground">
+                      {t("activityCount", { count: live.length })}
+                    </span>
+                    <ChevronDown className="size-4" aria-hidden />
+                  </summary>
                   <div className="mb-1.5 flex items-center gap-1 pl-1">
                     <Button
                       type="button"
@@ -383,7 +386,9 @@ export default function ActivityGroupsDrawer({
                         style={{ backgroundColor: color }}
                         aria-hidden
                       />
-                      <span className="truncate">{group.name}</span>
+                      <span className="truncate">
+                        {t("drawer.editGroup", { name: group.name })}
+                      </span>
                     </Button>
                     <Button
                       type="button"
@@ -487,7 +492,7 @@ export default function ActivityGroupsDrawer({
                       </div>
                     ) : null}
                   </div>
-                </section>
+                </details>
               );
             })}
 
@@ -532,6 +537,15 @@ export default function ActivityGroupsDrawer({
                 ) : null}
               </section>
             ) : null}
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-11 gap-2 px-0 text-sm font-bold text-primary"
+              onClick={() => setNewGroupDialogOpen(true)}
+            >
+              <Plus className="h-4 w-4" aria-hidden />
+              {t("newProject")}
+            </Button>
           </div>
         </SheetContent>
 
