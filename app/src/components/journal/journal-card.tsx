@@ -351,9 +351,8 @@ export default function JournalCard({
           <div className="day-media">
             {clipEnabled && journal.draftVideoPath && (
               <JournalVideoSection
-                compact
                 videoSrc={videoPlaybackSrc ?? ""}
-                canPlay={isOnline}
+                canPlay={isOnline && Boolean(videoPlaybackSrc)}
                 thumbnail={journalThumbnail}
                 onThumbnailGenerated={(thumb) => {
                   updateDraft({ videoThumbnail: thumb });
@@ -364,7 +363,7 @@ export default function JournalCard({
             <JournalArchivePhotoGrid
               photoPaths={journal.draftPhotoPaths}
               layout="strip"
-              previewLimit={clipEnabled && journal.draftVideoPath ? 3 : 4}
+              previewLimit={8}
             />
           </div>
         </div>

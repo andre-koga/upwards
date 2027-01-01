@@ -55,7 +55,7 @@ export function JournalEntryClip({
       >
         {open && videoSrc ? (
           <video
-            className="aspect-[2/1] w-full object-contain"
+            className="max-h-[85dvh] w-full object-contain"
             src={videoSrc ?? undefined}
             controls
             autoPlay

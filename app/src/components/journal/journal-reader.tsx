@@ -221,8 +221,8 @@ export default function JournalReader({
           />
         )}
         <Button
-          variant="ghost"
-          className="h-11 px-0 font-semibold text-primary"
+          variant="secondary"
+          className="mt-5 h-12 w-full rounded-full bg-sage px-5 font-semibold text-primary"
           onClick={() => openDay(date)}
         >
           {t("reader.openDay")}
