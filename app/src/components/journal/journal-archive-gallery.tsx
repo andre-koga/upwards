@@ -63,20 +63,11 @@ export default function JournalArchiveGallery({
   };
 
   if (items.length === 0) {
-    return (
-      <div className="space-y-2 py-12 text-center">
-        <p className="font-display text-xl font-medium">
-          {t("archive.gallery.empty")}
-        </p>
-        <p className="text-sm text-muted-foreground">
-          {t("archive.gallery.emptyHelper")}
-        </p>
-      </div>
-    );
+    return <p className="archive-empty">{t("archive.noMedia")}</p>;
   }
 
   return (
-    <div className="space-y-6">
+    <div className="archive-gallery">
       {months.map((month) => {
         const headingId = `gallery-${month.key}`;
         return (
@@ -182,7 +173,7 @@ function GalleryTile({
           : "archive.gallery.photoOf",
         { date }
       )}
-      className="relative block aspect-square h-auto w-full overflow-hidden rounded-[10px] bg-muted"
+      className="relative block aspect-square h-auto w-full overflow-hidden rounded-lg bg-muted"
     >
       {near && src ? (
         <img
@@ -198,7 +189,7 @@ function GalleryTile({
           <ImageOff className="h-5 w-5" aria-hidden />
         </span>
       ) : null}
-      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2 pb-1.5 pt-4 text-left text-xs font-semibold text-white">
+      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/[.62] to-transparent px-2 pb-1.5 pt-5 text-left text-xs font-medium text-white">
         {item.memoryId
           ? t("archive.memory.kicker")
           : fromDateString(item.entryDate).toLocaleDateString(

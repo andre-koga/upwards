@@ -11,6 +11,7 @@ import JournalMarkedCalendar from "@/components/journal/journal-marked-calendar"
 import { fromDateString, todayDateString } from "@/lib/time-utils";
 
 export interface JournalDateCalendarDialogProps {
+  floating?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   currentDate: Date;
@@ -25,6 +26,7 @@ export interface JournalDateCalendarDialogProps {
 export function JournalDateCalendarDialog({
   open,
   onOpenChange,
+  floating = false,
   currentDate,
   onSelectDate,
   entryDates = new Set(),
@@ -53,7 +55,10 @@ export function JournalDateCalendarDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent panel className="day-picker">
+      <DialogContent
+        panel
+        className={floating ? "day-picker archive-picker" : "day-picker"}
+      >
         <DialogTitle>{t("chooseDay")}</DialogTitle>
         <DialogDismiss />
         <JournalMarkedCalendar

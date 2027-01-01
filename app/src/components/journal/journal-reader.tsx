@@ -1,3 +1,10 @@
+import { JournalGoalProgress } from "@/components/goals/goals-panel";
+import { useState } from "react";
+import { ArchiveStamps, type DayMark } from "./archive-stamps";
+import { db, now } from "@/lib/db";
+import { saveJournalEntry } from "@/lib/sync/mutate-synced";
+
+import { logError } from "@/lib/error-utils";
 import { Heart } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -18,10 +25,13 @@ import { getActiveLocaleTag } from "@/lib/i18n";
 import { formatWeekdayShortDate, fromDateString } from "@/lib/time-utils";
 
 /** Photos shown before the rest fold into a "+N" tile; the rail is narrow. */
-const READER_PHOTO_PREVIEW = 6;
+const READER_PHOTO_PREVIEW = 8;
 
 interface JournalReaderProps {
   /** The day being read; null until one is chosen. */
+  extra?: DayMark;
+  onEdit: (date: string) => void;
+  onChanged: () => Promise<void>;
   date: string | null;
   /** That day's entry among the days in view, or null if none is. */
   entry: JournalEntry | null;
@@ -35,10 +45,12 @@ interface JournalReaderProps {
 /**
  * The context rail of the Journal at `lg`: one day, read at full size beside
  * the list that chose it. It is the editorial register throughout: the day's
- * own words in serif with room around them. Editing still happens on Today,
- * one button away.
+ * own words in serif with room around them.
  */
 export default function JournalReader({
+  extra,
+  onEdit,
+  onChanged,
   date,
   entry,
   memories,
@@ -48,6 +60,26 @@ export default function JournalReader({
 }: JournalReaderProps) {
   const { t } = useTranslation("journal");
   const navigate = useNavigate();
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  async function favorite(row: JournalEntry) {
+    setSaving(true);
+    setFailed(false);
+    try {
+      const fresh = await db.journalEntries.get(row.id);
+      if (fresh && !fresh.deleted_at)
+        await saveJournalEntry(
+          { ...fresh, is_bookmarked: !fresh.is_bookmarked, updated_at: now() },
+          fresh.updated_at
+        );
+      await onChanged();
+    } catch (error) {
+      logError("Could not update journal favorite", error);
+      setFailed(true);
+    } finally {
+      setSaving(false);
+    }
+  }
 
   const openDay = (target: string) => {
     rememberJournalJumpDate(target);
@@ -112,69 +144,89 @@ export default function JournalReader({
     <div className="space-y-8">
       <article
         aria-label={t("reader.label", { date: longDate })}
-        className="space-y-6 px-3 py-2"
+        className="archive-story"
       >
-        <header className="flex flex-col items-center text-center">
-          <div className="w-full max-w-md">
-            <GoalMilestoneBanner dateStr={date} compact />
-          </div>
-          <p className="flex items-center gap-1.5 text-[0.75rem] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-            <span>{longDate}</span>
-            {entry.is_bookmarked ? (
-              <>
-                <Heart
-                  className="h-3 w-3 fill-terracotta text-terracotta"
-                  aria-hidden
-                />
-                <span className="sr-only">{t("bookmarkDay")}</span>
-              </>
-            ) : null}
-          </p>
-          <span className="mt-5 text-[2.75rem] leading-none" aria-hidden>
-            {entry.day_emoji?.trim() || "🙂"}
-          </span>
-          <h2 className="mt-4 max-w-[22rem] text-balance font-display text-[2rem] font-medium leading-[1.15] tracking-[-0.02em]">
-            {entry.title?.trim() || t("untitled")}
-          </h2>
-          <span className="mt-5 h-px w-10 bg-foreground/25" aria-hidden />
-        </header>
-
-        <p
-          className={
-            text
-              ? "whitespace-pre-wrap font-display text-[1.125rem] leading-[1.85]"
-              : "text-center font-display text-lg italic leading-relaxed text-muted-foreground"
-          }
-        >
-          {text || t("noReflection")}
-        </p>
-
-        <JournalEntryPlaces locations={locations} />
-        <JournalEntryClip entry={entry} />
-        <JournalArchivePhotoGrid
-          photoPaths={photoPaths}
-          previewLimit={READER_PHOTO_PREVIEW}
-        />
-
-        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-foreground/[0.07] pt-4">
-          {revisions ? (
-            <JournalEditedNote
-              summary={revisions}
-              onOpen={() => onOpenVersions(entry.entry_date)}
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase leading-normal tracking-[0.13em] text-primary">
+              {day.toLocaleDateString(getActiveLocaleTag(), {
+                month: "long",
+                day: "numeric",
+                year: "numeric",
+              })}
+            </p>
+            <JournalEntryPlaces
+              locations={locations}
+              className="story-places"
             />
-          ) : (
-            <span />
-          )}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-8 rounded-full px-3.5"
-            onClick={() => openDay(entry.entry_date)}
-          >
-            {t("reader.openDay")}
-          </Button>
-        </footer>
+          </div>
+          <div className="flex shrink-0 items-center gap-2.5 text-primary">
+            <Button
+              variant="ghost"
+              className="h-11 px-0 font-semibold"
+              onClick={() => {
+                onEdit(date);
+              }}
+            >
+              {t("editShort")}
+            </Button>
+            <Button
+              variant="ghost"
+              className="size-11 p-0"
+              aria-label={
+                entry.is_bookmarked ? t("removeBookmark") : t("bookmarkDay")
+              }
+              aria-pressed={!!entry.is_bookmarked}
+              disabled={saving}
+              onClick={() => void favorite(entry)}
+            >
+              <Heart
+                aria-hidden
+                className={
+                  entry.is_bookmarked
+                    ? "size-5 fill-terracotta-text text-terracotta-text"
+                    : "size-5"
+                }
+              />
+            </Button>
+          </div>
+        </div>
+        {failed && <p role="alert">{t("archive.bookmarkError")}</p>}
+        <GoalMilestoneBanner dateStr={date} compact />
+        <ArchiveStamps entry={entry} extra={extra} />
+        <div className="story-page">
+          <strong>
+            {entry.day_emoji?.trim() && (
+              <>
+                <span className="journal-emoji">{entry.day_emoji}</span>{" "}
+              </>
+            )}
+            {entry.title?.trim() || t("untitled")}
+          </strong>
+          {text && <span>{text}</span>}
+        </div>
+        <div className="record-media">
+          <JournalEntryClip entry={entry} />
+          <JournalArchivePhotoGrid
+            photoPaths={photoPaths}
+            layout="strip"
+            previewLimit={READER_PHOTO_PREVIEW}
+          />
+        </div>
+        <JournalGoalProgress key={date} date={date} />
+        {revisions && (
+          <JournalEditedNote
+            summary={revisions}
+            onOpen={() => onOpenVersions(entry.entry_date)}
+          />
+        )}
+        <Button
+          variant="ghost"
+          className="h-11 px-0 font-semibold text-primary"
+          onClick={() => openDay(date)}
+        >
+          {t("reader.openDay")}
+        </Button>
       </article>
       {memories.map(renderMemory)}
     </div>

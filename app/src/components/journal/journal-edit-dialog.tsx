@@ -52,7 +52,7 @@ interface JournalEditDialogProps {
     text: string;
     videoPath: string;
     photoPaths: string[];
-  }) => void;
+  }) => void | Promise<boolean | null | undefined>;
 }
 
 export default function JournalEditDialog({
@@ -150,17 +150,33 @@ export default function JournalEditDialog({
     );
   };
 
-  const handleSave = () => {
-    closeReasonRef.current = "save";
-    clearJournalEditSessionDraft(sessionEntryDate);
-    onSave({
-      emoji: getFirstEmoji(emoji),
-      title: title.trim(),
-      text: text.trim(),
-      videoPath: videoPath.trim(),
-      photoPaths,
-    });
-    onOpenChange(false);
+  const pending = useRef(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const handleSave = async () => {
+    if (pending.current) return;
+    pending.current = true;
+    setSaveFailed(false);
+    try {
+      const result = onSave({
+        emoji: getFirstEmoji(emoji),
+        title: title.trim(),
+        text: text.trim(),
+        videoPath: videoPath.trim(),
+        photoPaths,
+      });
+      if (result) {
+        const saved = await result;
+        if (saved === null) setSaveFailed(true);
+        if (saved === false || saved === null) return;
+      }
+      closeReasonRef.current = "save";
+      clearJournalEditSessionDraft(sessionEntryDate);
+      onOpenChange(false);
+    } catch {
+      setSaveFailed(true);
+    } finally {
+      pending.current = false;
+    }
   };
 
   const handleVideoFileChange = async (
@@ -463,6 +479,7 @@ export default function JournalEditDialog({
         </div>
       </FormStack>
 
+      {saveFailed && <p role="alert">{t("archive.editError")}</p>}
       <FormDialogActions
         onConfirm={handleSave}
         confirmLabel={tCommon("save")}

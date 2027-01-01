@@ -1,14 +1,6 @@
 import { useAccountSettings } from "@/lib/use-account-settings";
 import { useState } from "react";
-import {
-  CalendarDays,
-  Globe2,
-  Heart,
-  Image,
-  MapPin,
-  Video,
-  X,
-} from "lucide-react";
+import { CalendarDays, Globe2, Check, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import JournalArchiveDateFilterDialog from "@/components/journal/journal-archive-date-filter-dialog";
@@ -18,7 +10,6 @@ import {
   type JournalArchiveDateRange,
   type JournalArchiveFilterKey,
   type JournalArchiveFilters,
-  type JournalArchiveTriFilter,
 } from "@/lib/journal/archive";
 import { cn } from "@/lib/utils";
 
@@ -40,35 +31,6 @@ const FILTER_KEYS: JournalArchiveFilterKey[] = [
 /** The video chip only exists while the daily clip is on. */
 const filterKeysFor = (clipEnabled: boolean) =>
   FILTER_KEYS.filter((key) => clipEnabled || key !== "hasVideo");
-
-function FilterIcon({
-  filterKey,
-  className,
-}: {
-  filterKey: JournalArchiveFilterKey;
-  className?: string;
-}) {
-  if (filterKey === "bookmarked") {
-    return <Heart className={className} aria-hidden />;
-  }
-  if (filterKey === "hasPhotos") {
-    return <Image className={className} aria-hidden />;
-  }
-  if (filterKey === "hasVideo") {
-    return <Video className={className} aria-hidden />;
-  }
-  return <MapPin className={className} aria-hidden />;
-}
-
-function chipClassName(value: JournalArchiveTriFilter): string {
-  if (value === "yes") {
-    return "border-primary bg-primary/10 text-primary";
-  }
-  if (value === "no") {
-    return "border-dashed border-muted-foreground/50 text-muted-foreground line-through decoration-muted-foreground/70";
-  }
-  return "border-border text-muted-foreground";
-}
 
 function dateRangeChipLabel(
   range: JournalArchiveDateRange,
@@ -221,22 +183,19 @@ export default function JournalArchiveSearchFilters({
               variant="outline"
               size="sm"
               onClick={() => cycle(key)}
-              className={cn(
-                "h-10 gap-1.5 rounded-full px-3 text-[0.8125rem] font-medium shadow-none",
-                chipClassName(value)
-              )}
+              className="criterion"
               aria-pressed={value !== "any"}
               title={t(`archive.filters.${key}.hint`)}
               aria-label={label}
             >
-              <FilterIcon
-                filterKey={key}
-                className={cn(
-                  "h-3 w-3 shrink-0",
-                  key === "bookmarked" && value === "yes" && "fill-current"
-                )}
-              />
-              <span>{t(`archive.filters.${key}.label`)}</span>
+              {value === "yes" && <Check aria-hidden />}
+              <span>
+                {value === "no"
+                  ? t("archive.exclude", {
+                      label: t(`archive.filters.${key}.label`),
+                    })
+                  : t(`archive.filters.${key}.label`)}
+              </span>
             </Button>
           );
         })}

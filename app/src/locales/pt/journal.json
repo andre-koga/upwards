@@ -47,6 +47,15 @@
     }
   },
   "archive": {
+    "mapHeading": "Mapa do diário",
+    "noMemories": "Nenhuma lembrança ainda",
+    "noMemoriesFound": "Nenhuma lembrança encontrada",
+    "noEntries": "Nenhum registro encontrado",
+    "noFavorites": "Nenhum favorito encontrado",
+    "noMedia": "Nenhuma mídia encontrada",
+    "goalProgress": "Progresso da meta",
+    "resetSearch": "Limpar busca e filtros",
+    "exclude": "Sem {{label}}",
     "title": "Diário",
     "subtitle": "Todos os dias que você escreveu e todas as memórias que guardou, em um só lugar.",
     "searchPlaceholder": "Buscar por palavras, emoji, lugar, data…",
@@ -159,7 +168,13 @@
       "trash": "Mover memória para a lixeira",
       "add": "Adicionar memória",
       "deleted": "Memórias excluídas ({{count}})"
-    }
+    },
+    "monthCount_one": "{{count}} registro",
+    "monthCount_other": "{{count}} registros",
+    "rest": "Descanso",
+    "done": "Tudo feito",
+    "editError": "Não foi possível salvar o registro. Tente novamente.",
+    "bookmarkError": "Não foi possível atualizar o favorito. Tente novamente."
   },
   "untitled": "Sem título",
   "noReflection": "Nenhuma reflexão escrita ainda.",

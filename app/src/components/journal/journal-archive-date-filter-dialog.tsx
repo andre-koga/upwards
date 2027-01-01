@@ -151,10 +151,10 @@ export default function JournalArchiveDateFilterDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         size="sm"
-        className="w-[calc(100vw-2rem)] max-w-sm gap-3 rounded-2xl p-3 sm:max-w-sm"
+        className="archive-range w-[calc(100vw-2rem)] max-w-sm gap-3 rounded-2xl p-3 sm:max-w-sm"
       >
         <DialogHeader className="space-y-1 px-1 text-left">
-          <DialogTitle className="font-display text-xl">
+          <DialogTitle className="font-display text-[25px]">
             {t("archive.filters.dates.title")}
           </DialogTitle>
           <DialogDescription className="text-xs">
@@ -231,6 +231,7 @@ export default function JournalArchiveDateFilterDialog({
           </p>
           <Calendar
             mode="range"
+            min={1}
             selected={draftRange}
             onSelect={handleCustomSelect}
             month={calendarMonth}

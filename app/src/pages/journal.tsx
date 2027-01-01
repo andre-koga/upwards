@@ -2,13 +2,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import {
-  CalendarDays,
+  Calendar,
   Map as MapIcon,
   Heart,
   SlidersHorizontal,
-  ChevronUp,
-  ChevronDown,
-  ArrowUpToLine,
   Plus,
   Search,
   Trash2,
@@ -23,7 +20,14 @@ import {
   DialogContent,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { FloatingBackButton } from "@/components/ui/floating-back-button";
+import { getActiveLocaleTag } from "@/lib/i18n";
+import {
+  fromDateString,
+  toDateString,
+  todayDateString,
+} from "@/lib/time-utils";
+import { useArchiveMarks } from "@/hooks/use-archive-marks";
+import "./journal.css";
 import { AppPageShell } from "@/components/layout/app-page-shell";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -48,7 +52,8 @@ import JournalArchiveMapView, {
   type JournalArchiveMapClusterSelection,
 } from "@/components/journal/journal-archive-world-map";
 import JournalReader from "@/components/journal/journal-reader";
-import JournalArchiveCalendar from "@/components/journal/journal-archive-calendar";
+import ArchiveEditor from "@/components/journal/archive-editor";
+import { JournalDateCalendarDialog } from "@/components/journal/journal-date-calendar-dialog";
 import JournalArchiveGallery from "@/components/journal/journal-archive-gallery";
 import {
   DEFAULT_JOURNAL_VIEW,
@@ -58,7 +63,6 @@ import {
 import JournalArchiveSearchFilters from "@/components/journal/journal-archive-search-filters";
 import {
   DEFAULT_JOURNAL_ARCHIVE_FILTERS,
-  formatArchiveMonthLabel,
   journalArchiveFiltersAreActive,
   type JournalArchiveFilters,
 } from "@/lib/journal/archive";
@@ -70,7 +74,7 @@ import { cn } from "@/lib/utils";
 
 export default function JournalPage() {
   const { t } = useTranslation("journal");
-  const { t: tNav } = useTranslation("nav");
+
   const clipEnabled = useAccountSettings().dailyClip === true;
 
   const [chosenFilters, setFilters] = useState<JournalArchiveFilters>(
@@ -87,6 +91,7 @@ export default function JournalPage() {
   );
   const structured = journalArchiveFiltersAreActive({ ...filters, query: "" });
   const [expanded, setExpanded] = useState(false);
+  const [editingDate, setEditingDate] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
   const searchInput = filters.query;
   const setSearchInput = (query: string) =>
@@ -114,7 +119,7 @@ export default function JournalPage() {
   const focusMemoryParam = searchParams.get("memory");
   const feedRef = useRef<HTMLDivElement>(null);
   const anchor = useRef<{ element: Element; top: number } | null>(null);
-  const [currentMonth, setCurrentMonth] = useState("");
+
   // `undefined` is closed; a memory is open for editing; `isNew` marks a blank.
   const [editingMemory, setEditingMemory] = useState<
     { memory: Memory; isNew: boolean } | undefined
@@ -191,7 +196,6 @@ export default function JournalPage() {
         (node) => node.getBoundingClientRect().bottom > 80
       );
       if (element) {
-        setCurrentMonth(element.dataset.recordDate!.slice(0, 7));
         const direction =
           y > previous && hasMore && bounds.bottom < innerHeight + 300
             ? 1
@@ -231,7 +235,7 @@ export default function JournalPage() {
     const month = months.find((m) => m.key === key);
     if (!month) return;
     setSelectedDate(month.date);
-    setCurrentMonth(key);
+
     jumpTo(month.index);
     requestAnimationFrame(() =>
       document
@@ -239,10 +243,43 @@ export default function JournalPage() {
         ?.scrollIntoView({ block: "start" })
     );
   }
-  const monthIndex = Math.max(
-    0,
-    months.findIndex((m) => m.key === currentMonth)
-  );
+  const monthCounts = useMemo(() => {
+    const result = new Map<string, number>();
+    months.forEach(({ key, index }, i) =>
+      result.set(key, (months[i + 1]?.index ?? totalMatching) - index)
+    );
+    return result;
+  }, [months, totalMatching]);
+  function monthHeading(key: string) {
+    const date = fromDateString(key + "-01");
+    return (
+      <div className="month-head" id={"month-" + key} key={key}>
+        <h2>
+          {date.toLocaleDateString(getActiveLocaleTag(), { month: "long" })}{" "}
+          <em>{date.getFullYear()}</em>
+          {months.length > 1 && (
+            <select
+              aria-label={t("browse.jump")}
+              value={key}
+              onChange={(e) => goToMonth(e.target.value)}
+            >
+              {months.map((m) => (
+                <option key={m.key} value={m.key}>
+                  {fromDateString(m.key + "-01").toLocaleDateString(
+                    getActiveLocaleTag(),
+                    { month: "long", year: "numeric" }
+                  )}
+                </option>
+              ))}
+            </select>
+          )}
+        </h2>
+        <small>
+          {t("archive.monthCount", { count: monthCounts.get(key) })}
+        </small>
+      </div>
+    );
+  }
   // Consume a pending map-jump request once filters allow it, then clear it
   // so it doesn't fire again on the next render.
   /* eslint-disable react-hooks/set-state-in-effect */
@@ -326,6 +363,7 @@ export default function JournalPage() {
     setView("feed");
     setSelectedDate(date);
     revealEntryDate(date);
+    setReading(!isWide);
   };
 
   const filtersActive = journalArchiveFiltersAreActive(filters);
@@ -346,7 +384,7 @@ export default function JournalPage() {
     isWide &&
     !loading &&
     totalEntries > 0 &&
-    (view === "feed" || view === "calendar");
+    (view === "feed" || view === "calendar" || view === "map");
   // The newest record in the feed, a day or a memory, is the day opened first.
   const firstRecordDate = (() => {
     for (const item of visibleItems) {
@@ -375,6 +413,7 @@ export default function JournalPage() {
     ? (memoriesOnDate.get(readerDate) ?? [])
     : [];
 
+  const marks = useArchiveMarks(visibleItems, readerDate);
   const renderEntry = (entry: JournalEntry) => (
     <JournalArchiveEntry
       key={entry.id}
@@ -387,18 +426,17 @@ export default function JournalPage() {
         if (!showRail) setReading(true);
       }}
       selected={showRail && readerDate === entry.entry_date}
-      compact
+      extra={marks.get(entry.entry_date)}
+      clipEnabled={clipEnabled}
     />
   );
 
   // A memory stands on the day it was remembered, so it appears in the Feed,
   // the Calendar and the reader. It has no place, so the Map leaves it out.
-  const renderMemory = (memory: Memory, showDate: boolean) => (
+  const renderMemory = (memory: Memory) => (
     <JournalArchiveMemory
       key={memory.id}
-      standalone={view === "memories"}
       memory={memory}
-      showDate={showDate}
       onEdit={(m) => setEditingMemory({ memory: m, isNew: false })}
       onTrash={(m) => void trashOneMemory(m)}
     />
@@ -415,7 +453,7 @@ export default function JournalPage() {
     <AppPageShell
       title={t("archive.title")}
       actions={
-        <div className="flex text-primary">
+        <div className="journal-actions flex items-center gap-1 text-primary">
           {view === "memories" ? (
             <>
               <Button
@@ -429,27 +467,8 @@ export default function JournalPage() {
                 aria-label={t("archive.memory.add")}
               >
                 <Plus className="h-4 w-4" aria-hidden />
-                <span className="hidden min-[370px]:inline">
-                  {t("newMemory")}
-                </span>
+                <span className="inline">{t("newMemory")}</span>
               </Button>
-              {trashedMemories.length > 0 ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="h-12 w-12 shrink-0 rounded-full text-muted-foreground"
-                  onClick={() => setDeletedOpen(true)}
-                  title={t("archive.memory.deleted", {
-                    count: trashedMemories.length,
-                  })}
-                  aria-label={t("archive.memory.deleted", {
-                    count: trashedMemories.length,
-                  })}
-                >
-                  <Trash2 className="h-4 w-4" aria-hidden />
-                </Button>
-              ) : null}
             </>
           ) : (
             view !== "gallery" && (
@@ -457,6 +476,7 @@ export default function JournalPage() {
                 <Button
                   variant="ghost"
                   size="iconRoundLg"
+                  className="size-11 p-0"
                   aria-pressed={filters.bookmarked === "yes"}
                   aria-label={t("favoritesOnly")}
                   onClick={() =>
@@ -470,13 +490,14 @@ export default function JournalPage() {
                     className={cn(
                       "size-5",
                       filters.bookmarked === "yes" &&
-                        "fill-terracotta text-terracotta"
+                        "fill-terracotta-text text-terracotta-text"
                     )}
                   />
                 </Button>
                 <Button
                   variant="ghost"
                   size="iconRoundLg"
+                  className="size-11 p-0"
                   aria-label={t("archive.views.map")}
                   aria-pressed={view === "map"}
                   onClick={() => setView(view === "map" ? "feed" : "map")}
@@ -486,33 +507,32 @@ export default function JournalPage() {
                 <Button
                   variant="ghost"
                   size="iconRoundLg"
+                  className="size-11 p-0"
                   aria-label={t("archive.views.calendar")}
                   aria-pressed={view === "calendar"}
                   onClick={() =>
                     setView(view === "calendar" ? "feed" : "calendar")
                   }
                 >
-                  <CalendarDays className="size-5" />
+                  <Calendar className="size-5" />
                 </Button>
               </>
             )
           )}
         </div>
       }
-      className="journal-page space-y-5"
+      className="journal-page space-y-0"
     >
-      <div
-        className={cn(
-          showRail &&
-            "md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:items-start md:gap-x-9"
-        )}
-      >
-        <div className="min-w-0 space-y-3">
+      <div>
+        <div className="min-w-0">
           <Tabs
             value={view === "map" || view === "calendar" ? "feed" : view}
-            onValueChange={(next) => setView(parseJournalView(next))}
+            onValueChange={(next) => {
+              setReading(false);
+              setView(parseJournalView(next));
+            }}
           >
-            <div className="flex items-center justify-between gap-2 border-b border-border">
+            <div className="journal-tabs-row flex items-center justify-between gap-2 border-b border-line-strong/30">
               <TabsList
                 className="journal-tabs h-12 min-w-0 flex-1 rounded-none bg-transparent p-0 [&_button[data-state=active]]:bg-transparent [&_button[data-state=active]]:text-primary [&_button[data-state=active]]:shadow-[inset_0_-2px_currentColor] [&_button]:rounded-none [&_button]:px-1 [&_button]:text-[clamp(11px,3.5vw,14px)] [&_button]:font-semibold"
                 aria-label={t("archive.views.label")}
@@ -530,13 +550,13 @@ export default function JournalPage() {
                   {t("archive.views.gallery")}
                 </TabsTrigger>
               </TabsList>
-              {!loading ? (
+              {!loading && clipEnabled ? (
                 <div className="shrink-0">
                   <ReelDialog entries={allEntries} />
                 </div>
               ) : null}
             </div>
-            <div className="space-y-3">
+            <div className="journal-search">
               <div className="flex items-center gap-2">
                 <div className="relative min-w-0 flex-1">
                   <Search
@@ -555,7 +575,7 @@ export default function JournalPage() {
                           : "searchEntries"
                     )}
                     className={cn(
-                      "h-12 rounded-full border-transparent bg-muted/70 pl-11 [&::-webkit-search-cancel-button]:hidden",
+                      "h-12 rounded-full border-transparent bg-canvas-deep/70 pl-11 text-base shadow-none md:text-base [&::-webkit-search-cancel-button]:hidden",
                       searchInput ? "pr-10" : "pr-2"
                     )}
                     aria-label={t("archive.searchPlaceholder")}
@@ -575,11 +595,31 @@ export default function JournalPage() {
                   ) : null}
                 </div>
 
+                {view === "memories" && trashedMemories.length > 0 ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-11 w-11 shrink-0 rounded-full text-muted-foreground"
+                    onClick={() => setDeletedOpen(true)}
+                    title={t("archive.memory.deleted", {
+                      count: trashedMemories.length,
+                    })}
+                    aria-label={t("archive.memory.deleted", {
+                      count: trashedMemories.length,
+                    })}
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden />
+                  </Button>
+                ) : null}
                 {(view === "feed" || structured || expanded) && (
                   <Button
                     variant={expanded || structured ? "default" : "ghost"}
                     size="iconRoundLg"
-                    className="size-12"
+                    className={cn(
+                      "size-11 shrink-0 p-0",
+                      !expanded && !structured && "text-primary"
+                    )}
                     aria-expanded={expanded}
                     aria-label={t("browse.filters")}
                     onClick={() => setExpanded(!expanded)}
@@ -590,14 +630,14 @@ export default function JournalPage() {
               </div>
 
               {!loading && totalEntries > 0 && expanded ? (
-                <div className="flex flex-wrap items-center justify-center gap-2">
+                <div className="journal-criteria -mb-1 mt-5 flex flex-wrap items-center gap-2">
                   <JournalArchiveSearchFilters
                     filters={filters}
                     onChange={setFilters}
                     availableYears={availableYears}
                     entryDates={entryDates}
                     bookmarkedDates={bookmarkedDates}
-                    className="justify-center gap-2"
+                    className="justify-start gap-2"
                   />
                 </div>
               ) : null}
@@ -605,7 +645,7 @@ export default function JournalPage() {
                 <div
                   role="group"
                   aria-label={t("catalog.filter")}
-                  className="flex gap-2 overflow-x-auto pb-1"
+                  className="mt-2 flex gap-2 overflow-x-auto pb-1"
                 >
                   {suggestions.map(({ tag, count }) => (
                     <Button
@@ -632,253 +672,271 @@ export default function JournalPage() {
             </div>
 
             {!loading && totalEntries > 0 && filtersActive ? (
-              <div className="flex flex-col items-center gap-1 text-center">
-                {totalMatching > 0 ? (
-                  <p className="font-display text-2xl font-medium tracking-tight">
-                    {t("archive.resultCount", { count: totalMatching })}
-                  </p>
-                ) : null}
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 rounded-full px-3 text-[0.8125rem] text-muted-foreground"
+                  variant="bare"
+                  className="inline-flex h-11 items-center gap-2 rounded-full bg-sage px-4 text-sm font-semibold text-primary"
                   onClick={() => {
                     setSearchInput("");
                     setFilters(DEFAULT_JOURNAL_ARCHIVE_FILTERS);
                   }}
                 >
                   <X className="h-3.5 w-3.5" aria-hidden />
-                  {t("archive.filters.clear")}
+                  {t("archive.resetSearch")}
                 </Button>
+                {totalMatching > 0 && view === "feed" && (
+                  <small>
+                    {t("archive.resultCount", { count: totalMatching })}
+                  </small>
+                )}
               </div>
             ) : null}
 
-            {loading ? (
-              <p className="py-10 text-center text-sm text-muted-foreground">
-                {t("archive.loading")}
-              </p>
-            ) : totalEntries === 0 ? (
-              <div className="space-y-2 py-12 text-center">
-                <p className="font-display text-xl font-medium">
-                  {t("archive.empty")}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {t("archive.emptyHelper")}
-                </p>
-              </div>
-            ) : (
-              <>
-                <TabsContent value="feed">
-                  {view === "calendar" ? (
-                    <JournalArchiveCalendar
-                      entries={matchingEntries}
-                      memories={matchingMemories}
-                      selected={selectedDate}
-                      onSelect={setSelectedDate}
-                      renderEntry={renderEntry}
-                      renderMemory={(memory) => renderMemory(memory, false)}
-                      showDetail={!showRail}
-                    />
-                  ) : view === "map" ? (
-                    <JournalArchiveMapView
-                      pins={mapPins}
-                      onSelectCluster={handleWorldMapSelect}
-                    />
-                  ) : totalMatching === 0 ? (
-                    <div className="space-y-2 py-12 text-center">
-                      <p className="font-display text-xl font-medium">
-                        {t("archive.noResults")}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        {t("archive.noResultsHelper")}
-                      </p>
-                    </div>
-                  ) : (
-                    <div
-                      ref={feedRef}
-                      className="space-y-2.5 [overflow-anchor:none]"
-                    >
-                      <div className="archive-jump sticky top-[var(--ios-status-shield,0px)] z-20 flex items-center gap-1 bg-background py-1">
-                        <Button
-                          variant="ghost"
-                          size="iconRoundLg"
-                          disabled={monthIndex === 0}
-                          aria-label={t("browse.newer")}
-                          onClick={() => goToMonth(months[monthIndex - 1].key)}
-                        >
-                          <ChevronUp size={18} />
-                        </Button>
-                        <select
-                          className="order-first h-11 min-w-0 flex-1 appearance-none bg-transparent text-left font-display text-[clamp(28px,7.2vw,34px)] font-medium tracking-tight"
-                          aria-label={t("browse.jump")}
-                          value={months[monthIndex]?.key}
-                          onChange={(e) => goToMonth(e.target.value)}
-                        >
-                          {months.map(({ key }) => (
-                            <option key={key} value={key}>
-                              {formatArchiveMonthLabel(
-                                +key.slice(0, 4),
-                                +key.slice(5)
-                              )}
-                            </option>
-                          ))}
-                        </select>
-                        <Button
-                          variant="ghost"
-                          size="iconRoundLg"
-                          disabled={monthIndex >= months.length - 1}
-                          aria-label={t("browse.older")}
-                          onClick={() => goToMonth(months[monthIndex + 1].key)}
-                        >
-                          <ChevronDown size={18} />
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="iconRoundLg"
-                          aria-label={t("browse.latest")}
-                          title={t("browse.latest")}
-                          onClick={() => {
-                            jumpTo(0);
-                            setSelectedDate(months[0]?.date ?? null);
-                            scrollAppToTop();
-                          }}
-                        >
-                          <ArrowUpToLine size={17} />
-                        </Button>
-                      </div>
-                      {first > 0 && (
-                        <Button
-                          variant="outline"
-                          className="w-full"
-                          onClick={() => moveWindow(-1)}
-                        >
-                          {t("browse.moreRecent")}
-                        </Button>
-                      )}
-                      {visibleItems.map((item) => {
-                        if (item.kind === "month") {
-                          return (
-                            <div
-                              key={item.key}
-                              className="scroll-mt-16"
-                              id={"month-" + item.key}
-                            >
-                              {item.key !== months[0]?.key && (
-                                <h2 className="pt-3 font-display text-[28px] font-medium tracking-tight">
-                                  {formatArchiveMonthLabel(
-                                    item.year,
-                                    item.month
-                                  )}
-                                </h2>
-                              )}
-                            </div>
-                          );
-                        }
-                        if (item.kind === "holiday") {
-                          return (
-                            <JournalArchiveBanner
-                              key={item.key}
-                              variant="holiday"
-                              label={item.name}
-                            />
-                          );
-                        }
-                        if (item.kind === "memory") {
-                          return (
-                            <div
-                              key={item.memory.id}
-                              data-record-date={item.date}
-                            >
-                              {renderMemory(item.memory, true)}
-                            </div>
-                          );
-                        }
-                        return (
-                          <div
-                            key={item.entry.id}
-                            data-record-date={item.entry.entry_date}
-                          >
-                            <JournalMilestoneGroup
-                              dateStr={item.entry.entry_date}
-                            />
-                            {renderEntry(item.entry)}
-                          </div>
-                        );
-                      })}
-
-                      {hasMore ? (
-                        <Button
-                          variant="outline"
-                          className="w-full"
-                          onClick={() => moveWindow(1)}
-                        >
-                          {t("browse.moreOlder")}
-                        </Button>
+            <div
+              className={showRail && totalMatching > 0 ? "archive-columns" : ""}
+            >
+              <div className="min-w-0">
+                {loading ? (
+                  <p className="py-10 text-center text-sm text-muted-foreground">
+                    {t("archive.loading")}
+                  </p>
+                ) : totalEntries === 0 && view === "feed" ? (
+                  <div className="space-y-2 py-12 text-center">
+                    <p className="font-display text-xl font-medium">
+                      {t("archive.empty")}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {t("archive.emptyHelper")}
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <TabsContent value="feed">
+                      {totalMatching === 0 ? (
+                        <p className="archive-empty">
+                          {t(
+                            filters.bookmarked === "yes"
+                              ? "archive.noFavorites"
+                              : "archive.noEntries"
+                          )}
+                        </p>
                       ) : (
-                        <p className="pb-4 text-center text-xs text-muted-foreground">
-                          {t("archive.end")}
+                        <div
+                          ref={feedRef}
+                          className="archive-flow [overflow-anchor:none]"
+                        >
+                          {first > 0 && (
+                            <Button
+                              variant="outline"
+                              className="w-full"
+                              onClick={() => moveWindow(-1)}
+                            >
+                              {t("browse.moreRecent")}
+                            </Button>
+                          )}
+                          {visibleItems.length > 0 &&
+                            visibleItems[0].kind !== "month" &&
+                            first > 0 &&
+                            months
+                              .filter((m) => m.index <= first)
+                              .slice(-1)
+                              .map((m) => monthHeading(m.key))}
+                          {visibleItems.map((item) => {
+                            if (item.kind === "month")
+                              return monthHeading(item.key);
+                            if (item.kind === "holiday") {
+                              return (
+                                <JournalArchiveBanner
+                                  key={item.key}
+                                  variant="holiday"
+                                  label={item.name}
+                                />
+                              );
+                            }
+                            if (item.kind === "memory") {
+                              return (
+                                <div
+                                  key={item.memory.id}
+                                  data-record-date={item.date}
+                                >
+                                  {renderMemory(item.memory)}
+                                </div>
+                              );
+                            }
+                            return (
+                              <div
+                                key={item.entry.id}
+                                data-record-date={item.entry.entry_date}
+                              >
+                                <JournalMilestoneGroup
+                                  dateStr={item.entry.entry_date}
+                                />
+                                {renderEntry(item.entry)}
+                              </div>
+                            );
+                          })}
+
+                          {hasMore ? (
+                            <Button
+                              variant="outline"
+                              className="w-full"
+                              onClick={() => moveWindow(1)}
+                            >
+                              {t("browse.moreOlder")}
+                            </Button>
+                          ) : (
+                            <p className="sr-only">{t("archive.end")}</p>
+                          )}
+                        </div>
+                      )}
+                    </TabsContent>
+
+                    <TabsContent value="memories" className="journal-memories">
+                      {matchingMemories.length ? (
+                        matchingMemories.map(renderMemory)
+                      ) : (
+                        <p className="archive-empty">
+                          {t(
+                            filtersActive
+                              ? "archive.noMemoriesFound"
+                              : "archive.noMemories"
+                          )}
                         </p>
                       )}
-                    </div>
-                  )}
-                </TabsContent>
-
-                <TabsContent value="memories" className="space-y-5">
-                  {matchingMemories.length ? (
-                    matchingMemories.map((memory) => renderMemory(memory, true))
-                  ) : (
-                    <p className="py-8 text-center text-muted-foreground">
-                      {t("archive.noResults")}
-                    </p>
-                  )}
-                </TabsContent>
-                <TabsContent value="gallery">
-                  <JournalArchiveGallery
-                    entries={matchingEntries}
-                    memories={matchingMemories}
-                    includeVideo={clipEnabled}
-                    onShowMemory={showMemoryInFeed}
+                    </TabsContent>
+                    <TabsContent value="gallery">
+                      <JournalArchiveGallery
+                        entries={matchingEntries}
+                        memories={matchingMemories}
+                        includeVideo={clipEnabled}
+                        onShowMemory={showMemoryInFeed}
+                      />
+                    </TabsContent>
+                  </>
+                )}
+              </div>
+              {showRail && totalMatching > 0 ? (
+                <aside
+                  key={readerDate}
+                  aria-label={t("reader.rail")}
+                  className="archive-reader sticky top-5 min-w-0 self-start [overflow-wrap:anywhere]"
+                >
+                  <JournalReader
+                    onEdit={setEditingDate}
+                    extra={readerDate ? marks.get(readerDate) : undefined}
+                    onChanged={async () => {
+                      await reload();
+                      await reloadRevisions();
+                    }}
+                    date={readerDate}
+                    entry={readerEntry}
+                    memories={readerMemories}
+                    renderMemory={renderMemory}
+                    revisions={
+                      readerDate ? revisionSummaries.get(readerDate) : undefined
+                    }
+                    onOpenVersions={setVersionsDate}
                   />
-                </TabsContent>
-              </>
-            )}
+                </aside>
+              ) : null}
+            </div>
           </Tabs>
         </div>
-
-        {showRail ? (
-          <aside
-            key={readerDate}
-            aria-label={t("reader.rail")}
-            className="min-w-0 border-l border-border pl-4 [overflow-wrap:anywhere] md:sticky md:top-4 md:max-h-[calc(100dvh-6rem)] md:overflow-y-auto lg:pl-6"
-          >
-            <JournalReader
-              date={readerDate}
-              entry={readerEntry}
-              memories={readerMemories}
-              renderMemory={(memory) => renderMemory(memory, false)}
-              revisions={
-                readerDate ? revisionSummaries.get(readerDate) : undefined
-              }
-              onOpenVersions={setVersionsDate}
-            />
-          </aside>
-        ) : null}
       </div>
 
-      {!showRail && reading && (
-        <Dialog open onOpenChange={setReading}>
+      {view === "calendar" && (
+        <JournalDateCalendarDialog
+          floating
+          open
+          onOpenChange={(open) => {
+            if (!open) setView("feed");
+          }}
+          currentDate={fromDateString(
+            selectedDate ?? firstRecordDate ?? todayDateString()
+          )}
+          entryDates={
+            new Set([...entryDates, ...allMemories.map(memoryRememberedDate)])
+          }
+          bookmarkedDates={bookmarkedDates}
+          dayEmojis={Object.fromEntries(
+            allEntries.map((e) => [e.entry_date, e.day_emoji ?? ""])
+          )}
+          onSelectDate={(day) => {
+            const value = toDateString(day);
+            setSelectedDate(value);
+            setFilters(DEFAULT_JOURNAL_ARCHIVE_FILTERS);
+            const memory = allMemories.find(
+              (m) => memoryRememberedDate(m) === value
+            );
+            if (entryDates.has(value) || memory) {
+              if (memory && !entryDates.has(value)) setJumpMemoryId(memory.id);
+              else setMapJumpDate(value);
+              setReading(!isWide);
+            } else setEditingDate(value);
+          }}
+        />
+      )}
+      {view === "map" && (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setView("feed");
+          }}
+        >
           <DialogContent
-            className="pt-10 [overflow-wrap:anywhere]"
+            panel
+            className="archive-map"
             aria-describedby={undefined}
           >
             <DialogDismiss />
-            <DialogTitle className="sr-only">{t("catalog.read")}</DialogTitle>
+            <DialogTitle>{t("archive.mapHeading")}</DialogTitle>
+            <JournalArchiveMapView
+              pins={mapPins}
+              onSelectCluster={handleWorldMapSelect}
+            />
+          </DialogContent>
+        </Dialog>
+      )}
+      {editingDate && (
+        <ArchiveEditor
+          key={editingDate}
+          date={editingDate}
+          entry={allEntries.find((e) => e.entry_date === editingDate)}
+          close={() => setEditingDate(null)}
+          refresh={async () => {
+            await reload();
+            await reloadRevisions();
+          }}
+        />
+      )}
+      {view === "feed" && reading && readerDate && (
+        <Dialog open={!isWide} onOpenChange={setReading}>
+          <DialogContent
+            panel
+            className="archive-reader journal-story-panel [overflow-wrap:anywhere]"
+            aria-describedby={undefined}
+          >
+            <DialogDismiss />
+            <DialogTitle>
+              {readerDate
+                ? fromDateString(readerDate).toLocaleDateString(
+                    getActiveLocaleTag(),
+                    { weekday: "long" }
+                  )
+                : t("catalog.read")}
+            </DialogTitle>
             <JournalReader
+              onEdit={setEditingDate}
+              extra={readerDate ? marks.get(readerDate) : undefined}
+              onChanged={async () => {
+                await reload();
+                await reloadRevisions();
+              }}
               date={readerDate}
               entry={readerEntry}
               memories={readerMemories}
-              renderMemory={(m) => renderMemory(m, false)}
+              renderMemory={renderMemory}
               revisions={
                 readerDate ? revisionSummaries.get(readerDate) : undefined
               }
@@ -911,8 +969,6 @@ export default function JournalPage() {
           }}
         />
       ) : null}
-
-      <FloatingBackButton to="/" title={tNav("tabs.today")} />
     </AppPageShell>
   );
 }

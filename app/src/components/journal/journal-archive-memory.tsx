@@ -1,110 +1,49 @@
-import { History, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Memory } from "@/lib/db/types";
 import JournalArchivePhotoGrid from "@/components/journal/journal-archive-photos";
 import { Button } from "@/components/ui/button";
-import { memoryRememberedDate } from "@/lib/journal/record";
-import { getActiveLocaleTag } from "@/lib/i18n";
-import { fromDateString } from "@/lib/time-utils";
 
 interface JournalArchiveMemoryProps {
   memory: Memory;
   onEdit: (memory: Memory) => void;
   onTrash: (memory: Memory) => void;
-  /**
-   * Show the day it was remembered on in the left rail, as a day does. Off
-   * where the day is already the heading, such as the reader.
-   */
-  standalone?: boolean;
-  showDate?: boolean;
 }
 
-/**
- * A memory in the record. It stands on the day it was remembered, so the left
- * rail carries that day like a day does, plus a mark and the word "Memory"; the
- * border is dashed, and the heading is the person's own words for when it
- * happened ("when I was six").
- */
 export default function JournalArchiveMemory({
   memory,
   onEdit,
   onTrash,
-  standalone = false,
-  showDate = true,
 }: JournalArchiveMemoryProps) {
   const { t } = useTranslation("journal", { keyPrefix: "archive.memory" });
   const label = memory.time_label?.trim();
   const text = memory.text_content?.trim();
   const photoPaths = memory.photo_paths ?? [];
-  const date = fromDateString(memoryRememberedDate(memory));
-  const weekday = date.toLocaleDateString(getActiveLocaleTag(), {
-    weekday: "short",
-  });
-
   return (
-    <article
-      data-journal-memory-id={memory.id}
-      className={standalone ? "standalone-memory py-4" : "py-1"}
-    >
-      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
-        <div className="flex w-12 shrink-0 flex-col items-center gap-1 pt-1">
-          {showDate ? (
-            <>
-              <span className="font-display text-4xl font-medium tabular-nums leading-none tracking-tight text-foreground">
-                {date.getDate()}
-              </span>
-              <span className="text-xs font-medium text-muted-foreground">
-                {weekday}
-              </span>
-            </>
-          ) : null}
-          <span
-            className="flex size-9 items-center justify-center rounded-full bg-muted text-muted-foreground"
-            aria-hidden
-          >
-            <History className="size-4" />
-          </span>
-          <span className="text-xs font-medium text-muted-foreground">
-            {t("kicker")}
-          </span>
-        </div>
-
-        <div className="-mx-1 min-w-0 overflow-hidden rounded-xl">
-          <div className="flex items-start gap-1">
-            <button
-              type="button"
-              onClick={() => onEdit(memory)}
-              className="min-w-0 flex-1 space-y-1 px-1 pb-2 pt-1 text-left"
-              aria-label={t("editNamed", { label: label || t("untitled") })}
-            >
-              <h2 className="font-display text-[1.375rem] font-medium italic leading-snug tracking-[-0.01em]">
-                {label || t("untitled")}
-              </h2>
-              {text ? (
-                <p className="whitespace-pre-wrap font-display text-[1.0625rem] leading-relaxed text-foreground/75">
-                  {text}
-                </p>
-              ) : null}
-            </button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="smIcon"
-              onClick={() => onTrash(memory)}
-              className="mr-1 mt-1.5 shrink-0 text-muted-foreground"
-              title={t("trash")}
-              aria-label={t("trash")}
-            >
-              <Trash2 className="size-3.5" aria-hidden />
-            </Button>
-          </div>
-
-          {photoPaths.length > 0 ? (
-            <div className="px-1 pb-2">
-              <JournalArchivePhotoGrid photoPaths={photoPaths} />
-            </div>
-          ) : null}
-        </div>
+    <article className="recollection">
+      <Button
+        variant="bare"
+        className="memory-text"
+        onClick={() => onEdit(memory)}
+      >
+        <strong>{label || t("kicker")}</strong>
+        <span>{text}</span>
+      </Button>
+      <Button
+        variant="ghost"
+        size="iconRoundMd"
+        className="absolute right-0 top-2 text-muted-foreground"
+        onClick={() => onTrash(memory)}
+        aria-label={t("trash")}
+      >
+        <Trash2 size={15} />
+      </Button>
+      <div className="record-media">
+        <JournalArchivePhotoGrid
+          photoPaths={photoPaths}
+          layout="strip"
+          previewLimit={8}
+        />
       </div>
     </article>
   );
