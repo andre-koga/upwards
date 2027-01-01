@@ -25,7 +25,7 @@ export default function JournalArchivePhotoGrid({
    * as the day's clip: one photo whole, two side by side, three or more as a
    * large photo with two stacked beside it.
    */
-  layout?: "grid" | "banner";
+  layout?: "grid" | "banner" | "strip";
 }) {
   const banner = layout === "banner";
   const previewLimit = previewLimitProp ?? (banner ? 3 : 2);
@@ -68,7 +68,7 @@ export default function JournalArchivePhotoGrid({
       <div
         ref={viewportRef}
         className={cn(
-          "grid gap-1.5",
+          layout === "strip" ? "contents" : "grid gap-1.5",
           banner
             ? cn(
                 "aspect-[2/1] overflow-hidden rounded-3xl",
@@ -98,15 +98,17 @@ export default function JournalArchivePhotoGrid({
               }}
               className={cn(
                 "relative overflow-hidden bg-muted",
-                banner
-                  ? cn(
-                      "h-full min-h-0 rounded-md",
-                      previewPaths.length >= 3 && index === 0 && "row-span-2"
-                    )
-                  : cn(
-                      "rounded-lg",
-                      singlePreview ? "aspect-[2/1]" : "aspect-square"
-                    )
+                layout === "strip"
+                  ? "aspect-square rounded-[10px]"
+                  : banner
+                    ? cn(
+                        "h-full min-h-0 rounded-md",
+                        previewPaths.length >= 3 && index === 0 && "row-span-2"
+                      )
+                    : cn(
+                        "rounded-lg",
+                        singlePreview ? "aspect-[2/1]" : "aspect-square"
+                      )
               )}
               aria-label={
                 isOverflowTile

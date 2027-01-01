@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { memo } from "react";
 import { Check } from "lucide-react";
 import type { ReactNode } from "react";
@@ -28,8 +29,8 @@ function TaskCheckbox({
   disabled = false,
 }: TaskCheckboxProps) {
   const isInteractive = isToday && !disabled;
-  const actionLabel =
-    title ?? (isComplete ? "Mark incomplete" : "Mark complete");
+  const { t } = useTranslation("today");
+  const actionLabel = title ?? t(isComplete ? "undoCheck" : "check");
 
   // The empty and done states share the pill so every row's check lines up.
   // The fixed-width slot keeps every row's name on the same line.

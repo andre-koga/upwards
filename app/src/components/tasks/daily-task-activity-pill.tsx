@@ -37,6 +37,7 @@ export default function DailyTaskActivityPill({
   return (
     <ActivityPill
       name={getActivityDisplayName(activity, group)}
+      groupLabel={group?.name}
       color={groupColor}
       elapsedMs={timeSpent}
       isRunning={isCurrentActivity}

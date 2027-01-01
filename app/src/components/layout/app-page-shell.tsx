@@ -10,7 +10,7 @@ interface AppPageShellProps {
    * serif title, a small rule, and an italic subtitle, all centered.
    */
   align?: "start" | "center";
-  /** Overrides the default vertical rhythm (`space-y-6 px-2 py-4 pb-24 md:p-4 md:pb-24`). */
+  /** Overrides the default vertical rhythm (`library-page space-y-6`). */
   className?: string;
   children: ReactNode;
 }
@@ -31,22 +31,20 @@ export function AppPageShell({
 }: AppPageShellProps) {
   const centered = align === "center";
   return (
-    <div className={cn("space-y-6 px-2 py-4 pb-24 md:p-4 md:pb-24", className)}>
+    <div className={cn("library-page space-y-6", className)}>
       <header
         className={cn(
           centered
             ? "relative flex flex-col items-center px-4 pb-3 pt-6 text-center"
             : actions
               ? "flex items-center justify-between gap-3 pt-1"
-              : "space-y-1.5 px-2 pt-1 md:px-0"
+              : "space-y-1.5"
         )}
       >
         <h1
           className={cn(
             "font-display font-medium tracking-[-0.02em]",
-            centered
-              ? "text-[2.5rem] leading-[1.1]"
-              : "text-[1.875rem] leading-[1.2]"
+            centered ? "text-[2.5rem] leading-[1.1]" : "library-title"
           )}
         >
           {title}

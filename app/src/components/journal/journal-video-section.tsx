@@ -12,6 +12,7 @@ export interface JournalThumbnailSource {
 }
 
 interface JournalVideoSectionProps {
+  compact?: boolean;
   videoSrc: string;
   thumbnail: JournalThumbnailSource | null;
   canPlay: boolean;
@@ -41,6 +42,7 @@ function JournalVideoPlayOverlay({ canPlay }: { canPlay: boolean }) {
 }
 
 export default function JournalVideoSection({
+  compact = false,
   videoSrc,
   thumbnail,
   canPlay,
@@ -72,7 +74,11 @@ export default function JournalVideoSection({
       ref={viewportRef}
       className={cn(
         "relative w-full overflow-hidden rounded-3xl bg-muted ring-1 ring-inset ring-foreground/5",
-        portrait ? "mx-auto aspect-[4/5] max-w-[20rem]" : "aspect-video"
+        compact && !playing
+          ? "aspect-square rounded-[10px]"
+          : portrait
+            ? "mx-auto aspect-[4/5] max-w-[20rem]"
+            : "aspect-video"
       )}
     >
       {playing ? (
@@ -117,7 +123,17 @@ export default function JournalVideoSection({
               </span>
             </div>
           ) : null}
-          <JournalVideoPlayOverlay canPlay={canPlay} />
+          {compact ? (
+            <span className="absolute inset-0 m-auto grid size-[34px] place-items-center rounded-full bg-black/60 text-white">
+              {canPlay ? (
+                <Play className="size-3.5 fill-current" />
+              ) : (
+                <CloudOff className="size-4" />
+              )}
+            </span>
+          ) : (
+            <JournalVideoPlayOverlay canPlay={canPlay} />
+          )}
         </Button>
       ) : null}
     </div>

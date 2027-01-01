@@ -39,6 +39,10 @@ function consumeJournalJumpDate(): Date | null {
 
 export default function TodayPage() {
   const { t } = useTranslation("today");
+  const [placesHost, setPlacesHost] = useState<HTMLDivElement | null>(null);
+  const [actionsHost, setActionsHost] = useState<HTMLDivElement | null>(null);
+  const [projectsOpen, setProjectsOpen] = useState(false);
+  const [memosOpen, setMemosOpen] = useState(false);
   const SWIPE_MIN_DISTANCE_PX = 70;
   const SWIPE_DIRECTION_RATIO = 1.35;
   const SWIPE_FEEDBACK_START_PX = 12;
@@ -224,7 +228,7 @@ export default function TodayPage() {
 
   return (
     <div
-      className="pb-24"
+      className="library-page"
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
@@ -257,11 +261,10 @@ export default function TodayPage() {
         </div>
       )}
 
-      <div
-        data-ios-top-chrome
-        className="sticky top-[var(--ios-status-shield,0px)] z-[var(--z-chrome)] overflow-hidden bg-background/85 backdrop-blur-md"
-      >
+      <div data-ios-top-chrome className="contents">
         <TodayHeader
+          placesRef={setPlacesHost}
+          actionsRef={setActionsHost}
           currentDate={currentDate}
           onDateChange={setCurrentDate}
           onPreviousDay={goToPreviousDay}
@@ -287,10 +290,12 @@ export default function TodayPage() {
         </TodayHeader>
       </div>
 
-      <div className="mx-auto max-w-2xl space-y-12 px-5 pb-8 pt-5 lg:grid lg:max-w-none lg:grid-cols-2 lg:items-start lg:gap-10 lg:space-y-0">
+      <div className="today-columns">
         <div className="min-w-0">
           <GoalMilestoneBanner dateStr={toDateString(currentDate)} />
           <JournalCard
+            placesHost={placesHost}
+            actionsHost={actionsHost}
             key={toDateString(currentDate)}
             currentDate={currentDate}
             journal={journal}
@@ -300,6 +305,9 @@ export default function TodayPage() {
 
         <div className="min-w-0">
           <DailyTasksList
+            onAddActivity={() => setProjectsOpen(true)}
+            memosOpen={memosOpen}
+            onMemosChange={setMemosOpen}
             activities={activities}
             daily={dailyTasks}
             currentDate={currentDate}
@@ -326,6 +334,8 @@ export default function TodayPage() {
       ) : null}
 
       <TodayQuickActions
+        projectsOpen={projectsOpen}
+        setProjectsOpen={setProjectsOpen}
         currentDate={currentDate}
         currentActivityId={dailyTasks.currentActivityId}
         activities={activities}
@@ -333,7 +343,7 @@ export default function TodayPage() {
         onStartActivity={dailyTasks.handleStartActivity}
         onStopActivity={dailyTasks.handleStopActivity}
         onAddManualActivityPeriod={dailyTasks.addManualActivityPeriod}
-        onAddQuickMemo={dailyTasks.createOneTimeTask}
+        onOpenMemos={() => setMemosOpen(true)}
         onTasksDataChanged={() => {
           void refreshTasksData();
         }}

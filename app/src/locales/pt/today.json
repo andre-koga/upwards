@@ -1,4 +1,7 @@
 {
+  "addActivity": "Adicionar atividade",
+  "check": "Marcar como concluída",
+  "undoCheck": "Marcar como pendente",
   "loading": "Carregando...",
   "swipe": {
     "alreadyToday": "Você já está no dia de hoje",
@@ -13,6 +16,7 @@
   },
   "sections": {
     "memos": "Memos",
+    "optional": "Atividades opcionais",
     "forToday": "Para hoje",
     "timeline": "Linha do tempo"
   },
@@ -27,6 +31,7 @@
     "unset": "Desmarcar dia de descanso",
     "set": "Marcar este dia como dia de descanso",
     "active": "Dia de descanso ativo",
+    "short": "Descanso",
     "markAsBreakDay": "Marcar como dia de descanso",
     "helper": "Tarefas incompletas não prejudicam suas sequências."
   },

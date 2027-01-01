@@ -77,7 +77,7 @@ export function SettingsRow({
   children?: ReactNode;
 }) {
   return (
-    <div className={ROW}>
+    <div className={cn(ROW, "flex-wrap")}>
       {Icon ? (
         <span
           className="grid h-8 w-8 shrink-0 place-items-center rounded-[0.625rem] bg-sage/80 text-primary"
@@ -86,7 +86,7 @@ export function SettingsRow({
           <Icon className="h-[17px] w-[17px]" aria-hidden />
         </span>
       ) : null}
-      <div className="min-w-0 flex-1 space-y-0.5">
+      <div className="min-w-0 flex-[1_1_5rem] space-y-0.5">
         {htmlFor ? (
           <Label htmlFor={htmlFor} className={ROW_LABEL}>
             {label}
@@ -101,7 +101,7 @@ export function SettingsRow({
         ) : null}
         {children}
       </div>
-      {control ? <div className="shrink-0">{control}</div> : null}
+      {control ? <div className="ml-auto max-w-full">{control}</div> : null}
     </div>
   );
 }

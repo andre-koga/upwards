@@ -111,6 +111,8 @@ function ArchivedToggle({
 }
 
 interface ActivityGroupsDrawerProps {
+  open: boolean;
+  setOpen: (open: boolean) => void;
   currentActivityId?: string | null;
   activities?: Activity[];
   /** All-time tracked time per activity, plus live open session when running today. */
@@ -146,6 +148,8 @@ interface ActivityGroupsDrawerProps {
  * items fold away at the foot of their list with restore / delete.
  */
 export default function ActivityGroupsDrawer({
+  open,
+  setOpen,
   currentActivityId,
   activities = [],
   getActivityDrawerElapsedMs = () => 0,
@@ -164,10 +168,10 @@ export default function ActivityGroupsDrawer({
 }: ActivityGroupsDrawerProps) {
   const { t } = useTranslation("projects");
   const resolvedTriggerTitle = triggerTitle ?? t("drawer.pickGroupOrActivity");
-  const wide = useMediaQuery("(min-width: 768px)");
+  const wide = useMediaQuery("(min-width: 700px)");
   const [query, setQuery] = useState("");
   const [recentOnly, setRecentOnly] = useState(false);
-  const [open, setOpen] = useState(false);
+
   const [data, setData] = useState<ProjectsData>({
     recent: [],
     active: [],
@@ -286,11 +290,11 @@ export default function ActivityGroupsDrawer({
         <SheetContent
           side={wide ? "right" : "bottom"}
           showCloseButton={false}
-          className="flex max-h-[90dvh] flex-col gap-0 rounded-t-[1.75rem] border-t border-foreground/[0.07] p-0 shadow-xl md:max-h-dvh md:max-w-[30rem] md:rounded-none md:pt-[var(--ios-status-shield,0px)]"
+          className="flex max-h-[90dvh] flex-col gap-0 rounded-t-[1.75rem] border-t border-foreground/[0.07] p-0 shadow-xl min-[700px]:max-h-dvh min-[700px]:max-w-[440px] min-[700px]:rounded-none min-[700px]:pt-[var(--ios-status-shield,0px)]"
           style={{ bottom: bottomInset }}
         >
           <div
-            className="mx-auto mt-3 h-1 w-10 shrink-0 rounded-full bg-foreground/15 md:hidden"
+            className="mx-auto mt-3 h-1 w-10 shrink-0 rounded-full bg-foreground/15 min-[700px]:hidden"
             aria-hidden
           />
 

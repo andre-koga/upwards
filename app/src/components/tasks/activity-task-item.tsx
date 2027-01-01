@@ -117,7 +117,7 @@ function ActivityTaskItem({
   );
 
   return (
-    <div className="flex items-start gap-2">
+    <div className="flex items-start gap-2 pl-1">
       <div className="flex h-10 shrink-0 items-center">
         {isNeverTask ? (
           <Button
@@ -183,13 +183,9 @@ function ActivityTaskItem({
             isToday={canUpdateCount}
             onClick={() => onIncrement(activity.id, target)}
             title={isPaused ? t("taskItem.pausedForDay") : undefined}
-            completeContent={
-              <span className="inline-flex items-center gap-0.5 text-xs font-semibold leading-none">
-                <Flame className="h-3 w-3 fill-current" />
-                <span className="mt-0.5 tabular-nums">{streak}</span>
-              </span>
-            }
+            size="sm"
             className={cn(
+              "relative size-[22px] min-h-[22px] min-w-[22px] border-line-strong after:absolute after:-inset-[11px]",
               (isBreakDay || isPaused) &&
                 (isComplete
                   ? "border-amber-500 bg-amber-500 text-amber-950"

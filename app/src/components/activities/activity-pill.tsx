@@ -15,6 +15,7 @@ export interface ActivityPillProps {
   onManualEntry?: () => void;
   nameTitle?: string;
   nameAriaLabel?: string;
+  groupLabel?: string;
   nameClassName?: string;
   /** When true, renders timer/play as non-interactive display instead of buttons. */
   readOnly?: boolean;
@@ -40,6 +41,7 @@ export default function ActivityPill({
   onManualEntry,
   nameTitle,
   nameAriaLabel,
+  groupLabel,
   nameClassName = "",
   readOnly = false,
   allowNameClickWhenReadOnly = false,
@@ -91,22 +93,41 @@ export default function ActivityPill({
             row ? "rounded-md" : "rounded-none"
           )}
         >
-          <span
-            className={cn(
-              "flex min-h-0 min-w-0 flex-1 items-center gap-2 py-1",
-              row ? "pl-2 pr-2" : "pl-4 pr-4"
-            )}
-          >
-            <span
-              className="h-2 w-2 shrink-0 rounded-full"
-              style={{ backgroundColor: color }}
-            />
-            <span className={cn("min-w-0 flex-1 truncate", nameClassName)}>
-              {name || (
-                <span className="font-normal text-muted-foreground">Name…</span>
-              )}
+          {row && groupLabel ? (
+            <span className="grid min-w-0 gap-0.5 pl-1 text-left">
+              <span
+                className={cn("truncate text-base leading-5", nameClassName)}
+              >
+                {name}
+              </span>
+              <span className="flex min-w-0 items-center gap-1 text-xs font-medium text-muted-foreground">
+                <span
+                  className="size-1.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: color }}
+                />
+                <span className="truncate">{groupLabel}</span>
+              </span>
             </span>
-          </span>
+          ) : (
+            <span
+              className={cn(
+                "flex min-h-0 min-w-0 flex-1 items-center gap-2 py-1",
+                row ? "pl-2 pr-2" : "pl-4 pr-4"
+              )}
+            >
+              <span
+                className="h-2 w-2 shrink-0 rounded-full"
+                style={{ backgroundColor: color }}
+              />
+              <span className={cn("min-w-0 flex-1 truncate", nameClassName)}>
+                {name || (
+                  <span className="font-normal text-muted-foreground">
+                    Name…
+                  </span>
+                )}
+              </span>
+            </span>
+          )}
         </Button>
       </div>
 
@@ -121,7 +142,7 @@ export default function ActivityPill({
               className={cn(
                 "relative h-full shrink-0 shadow-none",
                 row
-                  ? "w-9 rounded-full text-muted-foreground/60"
+                  ? "w-10 rounded-full text-primary"
                   : "-mr-4 w-12 rounded-l-full border-r-0 pr-6"
               )}
               title={t("timer.manualEntry")}
@@ -194,9 +215,7 @@ export default function ActivityPill({
                 <Play
                   className={cn(
                     "h-3.5 w-3.5 shrink-0 translate-x-px",
-                    row
-                      ? "fill-muted-foreground text-muted-foreground"
-                      : "fill-secondary-foreground"
+                    row ? "text-primary" : "fill-secondary-foreground"
                   )}
                 />
               )}

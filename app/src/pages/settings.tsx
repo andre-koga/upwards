@@ -9,6 +9,7 @@ import { GeneralSettingsGroup } from "@/components/settings/appearance-card";
 import { HolidaysCard } from "@/components/settings/holidays-card";
 import { PrivacyOptInsCard } from "@/components/settings/privacy-opt-ins-card";
 import { AuthCard } from "@/components/settings/auth-card";
+import { AppRefreshActions } from "@/components/pwa/app-refresh-actions";
 import { SyncCard } from "@/components/settings/sync-card";
 import { AiCard } from "@/components/settings/ai-card";
 import { isNativeBuild } from "@/lib/platform/native";
@@ -120,7 +121,6 @@ export default function SettingsPage() {
   return (
     <AppPageShell
       title={t("page.title")}
-      subtitle={t("page.subtitle")}
       className="mx-auto max-w-2xl space-y-6"
     >
       <div
@@ -146,6 +146,7 @@ export default function SettingsPage() {
             {t("page.tagline")}
           </p>
         </div>
+        {isAuthed && <AppRefreshActions layout="compact" />}
       </div>
       <div className="relative">
         <Search
@@ -155,7 +156,7 @@ export default function SettingsPage() {
         />
         <Input
           type="search"
-          className="h-11 rounded-full border-transparent bg-muted/70 pl-10"
+          className="h-11 rounded-xl border-transparent bg-card pl-10"
           aria-label={t("index.search")}
           placeholder={t("index.search")}
           value={query}

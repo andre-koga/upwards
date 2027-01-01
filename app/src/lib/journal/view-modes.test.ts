@@ -23,7 +23,8 @@ function entry(date: string, over: Partial<JournalEntry> = {}): JournalEntry {
 }
 
 describe("parseJournalView", () => {
-  it("accepts the four views and falls back to the feed", () => {
+  it("accepts the journal views and falls back to the feed", () => {
+    expect(parseJournalView("memories")).toBe("memories");
     expect(parseJournalView("calendar")).toBe("calendar");
     expect(parseJournalView("map")).toBe("map");
     expect(parseJournalView("gallery")).toBe("gallery");
