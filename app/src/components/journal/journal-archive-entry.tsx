@@ -1,4 +1,4 @@
-import { Heart, MapPin, Video } from "lucide-react";
+import { Heart, MapPin } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { CSSProperties } from "react";
 import type { JournalEntry } from "@/lib/db/types";
@@ -6,6 +6,7 @@ import { normalizeJournalLocationRoute } from "@/lib/journal";
 import { fromDateString } from "@/lib/time-utils";
 import { getActiveLocaleTag } from "@/lib/i18n";
 import JournalArchivePhotoGrid from "./journal-archive-photos";
+import { JournalEntryClip } from "./journal-entry-media";
 import JournalEditedNote from "./journal-edited-note";
 import type { RevisionSummary } from "@/lib/journal/revisions";
 import { ArchiveStamps, type DayMark } from "./archive-stamps";
@@ -40,6 +41,8 @@ export default function JournalArchiveEntry({
     entry.location ?? { locations: [] }
   ).locations;
   const favorite = entry.is_bookmarked;
+  const hasClip =
+    clipEnabled && Boolean(entry.video_path || entry.video_thumbnail);
   const tilt = (((Date.parse(entry.entry_date) / 86400000) % 5) - 2) * 0.55;
   const choose = () => onSelect(entry.entry_date);
   return (
@@ -53,7 +56,6 @@ export default function JournalArchiveEntry({
       style={
         {
           "--card-tilt": tilt.toFixed(2) + "deg",
-          "--photo-tilt": (tilt * 1.4).toFixed(2) + "deg",
         } as CSSProperties
       }
     >
@@ -99,28 +101,14 @@ export default function JournalArchiveEntry({
           )}
         </span>
       </Button>
-      {photos.length > 0 ? (
-        <div className="print">
-          <JournalArchivePhotoGrid
-            layout="strip"
-            previewLimit={1}
-            photoPaths={photos.slice(0, 1)}
-          />
-        </div>
-      ) : clipEnabled && (entry.video_path || entry.video_thumbnail) ? (
-        <Button
-          variant="bare"
-          className="print"
-          onClick={choose}
-          aria-label={t("archive.openVideo")}
-        >
-          {entry.video_thumbnail ? (
-            <img alt="" src={entry.video_thumbnail} />
-          ) : (
-            <Video aria-hidden />
+      {(hasClip || photos.length > 0) && (
+        <div className={cn("archive-entry-media", hasClip && "has-clip")}>
+          {hasClip && <JournalEntryClip entry={entry} />}
+          {photos.length > 0 && (
+            <JournalArchivePhotoGrid layout="banner" photoPaths={photos} />
           )}
-        </Button>
-      ) : null}
+        </div>
+      )}
       {revisions && (
         <div className="col-start-2">
           <JournalEditedNote
