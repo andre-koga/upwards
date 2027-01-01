@@ -556,7 +556,6 @@ html.ios-standalone [data-ios-top-chrome] {
 }
 @media (width < 700px) {
   .today-columns > :first-child {
-    border-bottom: 1px solid hsl(var(--line-strong) / 0.3);
     padding-bottom: 8px;
   }
   .today-columns {
@@ -619,8 +618,8 @@ html.ios-standalone [data-ios-top-chrome] {
     serif;
   letter-spacing: -0.035em;
 }
-.project-disclosure {
-  border-bottom: 1px solid hsl(var(--line-strong) / 0.3);
+.project-disclosure[open] {
+  padding-bottom: 8px;
 }
 .project-disclosure > summary {
   display: flex;
