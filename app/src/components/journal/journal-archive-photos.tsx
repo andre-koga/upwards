@@ -68,19 +68,20 @@ export default function JournalArchivePhotoGrid({
       <div
         ref={viewportRef}
         className={cn(
-          layout === "strip" ? "contents" : "grid gap-1.5",
-          banner
-            ? cn(
-                "aspect-[2/1] overflow-hidden rounded-3xl",
-                previewPaths.length >= 3
-                  ? "grid-cols-[2fr_1fr] grid-rows-2"
-                  : previewPaths.length === 2
-                    ? "grid-cols-2"
-                    : "grid-cols-1"
-              )
-            : singlePreview
-              ? "grid-cols-1"
-              : "grid-cols-2"
+          layout === "strip" ? "day-photos" : "grid gap-1.5",
+          layout !== "strip" &&
+            (banner
+              ? cn(
+                  "aspect-[2/1] overflow-hidden rounded-3xl",
+                  previewPaths.length >= 3
+                    ? "grid-cols-[2fr_1fr] grid-rows-2"
+                    : previewPaths.length === 2
+                      ? "grid-cols-2"
+                      : "grid-cols-1"
+                )
+              : singlePreview
+                ? "grid-cols-1"
+                : "grid-cols-2")
         )}
       >
         {previewPaths.map((path, index) => {

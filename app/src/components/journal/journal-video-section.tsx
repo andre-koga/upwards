@@ -12,7 +12,6 @@ export interface JournalThumbnailSource {
 }
 
 interface JournalVideoSectionProps {
-  compact?: boolean;
   videoSrc: string;
   thumbnail: JournalThumbnailSource | null;
   canPlay: boolean;
@@ -21,28 +20,7 @@ interface JournalVideoSectionProps {
   onOpen?: () => void;
 }
 
-function JournalVideoPlayOverlay({ canPlay }: { canPlay: boolean }) {
-  const { t } = useTranslation("journal");
-  return (
-    <>
-      <span
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/45 to-transparent"
-        aria-hidden
-      />
-      <span className="absolute bottom-3 left-3 inline-flex h-8 items-center gap-1.5 rounded-full bg-black/35 pl-2.5 pr-3 text-[0.8125rem] font-medium text-white backdrop-blur-md">
-        {canPlay ? (
-          <Play className="h-3.5 w-3.5 fill-white" aria-hidden />
-        ) : (
-          <CloudOff className="h-3.5 w-3.5" aria-hidden />
-        )}
-        {t("versions.clip")}
-      </span>
-    </>
-  );
-}
-
 export default function JournalVideoSection({
-  compact = false,
   videoSrc,
   thumbnail,
   canPlay,
@@ -74,11 +52,9 @@ export default function JournalVideoSection({
       ref={viewportRef}
       className={cn(
         "relative w-full overflow-hidden rounded-3xl bg-muted ring-1 ring-inset ring-foreground/5",
-        compact && !playing
-          ? "aspect-square rounded-[10px]"
-          : portrait
-            ? "mx-auto aspect-[4/5] max-w-[20rem]"
-            : "aspect-video"
+        playing && portrait
+          ? "mx-auto aspect-[4/5] max-w-[20rem]"
+          : "aspect-video rounded-[15px]"
       )}
     >
       {playing ? (
@@ -123,17 +99,13 @@ export default function JournalVideoSection({
               </span>
             </div>
           ) : null}
-          {compact ? (
-            <span className="absolute inset-0 m-auto grid size-[34px] place-items-center rounded-full bg-black/60 text-white">
-              {canPlay ? (
-                <Play className="size-3.5 fill-current" />
-              ) : (
-                <CloudOff className="size-4" />
-              )}
-            </span>
-          ) : (
-            <JournalVideoPlayOverlay canPlay={canPlay} />
-          )}
+          <span className="absolute inset-0 m-auto grid size-[34px] place-items-center rounded-full bg-black/60 text-white">
+            {canPlay ? (
+              <Play className="size-3.5 fill-current" />
+            ) : (
+              <CloudOff className="size-4" />
+            )}
+          </span>
         </Button>
       ) : null}
     </div>

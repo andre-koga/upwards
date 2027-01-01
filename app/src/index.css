@@ -506,13 +506,53 @@ html.ios-standalone [data-ios-top-chrome] {
   background-color: #aad3df;
 }
 
-.day-media {
+.day-photos {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
 }
-.day-media > div:has(> video) {
-  grid-column: 1 / -1;
+.day-photos > button {
+  position: relative;
+  grid-column: span 2;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  aspect-ratio: 4/5;
+  overflow: hidden;
+  padding: 0;
+  border-radius: 12px;
+}
+.day-photos
+  > button:is(
+    :nth-last-child(2):nth-child(3n + 1),
+    :nth-last-child(2):nth-child(3n + 1) + button
+  ),
+.day-photos:has(> button:last-child:nth-child(3n + 4))
+  > button:nth-last-child(-n + 4) {
+  grid-column: span 3;
+  aspect-ratio: 1;
+}
+.day-photos > button:only-child {
+  grid-column: 1/-1;
+  aspect-ratio: 3/2;
+  max-height: 380px;
+}
+.day-photos > button > :is(img, .print) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.day-media,
+.record-media {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.record-media:not(:empty) {
+  margin-top: 14px;
 }
 @media (width < 700px) {
   .today-columns > :first-child {

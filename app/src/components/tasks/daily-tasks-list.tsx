@@ -19,7 +19,6 @@ import ManualTimeEntryDialog from "./manual-time-entry-dialog";
 import { ArchivedMemosDialog } from "./archived-memos-dialog";
 
 import { getActiveLocaleTag } from "@/lib/i18n";
-import { activityTracksTime, getActivityDisplayName } from "@/lib/activity";
 import { Archive, Plus, Moon, Check } from "lucide-react";
 import { TodayFocusNote } from "@/components/goals/goal-milestones";
 import { SleepingSun } from "@/components/ui/keepsake-art";
@@ -155,7 +154,6 @@ export default function DailyTasksList({
     (activity) =>
       (taskCounts[activity.id] || 0) >= (activity.completion_target ?? 1)
   ).length;
-  const [chooseManual, setChooseManual] = useState(false);
   const [confirmBreak, setConfirmBreak] = useState(false);
   const credit = progressItems.reduce(
     (sum, a) =>
@@ -263,7 +261,6 @@ export default function DailyTasksList({
         name: daily.lookupGroupById.get(session.groupId)?.name ?? session.name,
       });
   }
-  const manualOptions = !isToday ? activities.filter(activityTracksTime) : [];
   const drawerClass = cn(
     "overflow-y-auto border-0 bg-card pb-[calc(32px+var(--app-safe-bottom))] shadow-none [&>button:last-child]:text-primary",
     wide
@@ -366,30 +363,6 @@ export default function DailyTasksList({
         </SheetContent>
       </Sheet>
 
-      <Sheet open={chooseManual} onOpenChange={setChooseManual}>
-        <SheetContent
-          side={wide ? "right" : "bottom"}
-          className={drawerClass}
-          aria-describedby={undefined}
-        >
-          <SheetTitle className="drawer-heading mb-4 pr-11">
-            {t("logTime")}
-          </SheetTitle>
-          {manualOptions.map((a) => (
-            <Button
-              key={a.id}
-              variant="ghost"
-              className="h-auto min-h-11 w-full justify-start whitespace-normal text-left"
-              onClick={() => {
-                setChooseManual(false);
-                setManualEntryActivityId(a.id);
-              }}
-            >
-              {getActivityDisplayName(a, getGroup(a))}
-            </Button>
-          ))}
-        </SheetContent>
-      </Sheet>
       <Sheet open={confirmBreak} onOpenChange={setConfirmBreak}>
         <SheetContent side={wide ? "right" : "bottom"} className={drawerClass}>
           <SheetTitle className="mb-4 flex min-h-11 items-center pr-11 font-display text-[25px] font-medium leading-[1.1] tracking-[-0.02em]">
@@ -600,16 +573,6 @@ export default function DailyTasksList({
               </span>
             ))}
           </div>
-          {manualOptions.length > 0 && (
-            <Button
-              variant="secondary"
-              className="h-11 rounded-full bg-sage text-primary"
-              onClick={() => setChooseManual(true)}
-            >
-              <Plus aria-hidden />
-              {t("logTime")}
-            </Button>
-          )}
           <div>
             {sessions.length > 0 && (
               <div className="mb-2 mt-5 flex items-center justify-between">
