@@ -73,11 +73,14 @@ export function ReelDialog({ entries }: { entries: JournalEntry[] }) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button
-          variant="outline"
-          className="h-10 rounded-full bg-primary/10 text-primary"
+          variant="ghost"
+          className="h-11 rounded-full px-3 text-muted-foreground"
+          aria-label={t("reel.title")}
+          title={t("reel.title")}
         >
           <Clapperboard size={16} />
-          {t("reel.title")}
+          <span className="sm:hidden">{t("reel.shortTitle")}</span>
+          <span className="hidden sm:inline">{t("reel.title")}</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="grid-cols-[minmax(0,1fr)] p-4 sm:max-w-lg sm:p-6">

@@ -35,7 +35,7 @@ export function AppPageShell({
       <header
         className={cn(
           centered
-            ? "flex flex-col items-center px-4 pb-3 pt-6 text-center"
+            ? "relative flex flex-col items-center px-4 pb-3 pt-6 text-center"
             : actions
               ? "flex items-center justify-between gap-3 pt-1"
               : "space-y-1.5 px-2 pt-1 md:px-0"
@@ -51,7 +51,12 @@ export function AppPageShell({
         >
           {title}
         </h1>
-        {actions}
+        {actions &&
+          (centered ? (
+            <div className="absolute right-0 top-6">{actions}</div>
+          ) : (
+            actions
+          ))}
         {centered ? (
           <span className="mb-4 mt-4 h-px w-10 bg-foreground/25" aria-hidden />
         ) : null}

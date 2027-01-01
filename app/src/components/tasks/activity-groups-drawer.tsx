@@ -319,28 +319,23 @@ export default function ActivityGroupsDrawer({
               <X size={18} />
             </Button>
           </header>
-          <div className="space-y-3 px-5 pb-4">
+          <div className="flex items-center gap-2 px-5 pb-4">
             <Input
               type="search"
-              className="h-11 rounded-full bg-card"
+              className="h-11 min-w-0 flex-1 rounded-full bg-card"
               placeholder={t("find.search")}
               aria-label={t("find.search")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
-            <div className="flex gap-2">
-              {[false, true].map((recent) => (
-                <Button
-                  key={String(recent)}
-                  className="h-10 flex-1 rounded-full"
-                  aria-pressed={recentOnly === recent}
-                  variant={recentOnly === recent ? "default" : "outline"}
-                  onClick={() => setRecentOnly(recent)}
-                >
-                  {t(recent ? "find.recent" : "find.all")}
-                </Button>
-              ))}
-            </div>
+            <Button
+              className="h-11 shrink-0 rounded-full"
+              aria-pressed={recentOnly}
+              variant={recentOnly ? "default" : "ghost"}
+              onClick={() => setRecentOnly((recent) => !recent)}
+            >
+              {t("find.recent")}
+            </Button>
           </div>
 
           <div className="min-h-0 flex-1 space-y-7 overflow-y-auto px-4 pb-10">
@@ -401,7 +396,7 @@ export default function ActivityGroupsDrawer({
                     </Button>
                   </div>
 
-                  <div className="divide-y divide-foreground/[0.07] overflow-hidden rounded-2xl border bg-card">
+                  <div className="divide-y divide-foreground/[0.07] overflow-hidden rounded-2xl bg-muted/45">
                     {live.length === 0 ? (
                       <Button
                         type="button"

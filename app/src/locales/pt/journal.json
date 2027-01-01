@@ -274,6 +274,7 @@
     "read": "Ler registro"
   },
   "reel": {
+    "shortTitle": "1SE",
     "title": "Filme 1SE",
     "hint": "Mantém o áudio original. Os vídeos aparecem em ordem cronológica. Mantenha o Upwards aberto durante a exportação.",
     "fromDate": "De",

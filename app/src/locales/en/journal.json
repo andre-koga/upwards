@@ -274,6 +274,7 @@
     "read": "Read entry"
   },
   "reel": {
+    "shortTitle": "1SE",
     "title": "1SE film",
     "hint": "Keeps the original sound. Videos play oldest first. Keep Upwards open during export.",
     "fromDate": "From",
