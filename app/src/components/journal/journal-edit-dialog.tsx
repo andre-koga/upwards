@@ -362,12 +362,12 @@ export default function JournalEditDialog({
                 className="hidden"
                 onChange={handlePhotoFilesChange}
               />
-              <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-2">
                 <strong className="text-lg">
                   {t("photosHeading")} · {photoCount}/{MAX_PHOTOS}
                 </strong>
                 <FormControlButton
-                  className="w-auto shrink-0 border-0 bg-transparent px-0 text-primary"
+                  className="w-auto shrink-0 border-0 bg-transparent px-3 text-primary [&_svg]:text-primary"
                   onClick={() => photoInputRef.current?.click()}
                   disabled={
                     uploadingVideo || uploadingPhotos || !canAddMorePhotos
@@ -434,7 +434,7 @@ export default function JournalEditDialog({
                 </div>
               )}
               {clipEnabled && (
-                <div className="flex items-center gap-2 border-t border-border pt-2">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-2">
                   <strong className="mr-auto text-lg">
                     {t("clipHeading")}
                   </strong>
@@ -453,7 +453,7 @@ export default function JournalEditDialog({
                   ) : null}
                   {clipEnabled ? (
                     <FormControlButton
-                      className="w-auto border-0 bg-transparent px-0 text-primary"
+                      className="w-auto shrink-0 border-0 bg-transparent px-3 text-primary [&_svg]:text-primary"
                       onClick={() => fileInputRef.current?.click()}
                       disabled={uploadingVideo || uploadingPhotos}
                       title={
