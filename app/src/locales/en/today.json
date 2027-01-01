@@ -1,4 +1,7 @@
 {
+  "addActivity": "Add activity",
+  "check": "Mark complete",
+  "undoCheck": "Mark incomplete",
   "loading": "Loading...",
   "swipe": {
     "alreadyToday": "Already on today",
@@ -13,6 +16,7 @@
   },
   "sections": {
     "memos": "Memos",
+    "optional": "Optional activities",
     "forToday": "For today",
     "timeline": "Timeline"
   },
@@ -27,6 +31,7 @@
     "unset": "Unset break day",
     "set": "Mark this day as break day",
     "active": "Break Day Active",
+    "short": "Break day",
     "markAsBreakDay": "Mark as Break Day",
     "helper": "Incomplete tasks won't affect streaks."
   },

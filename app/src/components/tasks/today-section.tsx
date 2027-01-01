@@ -30,10 +30,10 @@ export function TodaySection({
     <section className={cn("space-y-3", className)}>
       <div className="space-y-1.5">
         <header className="flex min-h-9 items-baseline gap-2.5">
-          <h2 className="font-display text-[1.3125rem] font-medium leading-tight tracking-[-0.01em]">
+          <h2 className="font-display text-[25px] font-medium leading-tight tracking-[-0.01em]">
             {label}
           </h2>
-          {meta ? (
+          {meta && progress == null ? (
             <span className="text-[0.8125rem] tabular-nums text-muted-foreground">
               {meta}
             </span>
@@ -43,14 +43,22 @@ export function TodaySection({
           ) : null}
         </header>
         {typeof progress === "number" ? (
-          <div
-            className="h-[3px] overflow-hidden rounded-full bg-foreground/[0.07]"
-            aria-hidden
-          >
+          <div className="space-y-1.5">
+            <div className="flex justify-between text-sm font-semibold text-muted-foreground">
+              {meta}
+              <strong className="text-primary">
+                {Math.round(progress * 100)}%
+              </strong>
+            </div>
             <div
-              className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out"
-              style={{ width: `${Math.round(Math.min(1, progress) * 100)}%` }}
-            />
+              className="h-[7px] overflow-hidden rounded-full bg-sage"
+              aria-hidden
+            >
+              <div
+                className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out"
+                style={{ width: `${Math.round(Math.min(1, progress) * 100)}%` }}
+              />
+            </div>
           </div>
         ) : null}
       </div>
@@ -67,5 +75,9 @@ export function TodayRow({
   className?: string;
   children: ReactNode;
 }) {
-  return <div className={cn("py-1", className)}>{children}</div>;
+  return (
+    <div className={cn("border-b border-line-strong/30 py-2", className)}>
+      {children}
+    </div>
+  );
 }

@@ -1,13 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import {
-  Calendar,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Plus,
-} from "lucide-react";
+import { Calendar, Check, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -73,7 +67,11 @@ function formatEffort(day: GoalProgressDay): string {
     const h = Math.floor(day.seconds / 3600);
     const m = Math.floor(day.seconds / 60) % 60;
     const s = day.seconds % 60;
-    const dur = [h ? `${h}h` : "", m ? `${m}m` : "", !h && !m && s ? `${s}s` : ""]
+    const dur = [
+      h ? `${h}h` : "",
+      m ? `${m}m` : "",
+      !h && !m && s ? `${s}s` : "",
+    ]
       .filter(Boolean)
       .join(" ");
     if (dur) parts.push(dur);
@@ -272,14 +270,10 @@ export function GoalsPanel() {
         disabled={full}
         onClick={() => setEditing({ period })}
         aria-label={
-          full
-            ? t("goals.finishFirst")
-            : t("goals.addFor", { period: label })
+          full ? t("goals.finishFirst") : t("goals.addFor", { period: label })
         }
         title={
-          full
-            ? t("goals.finishFirst")
-            : t("goals.addFor", { period: label })
+          full ? t("goals.finishFirst") : t("goals.addFor", { period: label })
         }
         className="h-9 w-9 shrink-0 rounded-full bg-sage text-primary disabled:opacity-40"
       >
@@ -295,7 +289,8 @@ export function GoalsPanel() {
 
   return (
     <div className="space-y-2">
-      <div className="flex justify-end px-1">
+      <div className="flex items-center justify-between gap-2 pb-4">
+        <h1 className="library-title">{t("title")}</h1>
         <Button
           type="button"
           variant="ghost"
@@ -312,7 +307,9 @@ export function GoalsPanel() {
         type="button"
         variant="bare"
         onClick={() =>
-          focusGoal ? setTrailGoal(focusGoal) : setEditing({ period: currentMonth })
+          focusGoal
+            ? setTrailGoal(focusGoal)
+            : setEditing({ period: currentMonth })
         }
         className="flex h-auto w-full items-center justify-between gap-3 rounded-2xl px-1 pb-5 pt-2 text-left"
         style={{
@@ -738,7 +735,9 @@ export function GoalsPanel() {
           allGoals={goals}
           activities={activities}
           onClose={() => setEditing(null)}
-          onCelebrate={(g, effortDays) => setCelebrating({ goal: g, effortDays })}
+          onCelebrate={(g, effortDays) =>
+            setCelebrating({ goal: g, effortDays })
+          }
         />
       ) : null}
 
@@ -889,7 +888,11 @@ function GoalEditorDialog({
         : formatMonthLabel(period);
 
   const parentTarget =
-    period === "long" ? null : period.length === 7 ? period.slice(0, 4) : "long";
+    period === "long"
+      ? null
+      : period.length === 7
+        ? period.slice(0, 4)
+        : "long";
   const parentOptions = parentTarget
     ? allGoals.filter((g) => g.period === parentTarget)
     : [];

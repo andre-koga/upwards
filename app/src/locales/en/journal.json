@@ -1,4 +1,10 @@
 {
+  "favoritesOnly": "Favorites only",
+  "memoriesTab": "Memories",
+  "recorded": "Day recorded",
+  "dayOf": "of",
+  "reflectionPrompt": "What do you want to remember?",
+  "editShort": "Edit",
   "editTitle": "Edit journal",
   "titleLabel": "Journal title",
   "titlePlaceholder": "Give this day a title...",
@@ -36,7 +42,7 @@
     "clearSearch": "Clear search",
     "loading": "Loading your journal…",
     "empty": "Nothing in your journal yet",
-    "emptyHelper": "Write a reflection on Today, or add a memory with the + button, and it will show up here.",
+    "emptyHelper": "Write in Today or open Memories and tap + to add a memory.",
     "noResults": "Nothing matches",
     "noResultsHelper": "Try different words, filters, an emoji, or a date.",
     "resultCount_one": "{{count}} moment found",
@@ -62,7 +68,7 @@
     "mapClusterAria": "{{count}} places near {{place}}",
     "views": {
       "label": "Ways to browse your journal",
-      "feed": "Feed",
+      "feed": "Entries",
       "calendar": "Calendar",
       "map": "Map",
       "gallery": "Gallery"

@@ -27,7 +27,7 @@ export function AppRefreshActions({
 }: {
   className?: string;
   /** `rows` renders as rows of a Settings group instead of two buttons. */
-  layout?: "buttons" | "rows";
+  layout?: "buttons" | "rows" | "compact";
 }) {
   const { t } = useTranslation("settings");
   const { isAuthed } = useAuth();
@@ -85,6 +85,27 @@ export function AppRefreshActions({
       : updatePhase === "updating"
         ? t("sync.refresh.updating")
         : t("sync.refresh.checkUpdate");
+
+  if (layout === "compact") {
+    return (
+      <div className="text-right">
+        <Button
+          variant="ghost"
+          className="rounded-full bg-sage px-3 text-primary"
+          onClick={() => void handleSync()}
+          disabled={syncDisabled}
+          aria-busy={syncState.isSyncing}
+        >
+          {syncLabel}
+        </Button>
+        {status && (
+          <p role="status" className="text-xs text-muted-foreground">
+            {status}
+          </p>
+        )}
+      </div>
+    );
+  }
 
   if (layout === "rows") {
     return (

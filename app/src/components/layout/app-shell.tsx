@@ -53,7 +53,7 @@ export function AppShell({ navigation, chrome, children }: AppShellProps) {
         >
           {chrome}
           <div data-app-scroll>
-            <div className="mx-auto w-full max-w-[76rem] pb-[var(--app-tab-bar-h,0px)] lg:px-5 xl:px-8">
+            <div className="mx-auto w-full max-w-[76rem] pb-[var(--app-tab-bar-h,0px)]">
               {children}
             </div>
           </div>

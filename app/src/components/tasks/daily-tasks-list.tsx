@@ -1,3 +1,6 @@
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import AddTaskModal from "./add-task-modal";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { Activity } from "@/lib/db/types";
@@ -8,7 +11,7 @@ import AssignActivityDialog from "./assign-activity-dialog";
 import { useDailyTasks } from "./hooks/use-daily-tasks";
 import ManualTimeEntryDialog from "./manual-time-entry-dialog";
 import { ArchivedMemosDialog } from "./archived-memos-dialog";
-import { Archive } from "lucide-react";
+import { Archive, Plus } from "lucide-react";
 import { TodayFocusNote } from "@/components/goals/goal-milestones";
 import { SleepingSun } from "@/components/ui/keepsake-art";
 import { Button } from "@/components/ui/button";
@@ -38,6 +41,9 @@ import {
 export type DailyTasksState = ReturnType<typeof useDailyTasks>;
 
 interface DailyTasksListProps {
+  onAddActivity: () => void;
+  memosOpen: boolean;
+  onMemosChange: (open: boolean) => void;
   /** Active habits — used for starting new tracking. */
   activities: Activity[];
   /**  */
@@ -48,6 +54,9 @@ interface DailyTasksListProps {
 }
 
 export default function DailyTasksList({
+  onAddActivity,
+  memosOpen,
+  onMemosChange,
   activities,
   daily,
   currentDate,
@@ -55,6 +64,8 @@ export default function DailyTasksList({
   onTasksDataChanged,
 }: DailyTasksListProps) {
   const { t } = useTranslation("today");
+  const { t: nav } = useTranslation("nav");
+  const wide = useMediaQuery("(min-width: 700px)");
   const [assignPeriodId, setAssignPeriodId] = useState<string | null>(null);
   const [assignIntervalMs, setAssignIntervalMs] = useState(0);
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
@@ -232,87 +243,137 @@ export default function DailyTasksList({
 
   return (
     <div className="flex flex-col gap-8">
-      {(oneTimeTasks.length > 0 || isToday) && (
-        <TodaySection
-          label={t("sections.memos")}
-          meta={oneTimeTasks.length > 0 ? oneTimeTasks.length : undefined}
-          aside={
+      <Sheet open={memosOpen} onOpenChange={onMemosChange}>
+        <SheetContent
+          side={wide ? "right" : "bottom"}
+          aria-describedby={undefined}
+          className={cn(
+            "overflow-y-auto bg-background p-6 pb-[calc(24px+var(--app-safe-bottom))]",
+            wide
+              ? "w-[440px] pt-[calc(32px+var(--ios-status-shield,0px))] sm:max-w-[440px]"
+              : "max-h-[90dvh] rounded-t-3xl"
+          )}
+        >
+          <SheetTitle className="sr-only">{t("sections.memos")}</SheetTitle>
+          <TodaySection
+            label={t("sections.memos")}
+            meta={oneTimeTasks.length > 0 ? oneTimeTasks.length : undefined}
+            aside={
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  void loadArchivedMemos();
+                  setArchivedMemosDialogOpen(true);
+                }}
+                className="-mr-2 h-8 gap-1.5 px-2 text-xs font-medium text-muted-foreground"
+                aria-label={t("viewArchivedMemos")}
+              >
+                <Archive className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                {t("archiveButton")}
+              </Button>
+            }
+          >
+            {oneTimeTasks.length === 0 ? (
+              <p className="py-1 text-sm text-muted-foreground">
+                {t("memosEmpty")}
+              </p>
+            ) : null}
+            {oneTimeTasks.map((task) => (
+              <TodayRow key={task.id}>
+                <OneTimeTaskItem
+                  task={task}
+                  isToday={isToday}
+                  onToggle={toggleOneTimeTask}
+                  onDelete={deleteOneTimeTask}
+                  onUpdate={updateOneTimeTask}
+                  onArchive={() => {
+                    void loadOneTimeTasks();
+                    void loadArchivedMemos();
+                  }}
+                />
+              </TodayRow>
+            ))}
+          </TodaySection>
+          <AddTaskModal
+            floating={false}
+            onAdd={daily.createOneTimeTask}
+            triggerLabel={nav("addQuickMemo")}
+            triggerTitle={nav("addQuickMemo")}
+            triggerVariant="ghost"
+            triggerClassName="justify-start px-0 text-primary shadow-none"
+          />
+        </SheetContent>
+      </Sheet>
+
+      <TodaySection
+        label={t("sections.forToday")}
+        meta={
+          !loading && progressItems.length > 0
+            ? t("progress", {
+                done: progressDone,
+                total: progressItems.length,
+              })
+            : undefined
+        }
+        progress={
+          !loading && progressItems.length > 0
+            ? progressDone / progressItems.length
+            : undefined
+        }
+        aside={
+          loading ? null : (
             <Button
               type="button"
-              variant="ghost"
-              size="sm"
+              variant="bare"
               onClick={() => {
-                void loadArchivedMemos();
-                setArchivedMemosDialogOpen(true);
+                void toggleBreakDay();
               }}
-              className="-mr-2 h-8 gap-1.5 px-2 text-xs font-medium text-muted-foreground"
-              aria-label={t("viewArchivedMemos")}
+              className={cn(
+                "h-11 shrink-0 gap-1 rounded-full pl-1.5 pr-3.5 text-sm font-semibold transition-colors",
+                isBreakDay
+                  ? "bg-gold/25 text-gold-text"
+                  : "bg-gold/15 text-gold-text hover:bg-gold/25"
+              )}
+              aria-pressed={isBreakDay}
+              title={isBreakDay ? t("breakDay.unset") : t("breakDay.set")}
             >
-              <Archive className="h-3.5 w-3.5 shrink-0" aria-hidden />
-              {t("archiveButton")}
+              <SleepingSun className="h-7 w-9 shrink-0" />
+              {isBreakDay ? t("breakDay.active") : t("breakDay.short")}
             </Button>
-          }
-        >
-          {oneTimeTasks.length === 0 ? (
-            <p className="py-1 text-sm text-muted-foreground">
-              {t("memosEmpty")}
-            </p>
-          ) : null}
-          {oneTimeTasks.map((task) => (
-            <TodayRow key={task.id}>
-              <OneTimeTaskItem
-                task={task}
-                isToday={isToday}
-                onToggle={toggleOneTimeTask}
-                onDelete={deleteOneTimeTask}
-                onUpdate={updateOneTimeTask}
-                onArchive={() => {
-                  void loadOneTimeTasks();
-                  void loadArchivedMemos();
-                }}
-              />
-            </TodayRow>
-          ))}
-        </TodaySection>
-      )}
+          )
+        }
+      >
+        {loading || !reordering ? null : (
+          <p className="pb-2 text-xs text-muted-foreground">
+            {t("order.reorderHint")}
+          </p>
+        )}
 
-      {(loading || dailyActivities.length > 0) && (
-        <TodaySection
-          label={t("sections.forToday")}
-          meta={
-            !loading && progressItems.length > 0
-              ? t("progress", {
-                  done: progressDone,
-                  total: progressItems.length,
-                })
-              : undefined
-          }
-          progress={
-            !loading && progressItems.length > 0
-              ? progressDone / progressItems.length
-              : undefined
-          }
-          aside={loading ? null : <TodayOrderControls {...orderState} />}
-        >
-          {loading || !reordering ? null : (
-            <p className="pb-2 text-xs text-muted-foreground">
-              {t("order.reorderHint")}
-            </p>
-          )}
-
-          {loading ? null : (
-            <TodayFocusNote
-              dateStr={toDateString(currentDate)}
-              hide={isBreakDay}
-            />
-          )}
-          {loading && (
-            <p className="py-4 text-center text-sm text-muted-foreground">
-              {t("loading")}
-            </p>
-          )}
-          {!loading &&
-            orderedActivities.map((activity) => (
+        {loading ? null : (
+          <TodayFocusNote
+            dateStr={toDateString(currentDate)}
+            hide={isBreakDay}
+          />
+        )}
+        {loading && (
+          <p className="py-4 text-center text-sm text-muted-foreground">
+            {t("loading")}
+          </p>
+        )}
+        {!loading && (
+          <details open={!isBreakDay} className="[&:not([open])]:mb-2">
+            <summary
+              className={
+                isBreakDay
+                  ? "cursor-pointer py-3 text-sm font-semibold text-primary"
+                  : "hidden"
+              }
+            >
+              {t("sections.optional")}
+            </summary>
+            {orderedActivities.map((activity) => (
               <TodayRow key={activity.id}>
                 <ActivityTaskItem
                   activity={activity}
@@ -360,37 +421,26 @@ export default function DailyTasksList({
                 />
               </TodayRow>
             ))}
-
-          <div className="flex items-center justify-between gap-3 pt-3">
-            {isBreakDay ? (
-              <p className="min-w-0 text-xs text-muted-foreground">
-                {t("breakDay.helper")}
-              </p>
-            ) : (
-              <span />
-            )}
-            <Button
-              type="button"
-              variant="bare"
-              onClick={() => {
-                void toggleBreakDay();
-              }}
-              className={cn(
-                "h-10 shrink-0 gap-1 rounded-full pl-1.5 pr-3.5 text-xs font-semibold transition-colors",
-                isBreakDay
-                  ? "bg-gold/25 text-gold-text"
-                  : "bg-gold/15 text-gold-text hover:bg-gold/25"
-              )}
-              aria-pressed={isBreakDay}
-              title={isBreakDay ? t("breakDay.unset") : t("breakDay.set")}
-            >
-              <SleepingSun className="h-7 w-9 shrink-0" />
-              {isBreakDay ? t("breakDay.active") : t("breakDay.markAsBreakDay")}
-            </Button>
-          </div>
-        </TodaySection>
-      )}
-
+          </details>
+        )}
+        {isBreakDay && (
+          <p className="text-sm text-muted-foreground">
+            {t("breakDay.helper")}
+          </p>
+        )}
+        <div className="flex items-center justify-between">
+          <Button
+            variant="ghost"
+            className="h-11 gap-2 px-0 text-primary"
+            onClick={onAddActivity}
+            aria-haspopup="dialog"
+          >
+            <Plus className="size-4" aria-hidden />
+            {t("addActivity")}
+          </Button>
+          <TodayOrderControls {...orderState} />
+        </div>
+      </TodaySection>
       {timelineSessions.length > 0 && (
         <TodaySection
           label={t("sections.timeline")}
@@ -405,6 +455,22 @@ export default function DailyTasksList({
             </span>
           }
         >
+          <div
+            aria-hidden
+            className="mb-3 flex h-2 overflow-hidden rounded-full bg-sage"
+          >
+            {timelineSessions
+              .filter((session) => session.intervalMs > 0)
+              .map((session) => (
+                <span
+                  key={session.id}
+                  style={{
+                    flex: session.intervalMs,
+                    backgroundColor: session.groupColor,
+                  }}
+                />
+              ))}
+          </div>
           <div className="-mx-1.5 space-y-0.5">
             {timelineSessions.map((session) => {
               const isUnknown = !session.groupId;

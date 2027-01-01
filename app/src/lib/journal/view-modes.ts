@@ -1,8 +1,14 @@
 import type { JournalEntry, Memory } from "@/lib/db/types";
 import { memoryRememberedDate, recordMemories } from "./record";
 
-/** The four ways to browse the one record. */
-const JOURNAL_VIEWS = ["feed", "calendar", "map", "gallery"] as const;
+/** The ways to browse the one record. */
+const JOURNAL_VIEWS = [
+  "feed",
+  "memories",
+  "calendar",
+  "map",
+  "gallery",
+] as const;
 export type JournalView = (typeof JOURNAL_VIEWS)[number];
 
 export const DEFAULT_JOURNAL_VIEW: JournalView = "feed";
@@ -101,18 +107,16 @@ export function buildGalleryMonths(
       date,
       (memory.photo_paths ?? [])
         .filter((path) => path.trim())
-        .map(
-          (path): GalleryItem => ({
-            key: `memory:${memory.id}:photo:${path}`,
-            kind: "photo",
-            path,
-            poster: null,
-            entryDate: date,
-            memoryId: memory.id,
-            emoji: null,
-            caption: memory.time_label?.trim() || null,
-          })
-        )
+        .map((path): GalleryItem => ({
+          key: `memory:${memory.id}:photo:${path}`,
+          kind: "photo",
+          path,
+          poster: null,
+          entryDate: date,
+          memoryId: memory.id,
+          emoji: null,
+          caption: memory.time_label?.trim() || null,
+        }))
     );
   }
 

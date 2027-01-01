@@ -1,4 +1,10 @@
 {
+  "favoritesOnly": "Só favoritos",
+  "memoriesTab": "Memórias",
+  "recorded": "Dia registrado",
+  "dayOf": "de",
+  "reflectionPrompt": "O que você quer lembrar?",
+  "editShort": "Editar",
   "editTitle": "Editar diário",
   "titleLabel": "Título do diário",
   "titlePlaceholder": "Dê um título para este dia...",
@@ -36,7 +42,7 @@
     "clearSearch": "Limpar busca",
     "loading": "Carregando seu diário…",
     "empty": "Nada no seu diário ainda",
-    "emptyHelper": "Escreva uma reflexão em Hoje, ou adicione uma memória com o botão +, e ela aparece aqui.",
+    "emptyHelper": "Escreva em Hoje ou abra Memórias e toque em + para adicionar uma memória.",
     "noResults": "Nada encontrado",
     "noResultsHelper": "Tente outras palavras, filtros, um emoji ou uma data.",
     "resultCount_one": "{{count}} momento encontrado",
@@ -62,7 +68,7 @@
     "mapClusterAria": "{{count}} locais perto de {{place}}",
     "views": {
       "label": "Formas de navegar pelo diário",
-      "feed": "Lista",
+      "feed": "Registros",
       "calendar": "Calendário",
       "map": "Mapa",
       "gallery": "Galeria"

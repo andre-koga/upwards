@@ -2,6 +2,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import {
+  CalendarDays,
+  Map as MapIcon,
+  Heart,
   SlidersHorizontal,
   ChevronUp,
   ChevronDown,
@@ -92,7 +95,7 @@ export default function JournalPage() {
   const [jumpMemoryId, setJumpMemoryId] = useState<string | null>(null);
   // The day being read: in the rail at `md`, under the calendar below it.
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  const isWide = useMediaQuery("(min-width: 768px)");
+  const isWide = useMediaQuery("(min-width: 960px)");
   // The view lives in the address, so Back, a reload and a shared link all
   // land on the same view of the record.
   const [searchParams, setSearchParams] = useSearchParams();
@@ -410,63 +413,13 @@ export default function JournalPage() {
   return (
     <AppPageShell
       title={t("archive.title")}
-      subtitle={t("archive.subtitle")}
-      align="center"
-      className="space-y-5 px-3 md:px-4"
-    >
-      <div
-        className={cn(
-          showRail &&
-            "md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start md:gap-x-5 xl:gap-x-8"
-        )}
-      >
-        <div className="min-w-0 space-y-3">
-          <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <div className="relative min-w-0 flex-1">
-                <Search
-                  className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                  aria-hidden
-                />
-                <Input
-                  type="search"
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder={t("browse.search")}
-                  className={cn(
-                    "h-12 rounded-full border-transparent bg-muted/70 pl-11 [&::-webkit-search-cancel-button]:hidden",
-                    searchInput ? "pr-10" : "pr-2"
-                  )}
-                  aria-label={t("archive.searchPlaceholder")}
-                />
-                {searchInput ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 rounded-full"
-                    onClick={() => setSearchInput("")}
-                    title={t("archive.clearSearch")}
-                    aria-label={t("archive.clearSearch")}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                ) : null}
-              </div>
-
-              <Button
-                variant={expanded || structured ? "default" : "outline"}
-                size="iconRoundLg"
-                className="size-12"
-                aria-expanded={expanded}
-                aria-label={t("browse.filters")}
-                onClick={() => setExpanded(!expanded)}
-              >
-                <SlidersHorizontal size={18} />
-              </Button>
+      actions={
+        <div className="flex text-primary">
+          {view === "memories" ? (
+            <>
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 size="icon"
                 className="h-12 w-12 shrink-0 rounded-full"
                 onClick={() =>
@@ -494,284 +447,393 @@ export default function JournalPage() {
                   <Trash2 className="h-4 w-4" aria-hidden />
                 </Button>
               ) : null}
+            </>
+          ) : (
+            view !== "gallery" && (
+              <>
+                <Button
+                  variant="ghost"
+                  size="iconRoundLg"
+                  aria-pressed={filters.bookmarked === "yes"}
+                  aria-label={t("favoritesOnly")}
+                  onClick={() =>
+                    setFilters((prev) => ({
+                      ...prev,
+                      bookmarked: prev.bookmarked === "yes" ? "any" : "yes",
+                    }))
+                  }
+                >
+                  <Heart
+                    className={cn(
+                      "size-5",
+                      filters.bookmarked === "yes" &&
+                        "fill-terracotta text-terracotta"
+                    )}
+                  />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="iconRoundLg"
+                  aria-label={t("archive.views.map")}
+                  aria-pressed={view === "map"}
+                  onClick={() => setView(view === "map" ? "feed" : "map")}
+                >
+                  <MapIcon className="size-5" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="iconRoundLg"
+                  aria-label={t("archive.views.calendar")}
+                  aria-pressed={view === "calendar"}
+                  onClick={() =>
+                    setView(view === "calendar" ? "feed" : "calendar")
+                  }
+                >
+                  <CalendarDays className="size-5" />
+                </Button>
+              </>
+            )
+          )}
+        </div>
+      }
+      className="space-y-5"
+    >
+      <div
+        className={cn(
+          showRail &&
+            "md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:items-start md:gap-x-9"
+        )}
+      >
+        <div className="min-w-0 space-y-3">
+          <Tabs
+            value={view === "map" || view === "calendar" ? "feed" : view}
+            onValueChange={(next) => setView(parseJournalView(next))}
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-border">
+              <TabsList
+                className="h-12 min-w-0 flex-1 rounded-none bg-transparent p-0 [&_button[data-state=active]]:bg-transparent [&_button[data-state=active]]:text-primary [&_button[data-state=active]]:shadow-[inset_0_-2px_currentColor] [&_button]:rounded-none [&_button]:px-1 [&_button]:text-[clamp(11px,3.5vw,14px)] [&_button]:font-semibold"
+                aria-label={t("archive.views.label")}
+              >
+                <TabsTrigger
+                  value="feed"
+                  onClick={() => {
+                    if (view === "calendar" || view === "map") setView("feed");
+                  }}
+                >
+                  {t("archive.views.feed")}
+                </TabsTrigger>
+                <TabsTrigger value="memories">{t("memoriesTab")}</TabsTrigger>
+                <TabsTrigger value="gallery">
+                  {t("archive.views.gallery")}
+                </TabsTrigger>
+              </TabsList>
+              {!loading ? (
+                <div className="shrink-0">
+                  <ReelDialog entries={allEntries} />
+                </div>
+              ) : null}
+            </div>
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <div className="relative min-w-0 flex-1">
+                  <Search
+                    className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden
+                  />
+                  <Input
+                    type="search"
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                    placeholder={t("browse.search")}
+                    className={cn(
+                      "h-12 rounded-xl border-transparent bg-card pl-11 [&::-webkit-search-cancel-button]:hidden",
+                      searchInput ? "pr-10" : "pr-2"
+                    )}
+                    aria-label={t("archive.searchPlaceholder")}
+                  />
+                  {searchInput ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 rounded-full"
+                      onClick={() => setSearchInput("")}
+                      title={t("archive.clearSearch")}
+                      aria-label={t("archive.clearSearch")}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  ) : null}
+                </div>
+
+                <Button
+                  variant={expanded || structured ? "default" : "outline"}
+                  size="iconRoundLg"
+                  className="size-12"
+                  aria-expanded={expanded}
+                  aria-label={t("browse.filters")}
+                  onClick={() => setExpanded(!expanded)}
+                >
+                  <SlidersHorizontal size={18} />
+                </Button>
+              </div>
+
+              {!loading && totalEntries > 0 && expanded ? (
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <JournalArchiveSearchFilters
+                    filters={filters}
+                    onChange={setFilters}
+                    availableYears={availableYears}
+                    entryDates={entryDates}
+                    bookmarkedDates={bookmarkedDates}
+                    className="justify-center gap-2"
+                  />
+                </div>
+              ) : null}
+              {suggestions.length > 0 && (
+                <div
+                  role="group"
+                  aria-label={t("catalog.filter")}
+                  className="flex gap-2 overflow-x-auto pb-1"
+                >
+                  {suggestions.map(({ tag, count }) => (
+                    <Button
+                      key={tag}
+                      variant={term === tag ? "default" : "outline"}
+                      size="sm"
+                      className="h-10 rounded-full"
+                      onClick={() => {
+                        const prefix = searchInput.slice(
+                          0,
+                          searchInput.length - term.length
+                        );
+                        setSearchInput(
+                          term === tag ? prefix.trimEnd() : prefix + tag
+                        );
+                      }}
+                    >
+                      {tag}
+                      <span className="opacity-75">{count}</span>
+                    </Button>
+                  ))}
+                </div>
+              )}
             </div>
 
-            {!loading && totalEntries > 0 && expanded ? (
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                <JournalArchiveSearchFilters
-                  filters={filters}
-                  onChange={setFilters}
-                  availableYears={availableYears}
-                  entryDates={entryDates}
-                  bookmarkedDates={bookmarkedDates}
-                  className="justify-center gap-2"
-                />
+            {!loading && totalEntries > 0 && filtersActive ? (
+              <div className="flex flex-col items-center gap-1 text-center">
+                {totalMatching > 0 ? (
+                  <p className="font-display text-2xl font-medium tracking-tight">
+                    {t("archive.resultCount", { count: totalMatching })}
+                  </p>
+                ) : null}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 rounded-full px-3 text-[0.8125rem] text-muted-foreground"
+                  onClick={() => {
+                    setSearchInput("");
+                    setFilters(DEFAULT_JOURNAL_ARCHIVE_FILTERS);
+                  }}
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden />
+                  {t("archive.filters.clear")}
+                </Button>
               </div>
             ) : null}
-            {suggestions.length > 0 && (
-              <div
-                role="group"
-                aria-label={t("catalog.filter")}
-                className="flex gap-2 overflow-x-auto pb-1"
-              >
-                {suggestions.map(({ tag, count }) => (
-                  <Button
-                    key={tag}
-                    variant={term === tag ? "default" : "outline"}
-                    size="sm"
-                    className="h-10 rounded-full"
-                    onClick={() => {
-                      const prefix = searchInput.slice(
-                        0,
-                        searchInput.length - term.length
-                      );
-                      setSearchInput(
-                        term === tag ? prefix.trimEnd() : prefix + tag
-                      );
-                    }}
-                  >
-                    {tag}
-                    <span className="opacity-75">{count}</span>
-                  </Button>
-                ))}
-              </div>
-            )}
-          </div>
 
-          {!loading && totalEntries > 0 && filtersActive ? (
-            <div className="flex flex-col items-center gap-1 text-center">
-              {totalMatching > 0 ? (
-                <p className="font-display text-2xl font-medium tracking-tight">
-                  {t("archive.resultCount", { count: totalMatching })}
+            {loading ? (
+              <p className="py-10 text-center text-sm text-muted-foreground">
+                {t("archive.loading")}
+              </p>
+            ) : totalEntries === 0 ? (
+              <div className="space-y-2 py-12 text-center">
+                <p className="font-display text-xl font-medium">
+                  {t("archive.empty")}
                 </p>
-              ) : null}
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-8 rounded-full px-3 text-[0.8125rem] text-muted-foreground"
-                onClick={() => {
-                  setSearchInput("");
-                  setFilters(DEFAULT_JOURNAL_ARCHIVE_FILTERS);
-                }}
-              >
-                <X className="h-3.5 w-3.5" aria-hidden />
-                {t("archive.filters.clear")}
-              </Button>
-            </div>
-          ) : null}
-
-          {loading ? (
-            <p className="py-10 text-center text-sm text-muted-foreground">
-              {t("archive.loading")}
-            </p>
-          ) : totalEntries === 0 ? (
-            <div className="space-y-2 py-12 text-center">
-              <p className="font-display text-xl font-medium">
-                {t("archive.empty")}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {t("archive.emptyHelper")}
-              </p>
-            </div>
-          ) : (
-            <Tabs
-              value={view}
-              onValueChange={(next) => setView(parseJournalView(next))}
-            >
-              <div className="flex items-center justify-between gap-2 border-b border-border">
-                <TabsList
-                  className="h-12 min-w-0 flex-1 border-b-0 [&_button]:px-1 [&_button]:text-[13px]"
-                  aria-label={t("archive.views.label")}
-                >
-                  <TabsTrigger value="feed">
-                    {t("archive.views.feed")}
-                  </TabsTrigger>
-                  <TabsTrigger value="calendar">
-                    {t("archive.views.calendar")}
-                  </TabsTrigger>
-                  <TabsTrigger value="map">{t("archive.views.map")}</TabsTrigger>
-                  <TabsTrigger value="gallery">
-                    {t("archive.views.gallery")}
-                  </TabsTrigger>
-                </TabsList>
-                {!loading ? (
-                  <div className="shrink-0">
-                    <ReelDialog entries={allEntries} />
-                  </div>
-                ) : null}
+                <p className="text-sm text-muted-foreground">
+                  {t("archive.emptyHelper")}
+                </p>
               </div>
+            ) : (
+              <>
+                <TabsContent value="feed">
+                  {view === "calendar" ? (
+                    <JournalArchiveCalendar
+                      entries={matchingEntries}
+                      memories={matchingMemories}
+                      selected={selectedDate}
+                      onSelect={setSelectedDate}
+                      renderEntry={renderEntry}
+                      renderMemory={(memory) => renderMemory(memory, false)}
+                      showDetail={!showRail}
+                    />
+                  ) : view === "map" ? (
+                    <JournalArchiveMapView
+                      pins={mapPins}
+                      onSelectCluster={handleWorldMapSelect}
+                    />
+                  ) : totalMatching === 0 ? (
+                    <div className="space-y-2 py-12 text-center">
+                      <p className="font-display text-xl font-medium">
+                        {t("archive.noResults")}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        {t("archive.noResultsHelper")}
+                      </p>
+                    </div>
+                  ) : (
+                    <div
+                      ref={feedRef}
+                      className="space-y-5 [overflow-anchor:none]"
+                    >
+                      <div className="sticky top-[var(--ios-status-shield,0px)] z-20 flex items-center gap-1 border-b bg-background/95 py-1 backdrop-blur-md">
+                        <Button
+                          variant="ghost"
+                          size="iconRoundLg"
+                          disabled={monthIndex === 0}
+                          aria-label={t("browse.newer")}
+                          onClick={() => goToMonth(months[monthIndex - 1].key)}
+                        >
+                          <ChevronUp size={18} />
+                        </Button>
+                        <select
+                          className="h-11 min-w-0 flex-1 appearance-none rounded-lg bg-transparent px-1 text-center font-display text-lg font-medium"
+                          aria-label={t("browse.jump")}
+                          value={months[monthIndex]?.key}
+                          onChange={(e) => goToMonth(e.target.value)}
+                        >
+                          {months.map(({ key }) => (
+                            <option key={key} value={key}>
+                              {formatArchiveMonthLabel(
+                                +key.slice(0, 4),
+                                +key.slice(5)
+                              )}
+                            </option>
+                          ))}
+                        </select>
+                        <Button
+                          variant="ghost"
+                          size="iconRoundLg"
+                          disabled={monthIndex >= months.length - 1}
+                          aria-label={t("browse.older")}
+                          onClick={() => goToMonth(months[monthIndex + 1].key)}
+                        >
+                          <ChevronDown size={18} />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="iconRoundLg"
+                          aria-label={t("browse.latest")}
+                          title={t("browse.latest")}
+                          onClick={() => {
+                            jumpTo(0);
+                            setSelectedDate(months[0]?.date ?? null);
+                            scrollAppToTop();
+                          }}
+                        >
+                          <ArrowUpToLine size={17} />
+                        </Button>
+                      </div>
+                      {first > 0 && (
+                        <Button
+                          variant="outline"
+                          className="w-full"
+                          onClick={() => moveWindow(-1)}
+                        >
+                          {t("browse.moreRecent")}
+                        </Button>
+                      )}
+                      {visibleItems.map((item) => {
+                        if (item.kind === "month") {
+                          return (
+                            <div
+                              key={item.key}
+                              className="scroll-mt-16"
+                              id={"month-" + item.key}
+                            >
+                              <JournalArchiveBanner
+                                variant="month"
+                                month={item.month}
+                                hemisphere={hemisphere}
+                                label={formatArchiveMonthLabel(
+                                  item.year,
+                                  item.month
+                                )}
+                              />
+                            </div>
+                          );
+                        }
+                        if (item.kind === "holiday") {
+                          return (
+                            <JournalArchiveBanner
+                              key={item.key}
+                              variant="holiday"
+                              label={item.name}
+                            />
+                          );
+                        }
+                        if (item.kind === "memory") {
+                          return (
+                            <div
+                              key={item.memory.id}
+                              data-record-date={item.date}
+                            >
+                              {renderMemory(item.memory, true)}
+                            </div>
+                          );
+                        }
+                        return (
+                          <div
+                            key={item.entry.id}
+                            data-record-date={item.entry.entry_date}
+                          >
+                            <JournalMilestoneGroup
+                              dateStr={item.entry.entry_date}
+                            />
+                            {renderEntry(item.entry)}
+                          </div>
+                        );
+                      })}
 
-              <TabsContent value="feed">
-                {totalMatching === 0 ? (
-                  <div className="space-y-2 py-12 text-center">
-                    <p className="font-display text-xl font-medium">
+                      {hasMore ? (
+                        <Button
+                          variant="outline"
+                          className="w-full"
+                          onClick={() => moveWindow(1)}
+                        >
+                          {t("browse.moreOlder")}
+                        </Button>
+                      ) : (
+                        <p className="pb-4 text-center text-xs text-muted-foreground">
+                          {t("archive.end")}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </TabsContent>
+
+                <TabsContent value="memories" className="space-y-5">
+                  {matchingMemories.length ? (
+                    matchingMemories.map((memory) => renderMemory(memory, true))
+                  ) : (
+                    <p className="py-8 text-center text-muted-foreground">
                       {t("archive.noResults")}
                     </p>
-                    <p className="text-sm text-muted-foreground">
-                      {t("archive.noResultsHelper")}
-                    </p>
-                  </div>
-                ) : (
-                  <div
-                    ref={feedRef}
-                    className="space-y-5 [overflow-anchor:none]"
-                  >
-                    <div className="sticky top-[var(--ios-status-shield,0px)] z-20 flex items-center gap-1 border-b bg-background/95 py-1 backdrop-blur-md">
-                      <Button
-                        variant="ghost"
-                        size="iconRoundLg"
-                        disabled={monthIndex === 0}
-                        aria-label={t("browse.newer")}
-                        onClick={() => goToMonth(months[monthIndex - 1].key)}
-                      >
-                        <ChevronUp size={18} />
-                      </Button>
-                      <select
-                        className="h-11 min-w-0 flex-1 appearance-none rounded-lg bg-transparent px-1 text-center font-display text-lg font-medium"
-                        aria-label={t("browse.jump")}
-                        value={months[monthIndex]?.key}
-                        onChange={(e) => goToMonth(e.target.value)}
-                      >
-                        {months.map(({ key }) => (
-                          <option key={key} value={key}>
-                            {formatArchiveMonthLabel(
-                              +key.slice(0, 4),
-                              +key.slice(5)
-                            )}
-                          </option>
-                        ))}
-                      </select>
-                      <Button
-                        variant="ghost"
-                        size="iconRoundLg"
-                        disabled={monthIndex >= months.length - 1}
-                        aria-label={t("browse.older")}
-                        onClick={() => goToMonth(months[monthIndex + 1].key)}
-                      >
-                        <ChevronDown size={18} />
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="iconRoundLg"
-                        aria-label={t("browse.latest")}
-                        title={t("browse.latest")}
-                        onClick={() => {
-                          jumpTo(0);
-                          setSelectedDate(months[0]?.date ?? null);
-                          scrollAppToTop();
-                        }}
-                      >
-                        <ArrowUpToLine size={17} />
-                      </Button>
-                    </div>
-                    {first > 0 && (
-                      <Button
-                        variant="outline"
-                        className="w-full"
-                        onClick={() => moveWindow(-1)}
-                      >
-                        {t("browse.moreRecent")}
-                      </Button>
-                    )}
-                    {visibleItems.map((item) => {
-                      if (item.kind === "month") {
-                        return (
-                          <div
-                            key={item.key}
-                            className="scroll-mt-16"
-                            id={"month-" + item.key}
-                          >
-                            <JournalArchiveBanner
-                              variant="month"
-                              month={item.month}
-                              hemisphere={hemisphere}
-                              label={formatArchiveMonthLabel(
-                                item.year,
-                                item.month
-                              )}
-                            />
-                          </div>
-                        );
-                      }
-                      if (item.kind === "holiday") {
-                        return (
-                          <JournalArchiveBanner
-                            key={item.key}
-                            variant="holiday"
-                            label={item.name}
-                          />
-                        );
-                      }
-                      if (item.kind === "memory") {
-                        return (
-                          <div
-                            key={item.memory.id}
-                            data-record-date={item.date}
-                          >
-                            {renderMemory(item.memory, true)}
-                          </div>
-                        );
-                      }
-                      return (
-                        <div
-                          key={item.entry.id}
-                          data-record-date={item.entry.entry_date}
-                        >
-                          <JournalMilestoneGroup
-                            dateStr={item.entry.entry_date}
-                          />
-                          {renderEntry(item.entry)}
-                        </div>
-                      );
-                    })}
-
-                    {hasMore ? (
-                      <Button
-                        variant="outline"
-                        className="w-full"
-                        onClick={() => moveWindow(1)}
-                      >
-                        {t("browse.moreOlder")}
-                      </Button>
-                    ) : (
-                      <p className="pb-4 text-center text-xs text-muted-foreground">
-                        {t("archive.end")}
-                      </p>
-                    )}
-                  </div>
-                )}
-              </TabsContent>
-
-              <TabsContent value="calendar">
-                <JournalArchiveCalendar
-                  entries={matchingEntries}
-                  memories={matchingMemories}
-                  selected={selectedDate}
-                  onSelect={setSelectedDate}
-                  renderEntry={renderEntry}
-                  renderMemory={(memory) => renderMemory(memory, false)}
-                  showDetail={!showRail}
-                />
-              </TabsContent>
-
-              <TabsContent value="map">
-                <JournalArchiveMapView
-                  pins={mapPins}
-                  onSelectCluster={handleWorldMapSelect}
-                />
-              </TabsContent>
-
-              <TabsContent value="gallery">
-                <JournalArchiveGallery
-                  entries={matchingEntries}
-                  memories={matchingMemories}
-                  includeVideo={clipEnabled}
-                  onShowMemory={showMemoryInFeed}
-                />
-              </TabsContent>
-            </Tabs>
-          )}
+                  )}
+                </TabsContent>
+                <TabsContent value="gallery">
+                  <JournalArchiveGallery
+                    entries={matchingEntries}
+                    memories={matchingMemories}
+                    includeVideo={clipEnabled}
+                    onShowMemory={showMemoryInFeed}
+                  />
+                </TabsContent>
+              </>
+            )}
+          </Tabs>
         </div>
 
         {showRail ? (

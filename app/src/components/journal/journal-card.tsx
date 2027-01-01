@@ -1,3 +1,7 @@
+import JournalEditedNote from "./journal-edited-note";
+import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
 import { useVideoUrl } from "@/hooks/use-media-url";
 import {
   useCallback,
@@ -34,11 +38,13 @@ import JournalLocationMapPicker from "@/components/journal/journal-location-map-
 import JournalMetaBar from "@/components/journal/journal-meta-bar";
 import JournalVersionsDialog from "@/components/journal/journal-versions-dialog";
 import { useJournalRevisionSummaries } from "@/hooks/use-journal-revision-summaries";
-import JournalPhotoStack from "@/components/journal/journal-photo-stack";
+
 import JournalArchivePhotoGrid from "@/components/journal/journal-archive-photos";
 import type { LocationData } from "@/lib/db/types";
 
 interface JournalCardProps {
+  placesHost: HTMLDivElement | null;
+  actionsHost: HTMLDivElement | null;
   currentDate: Date;
   /** Single hook instance from the page — must not duplicate useJournalEntry inside this card. */
   journal: UseJournalEntryReturn;
@@ -46,6 +52,8 @@ interface JournalCardProps {
 }
 
 export default function JournalCard({
+  placesHost,
+  actionsHost,
   currentDate,
   journal,
   loadJournalMeta,
@@ -233,8 +241,54 @@ export default function JournalCard({
     openJournalEditor();
   };
 
+  const { t } = useTranslation("journal");
+  const hasEntry = Boolean(
+    journal.draftTitle ||
+    journal.draftText ||
+    journal.draftEmoji ||
+    journal.draftPhotoPaths.length ||
+    journal.draftVideoPath ||
+    journal.draftBookmarked
+  );
+  const revision = revisionSummaries.get(dateString);
+  const year = currentDate.getFullYear();
+  const start = Date.UTC(year, 0, 0);
+  const ordinal =
+    (Date.UTC(year, currentDate.getMonth(), currentDate.getDate()) - start) /
+    86400000;
+  const days = (Date.UTC(year, 11, 31) - start) / 86400000;
   return (
     <>
+      {actionsHost &&
+        createPortal(
+          hasEntry ? (
+            <JournalMetaBar
+              journal={journal}
+              onEditRequest={openJournalEditor}
+            />
+          ) : (
+            <Button
+              variant="ghost"
+              onClick={openJournalEditor}
+              aria-label={
+                ordinal +
+                " " +
+                t("dayOf") +
+                " " +
+                days +
+                ". " +
+                t("editJournal")
+              }
+              className="aspect-square h-auto w-[clamp(72px,22vw,108px)] rotate-[7deg] flex-col gap-0 rounded-full border-4 border-double border-current p-0 text-xs text-primary"
+            >
+              <span className="font-display text-[clamp(28px,8vw,44px)] leading-none">
+                {ordinal}
+              </span>
+              {t("dayOf")} {days}
+            </Button>
+          ),
+          actionsHost
+        )}
       <div
         onPointerDown={handleJournalPointerDown}
         onPointerUp={handleJournalPointerEnd}
@@ -248,49 +302,18 @@ export default function JournalCard({
           )}
           onClick={handleJournalCardClick}
         >
-          {clipEnabled && journal.draftVideoPath ? (
-            // The day's photos lie on the clip's corner like prints tossed
-            // onto a still, so the day's media reads as one pile.
-            <div
-              className={cn(
-                "relative",
-                journal.draftPhotoPaths.length > 0 ? "mb-14" : "mb-8"
-              )}
-            >
-              <JournalVideoSection
-                videoSrc={videoPlaybackSrc ?? ""}
-                canPlay={isOnline}
-                thumbnail={journalThumbnail}
-                onThumbnailGenerated={(thumb) => {
-                  updateDraft({ videoThumbnail: thumb });
-                  journal.saveDraft();
-                }}
-              />
-              {journal.draftPhotoPaths.length > 0 ? (
-                <div className="absolute -bottom-9 right-3 z-10">
-                  <JournalPhotoStack photoPaths={journal.draftPhotoPaths} />
-                </div>
-              ) : null}
-            </div>
-          ) : journal.draftPhotoPaths.length > 0 ? (
-            // No clip today: the photos take the clip's place at the top.
-            <div className="mb-8">
-              <JournalArchivePhotoGrid
-                photoPaths={journal.draftPhotoPaths}
-                layout="banner"
-              />
-            </div>
-          ) : null}
-
           <JournalTextSection
+            placesHost={placesHost}
             isToday={isCurrentDay}
+            onWrite={openJournalEditor}
+            recorded={hasEntry}
             actions={
-              <JournalMetaBar
-                journal={journal}
-                onEditRequest={openJournalEditor}
-                revisions={revisionSummaries.get(dateString)}
-                onOpenVersions={() => setVersionsOpen(true)}
-              />
+              revision && (
+                <JournalEditedNote
+                  summary={revision}
+                  onOpen={() => setVersionsOpen(true)}
+                />
+              )
             }
             emoji={journal.draftEmoji}
             title={journal.draftTitle}
@@ -311,6 +334,25 @@ export default function JournalCard({
                 : null
             }
           />
+          <div className="day-media">
+            {clipEnabled && journal.draftVideoPath && (
+              <JournalVideoSection
+                compact
+                videoSrc={videoPlaybackSrc ?? ""}
+                canPlay={isOnline}
+                thumbnail={journalThumbnail}
+                onThumbnailGenerated={(thumb) => {
+                  updateDraft({ videoThumbnail: thumb });
+                  journal.saveDraft();
+                }}
+              />
+            )}
+            <JournalArchivePhotoGrid
+              photoPaths={journal.draftPhotoPaths}
+              layout="strip"
+              previewLimit={clipEnabled && journal.draftVideoPath ? 3 : 4}
+            />
+          </div>
         </div>
 
         <JournalEditDialog
