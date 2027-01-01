@@ -127,16 +127,18 @@ function DialogOverlay({
 }
 
 function DialogContent({
+  panel = false,
   className,
   size = "default",
   overlayClassName,
   style,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
+  panel?: boolean;
   size?: "default" | "sm";
   overlayClassName?: string;
 }) {
-  const { centerY } = useVisualViewportLayout();
+  const { centerY, bottomInset } = useVisualViewportLayout();
 
   return (
     <DialogPortal>
@@ -144,6 +146,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         data-size={size}
+        data-panel={panel || undefined}
         className={cn(
           "fixed left-1/2 z-[var(--z-dialog)] grid max-h-[min(90dvh,100svh-1rem)] w-full max-w-[calc(100%-2rem)] gap-5 overflow-y-auto rounded-[1.75rem] border border-border/50 bg-card p-6 shadow-2xl",
           // Widths are plain classes (not data-size selectors) so a caller's
@@ -154,11 +157,17 @@ function DialogContent({
         )}
         style={{
           ...style,
-          top: centerY,
+          top: panel ? undefined : centerY,
+          ...(panel && bottomInset > 0
+            ? {
+                bottom: bottomInset,
+                maxHeight: "calc(100dvh - " + bottomInset + "px)",
+              }
+            : {}),
           // `translate` composes with the animation's `transform`; using
           // `transform` here would be overwritten by animate-in/out and make
           // the dialog jump away from its visual-viewport center.
-          translate: "-50% -50%",
+          translate: panel ? undefined : "-50% -50%",
         }}
         {...props}
       />

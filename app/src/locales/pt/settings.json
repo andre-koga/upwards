@@ -1,4 +1,9 @@
 {
+  "filmAudio": "Áudio original nos filmes",
+  "preferences": "Preferências",
+  "darkMode": "Aparência escura",
+  "locationShort": "Adicionar localização automaticamente",
+  "locationHint": "Usa a cidade mais próxima ao abrir Hoje.",
   "page": {
     "title": "Configurações",
     "subtitle": "Gerencie suas preferências",

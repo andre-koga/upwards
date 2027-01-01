@@ -1,4 +1,7 @@
 {
+  "timeToday": "Time today",
+  "timeLogged": "Time logged",
+  "newMemo": "New memo",
   "addActivity": "Add activity",
   "check": "Mark complete",
   "undoCheck": "Mark incomplete",

@@ -214,25 +214,16 @@ export function ActivityDialogForm({
         title={
           isEditing ? t("activityForm.editTitle") : t("activityForm.newTitle")
         }
-        headerEnd={
-          isEditing && activity ? (
-            <Button
-              type="button"
-              variant="destructiveOutline"
-              size="iconRoundSm"
-              className="shrink-0"
-              disabled={saving}
-              onClick={() => setArchiveConfirmOpen(true)}
-              title={t("activityForm.archive")}
-              aria-label={t("activityForm.archive")}
-            >
-              <Archive className="h-4 w-4" aria-hidden />
-            </Button>
-          ) : undefined
-        }
         contentClassName="sm:max-w-md"
       >
         <FormStack>
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <span
+              className="size-2 rounded-full bg-primary"
+              style={{ backgroundColor: group.color ?? undefined }}
+            />
+            {group.name}
+          </div>
           <FormField
             id="activity-name"
             label={t("activityForm.nameLabel")}
@@ -370,6 +361,21 @@ export function ActivityDialogForm({
               disabled: saving,
             }}
           />
+          {isEditing && activity ? (
+            <Button
+              type="button"
+              variant="ghost"
+
+              className="h-11 w-full text-destructive"
+              disabled={saving}
+              onClick={() => setArchiveConfirmOpen(true)}
+              title={t("activityForm.archive")}
+              aria-label={t("activityForm.archive")}
+            >
+              <Archive className="h-4 w-4" aria-hidden />
+              {t("activityForm.archive")}
+            </Button>
+          ) : undefined}
         </FormStack>
       </FormDialog>
 

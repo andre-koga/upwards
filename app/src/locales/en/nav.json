@@ -1,4 +1,8 @@
 {
+  "chooseDay": "Choose a date",
+  "returnToday": "Back to today",
+  "entryMarker": "Entry",
+  "favoriteMarker": "Favorite",
   "projectsLabel": "Projects",
   "memosLabel": "Memos",
   "whatsNew": "What's new",

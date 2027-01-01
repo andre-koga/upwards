@@ -1,4 +1,7 @@
 {
+  "newProject": "New project",
+  "activityCount_one": "{{count}} activity",
+  "activityCount_other": "{{count}} activities",
   "drawer": {
     "pickGroupOrActivity": "Pick group or activity",
     "closePicker": "Close activity picker",

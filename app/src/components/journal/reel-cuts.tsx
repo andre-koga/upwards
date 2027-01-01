@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useFilmAudio } from "@/lib/journal/use-film-audio";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, Play, RotateCcw, Scissors } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -69,6 +70,7 @@ function CutPreview({
   const [url, setUrl] = useState("");
   const [failed, setFailed] = useState(false);
   const [length, setLength] = useState(0);
+  const includeAudio = useFilmAudio();
   const [playing, setPlaying] = useState(false);
   useEffect(() => {
     const task = new AbortController();
@@ -127,6 +129,7 @@ function CutPreview({
   return (
     <div className="space-y-2">
       <video
+        muted={!includeAudio}
         playsInline
         preload="auto"
         ref={ref}

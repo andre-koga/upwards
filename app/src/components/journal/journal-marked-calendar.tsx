@@ -19,7 +19,8 @@ const NO_DATES: ReadonlySet<string> = new Set();
 
 function emojiTilt(dateStr: string): number {
   let h = 0;
-  for (let i = 0; i < dateStr.length; i++) h = (h * 31 + dateStr.charCodeAt(i)) | 0;
+  for (let i = 0; i < dateStr.length; i++)
+    h = (h * 31 + dateStr.charCodeAt(i)) | 0;
   return (((Math.abs(h) * 7) % 5) - 2) * 8;
 }
 
@@ -43,7 +44,8 @@ export default function JournalMarkedCalendar({
   const [pickerMode, setPickerMode] = useState<"days" | "month" | "year">(
     "days"
   );
-  const useInlinePicker = captionLayout === "dropdown" && Boolean(onMonthChange);
+  const useInlinePicker =
+    captionLayout === "dropdown" && Boolean(onMonthChange);
   const activeMonth =
     month ?? new Date(`${todayDateString().slice(0, 7)}-01T12:00:00`);
   const activeYear = activeMonth.getFullYear();
@@ -137,8 +139,7 @@ export default function JournalMarkedCalendar({
 
   if (useInlinePicker && onMonthChange) {
     const canPrev =
-      pickerMode === "days" &&
-      (activeYear > firstYear || activeMonthIdx > 0);
+      pickerMode === "days" && (activeYear > firstYear || activeMonthIdx > 0);
     const nextDate = new Date(activeYear, activeMonthIdx + 1, 1);
     const canNext =
       pickerMode === "days" && (!endMonth || nextDate <= endMonth);
@@ -208,7 +209,7 @@ export default function JournalMarkedCalendar({
               const target = new Date(activeYear, i, 1);
               const disabled = Boolean(
                 (endMonth && target > endMonth) ||
-                  (startMonth && target < startMonth)
+                (startMonth && target < startMonth)
               );
               const active = i === activeMonthIdx;
               return (
@@ -263,7 +264,13 @@ export default function JournalMarkedCalendar({
             onMonthChange={onMonthChange}
             startMonth={startMonth}
             endMonth={endMonth}
-            className="w-full p-0"
+            className="w-full bg-transparent p-0"
+            formatters={{
+              formatWeekdayName: (date) =>
+                date.toLocaleDateString(getActiveLocaleTag(), {
+                  weekday: "narrow",
+                }),
+            }}
             classNames={{ month_caption: "hidden" }}
             {...props}
           />

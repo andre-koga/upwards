@@ -7,6 +7,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogDismiss,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { FormDialogActions } from "@/components/forms/form-dialog-actions";
@@ -318,6 +319,7 @@ export function FormTimeField({
         }}
       >
         <DialogContent
+          panel
           size="sm"
           data-no-swipe
           overlayClassName="z-[85] bg-black/50 backdrop-blur-none"
@@ -330,6 +332,7 @@ export function FormTimeField({
           onPointerMove={(event) => event.stopPropagation()}
           onPointerUp={(event) => event.stopPropagation()}
         >
+          <DialogDismiss />
           <DialogHeader>
             <DialogTitle>{label}</DialogTitle>
             <DialogDescription>

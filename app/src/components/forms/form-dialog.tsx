@@ -2,6 +2,7 @@ import type { ComponentProps, ReactNode } from "react";
 import {
   Dialog,
   DialogContent,
+  DialogDismiss,
   DialogDescription,
   DialogHeader,
   DialogTitle,
@@ -48,11 +49,13 @@ export function FormDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        panel
         size={size}
         className={cn("p-5", contentClassName)}
         overlayClassName={overlayClassName}
         onPointerDownOutside={onContentPointerDownOutside}
       >
+        {!headerEnd && <DialogDismiss />}
         {headerEnd ? (
           <div className="flex items-start justify-between gap-3">
             <DialogHeader

@@ -140,14 +140,22 @@ export function MemoryEditDialog({
       title={memory && !isNew ? t("dialog.editTitle") : t("dialog.newTitle")}
     >
       <FormStack>
+        <FormField
+          id="memory-time-label"
+          label={t("dialog.whenLabel")}
+          value={label}
+          onChange={(e) => setLabel(e.target.value)}
+          placeholder={t("dialog.whenPlaceholder")}
+          message={t("dialog.whenHint")}
+        />
         <FormTextareaField
           id="memory-note"
           label={t("dialog.memoryLabel")}
-          labelClassName="sr-only"
           value={text}
           maxLength={MEMORY_TEXT_LIMIT}
           onChange={(e) => setText(e.target.value)}
-          rows={5}
+          rows={4}
+          className="font-display text-[21px] leading-[1.42]"
           placeholder={t("dialog.memoryPlaceholder")}
           message={
             <FormCharacterCount current={text.length} max={MEMORY_TEXT_LIMIT} />
@@ -162,15 +170,6 @@ export function MemoryEditDialog({
           />
         )}
 
-        <FormField
-          id="memory-time-label"
-          label={t("dialog.whenLabel")}
-          labelClassName="sr-only"
-          value={label}
-          onChange={(e) => setLabel(e.target.value)}
-          placeholder={t("dialog.whenPlaceholder")}
-          message={t("dialog.whenHint")}
-        />
         <input
           ref={inputRef}
           type="file"

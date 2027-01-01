@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { XIcon } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Dialog as SheetPrimitive } from "radix-ui";
 
 import { mobileFrame } from "@/lib/mobile-frame";
@@ -89,6 +90,7 @@ function SheetContent({
     overlayClassName?: string;
     showCloseButton?: boolean;
   }) {
+  const { t } = useTranslation("common");
   return (
     <SheetPortal>
       <SheetOverlay className={overlayClassName} />
@@ -101,7 +103,7 @@ function SheetContent({
         {showCloseButton ? (
           <SheetPrimitive.Close className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-md opacity-70 transition-opacity hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none">
             <XIcon className="h-4 w-4" />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{t("close")}</span>
           </SheetPrimitive.Close>
         ) : null}
       </SheetPrimitive.Content>

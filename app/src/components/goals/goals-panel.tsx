@@ -799,7 +799,7 @@ function GoalTrailDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="w-[calc(100vw-2rem)] max-w-sm rounded-3xl p-5">
+      <DialogContent panel>
         <DialogDismiss />
         <DialogTitle className="pr-8 font-display text-2xl font-medium leading-tight">
           {goal.name}
@@ -899,7 +899,7 @@ function GoalEditorDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="w-[calc(100vw-2rem)] max-w-sm rounded-3xl p-5">
+      <DialogContent panel>
         <DialogDismiss />
         <DialogTitle className="pr-8">
           {goal ? t("goals.form.editTitle") : t("goals.form.newTitle")}
@@ -1036,7 +1036,7 @@ function GoalWelcomeDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="w-[calc(100vw-2rem)] max-w-sm rounded-3xl bg-background p-5">
+      <DialogContent className="goal-welcome bg-background">
         <DialogDismiss />
         <DialogTitle className="font-display text-2xl font-medium">
           {isJanuary
@@ -1044,7 +1044,7 @@ function GoalWelcomeDialog({
             : t("goals.welcome.helloMonth", { month: monthName })}
         </DialogTitle>
         <form
-          className="mt-2 space-y-3.5"
+          className="space-y-3"
           onSubmit={(e) => {
             e.preventDefault();
             if (!yearGoal.trim() && !monthGoal.trim()) return;
@@ -1068,7 +1068,14 @@ function GoalWelcomeDialog({
             onSaved(periodKey);
           }}
         >
-          <p className="font-display text-xl font-medium leading-snug text-foreground">
+          <img
+            alt=""
+            className="w-full rounded-[14px]"
+            width="600"
+            height="210"
+            src={isJanuary ? "/welcome-0.svg" : "/welcome-1.svg"}
+          />
+          <p className="font-display text-[25px] font-medium leading-[1.1] tracking-tight text-foreground">
             {t("goals.welcome.prompt")}
           </p>
           {isJanuary ? (

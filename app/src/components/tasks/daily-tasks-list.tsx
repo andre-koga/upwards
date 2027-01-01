@@ -144,6 +144,7 @@ export default function DailyTasksList({
       activity.routine !== "anytime" &&
       !pausedTaskIds.includes(activity.id)
   );
+  const memosDone = oneTimeTasks.filter((task) => task.is_completed).length;
   const progressDone = progressItems.filter(
     (activity) =>
       (taskCounts[activity.id] || 0) >= (activity.completion_target ?? 1)
@@ -248,33 +249,37 @@ export default function DailyTasksList({
           side={wide ? "right" : "bottom"}
           aria-describedby={undefined}
           className={cn(
-            "overflow-y-auto bg-background p-6 pb-[calc(24px+var(--app-safe-bottom))]",
+            "library-drawer overflow-y-auto bg-background p-6 pb-[calc(24px+var(--app-safe-bottom))]",
             wide
               ? "w-[440px] pt-[calc(32px+var(--ios-status-shield,0px))] sm:max-w-[440px]"
               : "max-h-[90dvh] rounded-t-3xl"
           )}
         >
-          <SheetTitle className="sr-only">{t("sections.memos")}</SheetTitle>
-          <TodaySection
-            label={t("sections.memos")}
-            meta={oneTimeTasks.length > 0 ? oneTimeTasks.length : undefined}
-            aside={
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  void loadArchivedMemos();
-                  setArchivedMemosDialogOpen(true);
-                }}
-                className="-mr-2 h-8 gap-1.5 px-2 text-xs font-medium text-muted-foreground"
-                aria-label={t("viewArchivedMemos")}
-              >
-                <Archive className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                {t("archiveButton")}
-              </Button>
-            }
-          >
+          <SheetTitle className="drawer-heading mb-4 pr-12">
+            {t("sections.memos")}
+          </SheetTitle>
+          <div>
+            {oneTimeTasks.length > 0 && (
+              <div className="mb-2">
+                <div className="flex justify-between text-sm font-bold text-muted-foreground">
+                  {t("progress", {
+                    done: memosDone,
+                    total: oneTimeTasks.length,
+                  })}
+                  <span className="text-primary">
+                    {Math.round((memosDone / oneTimeTasks.length) * 100)}%
+                  </span>
+                </div>
+                <div className="mt-2 h-[7px] overflow-hidden rounded-full bg-sage">
+                  <div
+                    className="h-full rounded-full bg-primary"
+                    style={{
+                      width: (memosDone / oneTimeTasks.length) * 100 + "%",
+                    }}
+                  />
+                </div>
+              </div>
+            )}
             {oneTimeTasks.length === 0 ? (
               <p className="py-1 text-sm text-muted-foreground">
                 {t("memosEmpty")}
@@ -295,15 +300,32 @@ export default function DailyTasksList({
                 />
               </TodayRow>
             ))}
-          </TodaySection>
+          </div>
           <AddTaskModal
             floating={false}
             onAdd={daily.createOneTimeTask}
-            triggerLabel={nav("addQuickMemo")}
+            triggerLabel={t("newMemo")}
             triggerTitle={nav("addQuickMemo")}
             triggerVariant="ghost"
             triggerClassName="justify-start px-0 text-primary shadow-none"
           />
+          <div className="mt-3 border-t border-line-strong/30 py-2">
+            {" "}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                void loadArchivedMemos();
+                setArchivedMemosDialogOpen(true);
+              }}
+              className="-mr-2 h-8 gap-1.5 px-2 text-xs font-medium text-muted-foreground"
+              aria-label={t("viewArchivedMemos")}
+            >
+              <Archive className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              {t("archiveButton")}
+            </Button>
+          </div>
         </SheetContent>
       </Sheet>
 
@@ -443,7 +465,7 @@ export default function DailyTasksList({
       </TodaySection>
       {timelineSessions.length > 0 && (
         <TodaySection
-          label={t("sections.timeline")}
+          label={t(isToday ? "timeToday" : "timeLogged")}
           meta={
             <span className="tabular-nums">
               {formatTimerDisplay(

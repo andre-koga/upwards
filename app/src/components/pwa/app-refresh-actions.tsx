@@ -91,7 +91,7 @@ export function AppRefreshActions({
       <div className="text-right">
         <Button
           variant="ghost"
-          className="rounded-full bg-sage px-3 text-primary"
+          className="h-9 rounded-full bg-sage px-3 text-[13px] font-bold text-primary"
           onClick={() => void handleSync()}
           disabled={syncDisabled}
           aria-busy={syncState.isSyncing}

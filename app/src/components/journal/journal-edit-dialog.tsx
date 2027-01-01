@@ -1,3 +1,5 @@
+import { getActiveLocaleTag } from "@/lib/i18n";
+import { fromDateString } from "@/lib/time-utils";
 import { CatalogSuggestions } from "@/components/journal/catalog-suggestions";
 import { StoredPhoto } from "./stored-photo";
 import { useEffect, useRef, useState } from "react";
@@ -37,6 +39,8 @@ interface JournalEditDialogProps {
   initialText: string;
   initialVideoPath: string;
   initialPhotoPaths: string[];
+  placeNames: string[];
+  onEditPlaces: () => void;
   entryDate: string;
   canUploadVideo: boolean;
   /** The daily clip is opt-in; when off the editor offers photos only. */
@@ -59,6 +63,8 @@ export default function JournalEditDialog({
   initialVideoPath,
   initialPhotoPaths,
   entryDate,
+  placeNames,
+  onEditPlaces,
   canUploadVideo,
   clipEnabled,
   onOpenChange,
@@ -249,46 +255,64 @@ export default function JournalEditDialog({
   const canAddMorePhotos = photoCount < MAX_PHOTOS;
 
   return (
-    <FormDialog open={open} onOpenChange={onOpenChange} title={t("editTitle")}>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={fromDateString(entryDate).toLocaleDateString(
+        getActiveLocaleTag(),
+        { month: "short", day: "numeric" }
+      )}
+    >
       <FormStack>
-        <div className="flex items-center justify-center">
-          <input
-            autoFocus
-            type="text"
-            value={emoji}
-            onChange={(e) => setEmoji(getFirstEmoji(e.target.value))}
-            placeholder="🙂"
-            className="h-16 w-16 rounded-full border bg-background text-center text-3xl placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+        <div className="grid grid-cols-[60px_minmax(0,1fr)] items-start gap-[10px]">
+          <label className="grid gap-1.5 text-[13px] font-bold">
+            {t("emojiField")}
+            <input
+              type="text"
+              value={emoji}
+              onChange={(e) => setEmoji(getFirstEmoji(e.target.value))}
+              placeholder="🙂"
+              className="h-12 w-full rounded-xl border border-line-strong/30 bg-card text-center text-2xl placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+          </label>
+
+          <FormField
+            id="journal-title"
+            label={t("shortTitle")}
+
+            value={title}
+            maxLength={TITLE_LIMIT}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={t("titlePlaceholder")}
+            message={
+              <FormCharacterCount current={title.length} max={TITLE_LIMIT} />
+            }
           />
         </div>
-
-        <FormField
-          id="journal-title"
-          label={t("titleLabel")}
-          labelClassName="sr-only"
-          value={title}
-          maxLength={TITLE_LIMIT}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder={t("titlePlaceholder")}
-          message={
-            <FormCharacterCount current={title.length} max={TITLE_LIMIT} />
-          }
-        />
-
         <FormTextareaField
           id="journal-reflection"
-          label={t("reflectionLabel")}
-          labelClassName="sr-only"
+          label={t("shortJournal")}
+
           value={text}
           maxLength={TEXT_LIMIT}
           onChange={(e) => setText(e.target.value)}
           placeholder={t("reflectionPlaceholder")}
           rows={4}
-          className="leading-relaxed"
+          className="font-display text-[21px] leading-[1.42]"
           message={
             <FormCharacterCount current={text.length} max={TEXT_LIMIT} />
           }
         />
+        <div className="grid gap-1.5">
+          <span className="text-[13px] font-bold">{t("locations.title")}</span>
+          <FormControlButton
+            onClick={onEditPlaces}
+            aria-haspopup="dialog"
+            className="h-auto min-h-12 justify-start whitespace-normal border-line-strong/30 bg-card text-left"
+          >
+            {placeNames.length ? placeNames.join(" · ") : t("addLocations")}
+          </FormControlButton>
+        </div>
         {open && (
           <CatalogSuggestions
             text={text}
@@ -322,44 +346,12 @@ export default function JournalEditDialog({
                 className="hidden"
                 onChange={handlePhotoFilesChange}
               />
-              <div className="flex gap-2">
-                {clipEnabled && videoPath.trim().length > 0 ? (
-                  <FormControlButton
-                    className="w-10 shrink-0 justify-center px-0 text-destructive"
-                    onClick={() => {
-                      setUploadError(null);
-                      setVideoPath("");
-                    }}
-                    title={t("upload.removeVideo")}
-                    aria-label={t("upload.removeVideo")}
-                  >
-                    <Trash2 aria-hidden />
-                  </FormControlButton>
-                ) : null}
-                {clipEnabled ? (
-                  <FormControlButton
-                    className="min-w-0 flex-1"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={uploadingVideo || uploadingPhotos}
-                    title={
-                      videoPath.trim().length > 0
-                        ? t("upload.replaceVideo")
-                        : t("upload.addVideo")
-                    }
-                  >
-                    {uploadingVideo ? (
-                      <Loader2 className="animate-spin" aria-hidden />
-                    ) : (
-                      <Video aria-hidden />
-                    )}
-                    {videoPath.trim().length > 0
-                      ? t("upload.replaceVideo")
-                      : t("upload.addVideo")}
-                  </FormControlButton>
-                ) : null}
-
+              <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
+                <strong className="text-lg">
+                  {t("photosHeading")} · {photoCount}/{MAX_PHOTOS}
+                </strong>
                 <FormControlButton
-                  className="w-10 shrink-0 justify-center px-0"
+                  className="w-auto shrink-0 border-0 bg-transparent px-0 text-primary"
                   onClick={() => photoInputRef.current?.click()}
                   disabled={
                     uploadingVideo || uploadingPhotos || !canAddMorePhotos
@@ -390,6 +382,7 @@ export default function JournalEditDialog({
                   ) : (
                     <ImagePlus aria-hidden />
                   )}
+                  {t("upload.addPhotos")}
                 </FormControlButton>
               </div>
 
@@ -397,7 +390,7 @@ export default function JournalEditDialog({
                 <div className="flex flex-wrap gap-1.5">
                   {photoPaths.map((path, index) => {
                     return (
-                      <div key={path} className="relative h-16 w-16 shrink-0">
+                      <div key={path} className="relative h-20 w-20 shrink-0">
                         <StoredPhoto
                           path={path}
                           alt={t("upload.photoAlt", { index: index + 1 })}
@@ -422,6 +415,47 @@ export default function JournalEditDialog({
                       </div>
                     );
                   })}
+                </div>
+              )}
+              {clipEnabled && (
+                <div className="flex items-center gap-2 border-t border-border pt-2">
+                  <strong className="mr-auto text-lg">
+                    {t("clipHeading")}
+                  </strong>
+                  {clipEnabled && videoPath.trim().length > 0 ? (
+                    <FormControlButton
+                      className="w-10 shrink-0 justify-center px-0 text-destructive"
+                      onClick={() => {
+                        setUploadError(null);
+                        setVideoPath("");
+                      }}
+                      title={t("upload.removeVideo")}
+                      aria-label={t("upload.removeVideo")}
+                    >
+                      <Trash2 aria-hidden />
+                    </FormControlButton>
+                  ) : null}
+                  {clipEnabled ? (
+                    <FormControlButton
+                      className="w-auto border-0 bg-transparent px-0 text-primary"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={uploadingVideo || uploadingPhotos}
+                      title={
+                        videoPath.trim().length > 0
+                          ? t("upload.replaceVideo")
+                          : t("upload.addVideo")
+                      }
+                    >
+                      {uploadingVideo ? (
+                        <Loader2 className="animate-spin" aria-hidden />
+                      ) : (
+                        <Video aria-hidden />
+                      )}
+                      {videoPath.trim().length > 0
+                        ? t("upload.replaceVideo")
+                        : t("upload.addVideo")}
+                    </FormControlButton>
+                  ) : null}
                 </div>
               )}
             </>

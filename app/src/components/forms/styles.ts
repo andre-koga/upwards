@@ -8,7 +8,7 @@
  * is any smaller, and the page stays zoomed after the field blurs.
  */
 const controlBase =
-  "h-11 w-full rounded-xl border border-transparent bg-muted/70 px-3.5 text-[16px] font-normal text-foreground shadow-none transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:bg-muted/40 disabled:text-muted-foreground";
+  "h-11 w-full rounded-xl border border-line-strong/30 bg-card px-3.5 text-[16px] font-normal text-foreground shadow-none transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:bg-muted/40 disabled:text-muted-foreground";
 
 /**
  * A read-only value (a running session's end, a completion with no span) keeps
@@ -39,7 +39,7 @@ export const dialogPrimaryDestructiveClassName =
   "bg-destructive text-destructive-foreground shadow-none hover:bg-[color-mix(in_srgb,hsl(var(--destructive))_88%,black)] dark:hover:bg-[color-mix(in_srgb,hsl(var(--destructive))_88%,white)] focus-visible:ring-destructive";
 
 export const dialogFieldLabelClassName =
-  "text-[0.8125rem] font-medium text-muted-foreground";
+  "text-[0.8125rem] font-bold text-foreground";
 
 /** Action control in a dialog form: same shape as every other field. */
 export const dialogFormControlButtonClassName = `${controlBase} flex items-center justify-start gap-2 hover:bg-muted [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground`;

@@ -1,4 +1,7 @@
 {
+  "timeToday": "Tempo hoje",
+  "timeLogged": "Tempo registrado",
+  "newMemo": "Novo memo",
   "addActivity": "Adicionar atividade",
   "check": "Marcar como concluída",
   "undoCheck": "Marcar como pendente",

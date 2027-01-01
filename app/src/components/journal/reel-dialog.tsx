@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Switch } from "@/components/ui/switch";
+import { useFilmAudio, setFilmAudio } from "@/lib/journal/use-film-audio";
 import { ReelCuts } from "./reel-cuts";
 import {
   latestStart,
@@ -74,7 +76,7 @@ export function ReelDialog({ entries }: { entries: JournalEntry[] }) {
       <DialogTrigger asChild>
         <Button
           variant="ghost"
-          className="h-11 rounded-full px-3 text-muted-foreground"
+          className="h-9 gap-2 rounded-full bg-sage px-3 text-xs font-bold text-primary"
           aria-label={t("reel.title")}
           title={t("reel.title")}
         >
@@ -83,7 +85,10 @@ export function ReelDialog({ entries }: { entries: JournalEntry[] }) {
           <span className="hidden sm:inline">{t("reel.title")}</span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="grid-cols-[minmax(0,1fr)] p-4 sm:max-w-lg sm:p-6">
+      <DialogContent
+        panel
+        className="film-panel grid-cols-[minmax(0,1fr)] p-4 sm:max-w-lg sm:p-6"
+      >
         <DialogDismiss />
         <DialogTitle className="pr-7">{t("reel.title")}</DialogTitle>
         <DialogDescription>
@@ -96,6 +101,8 @@ export function ReelDialog({ entries }: { entries: JournalEntry[] }) {
 }
 
 function ReelForm({ clips }: { clips: JournalEntry[] }) {
+  const includeAudio = useFilmAudio();
+  const { t: settings } = useTranslation("settings");
   const { t } = useTranslation("journal");
   const [from, setFrom] = useState(clips[0].entry_date);
   const [to, setTo] = useState(clips[clips.length - 1].entry_date);
@@ -157,6 +164,7 @@ function ReelForm({ clips }: { clips: JournalEntry[] }) {
             )
         ),
         {
+          includeAudio,
           cuts: cuts.filter((cut) => cut !== null),
           onSilent: (i) => silent.push(selected[i].entry_date),
           onShortened: (i) => shortened.push(selected[i].entry_date),
@@ -315,6 +323,10 @@ function ReelForm({ clips }: { clips: JournalEntry[] }) {
               />
             </label>
           </div>
+          <label className="flex items-center justify-between gap-3 py-2">
+            {settings("filmAudio")}
+            <Switch checked={includeAudio} onCheckedChange={setFilmAudio} />
+          </label>
           {selected.length > 0 && (
             <ReelCuts
               clips={selected}

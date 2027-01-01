@@ -150,17 +150,6 @@ export default function JournalTextSection({
       {(showStreak || actions) && (
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <div className="flex min-w-0 flex-1 items-center">
-            {!hasLocations && canEditLocations && (
-              <Button
-                variant="ghost"
-                onClick={onLocationsEditClick}
-                className={CHIP_CLASS}
-                aria-label={t("addLocationsVisited")}
-              >
-                <MapPin className="size-3" aria-hidden />
-                {t("addLocations")}
-              </Button>
-            )}
             {showStreak && (
               <span
                 className="inline-flex shrink-0 items-center gap-0.5 px-1 tabular-nums"

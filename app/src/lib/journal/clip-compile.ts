@@ -18,6 +18,7 @@ import { CLIP_FRAME_RATE, CLIP_KEYFRAME_SECONDS } from "./clip-plan";
 import { VideoCompressionError } from "./video-compression-error";
 
 export interface CompileOptions {
+  includeAudio?: boolean;
   /** Seconds taken from each clip. Default 1, as in "1 Second Everyday". */
   segmentSeconds?: number;
   /** Where in each clip the segment starts, in seconds. Default 0. */
@@ -69,7 +70,8 @@ export async function compileClips(
     !(await canEncodeVideo("avc", { width, height }))
   )
     throw new VideoCompressionError("no_h264", "H.264 unavailable");
-  await ensureAac();
+  const includeAudio = options.includeAudio !== false;
+  if (includeAudio) await ensureAac();
   const canvas =
     typeof OffscreenCanvas === "undefined"
       ? Object.assign(document.createElement("canvas"), { width, height })
@@ -89,11 +91,13 @@ export async function compileClips(
     keyFrameInterval: CLIP_KEYFRAME_SECONDS,
   });
   output.addVideoTrack(source, { frameRate: CLIP_FRAME_RATE });
-  const audio = new AudioBufferSource({ codec: "aac", quality: QUALITY_HIGH });
-  output.addAudioTrack(audio);
+  const audio = includeAudio
+    ? new AudioBufferSource({ codec: "aac", quality: QUALITY_HIGH })
+    : null;
+  if (audio) output.addAudioTrack(audio);
   await output.start();
 
-  let audioFrames = 0;
+  let timelineFrames = 0;
   let used = 0;
   let skipped = 0;
 
@@ -101,7 +105,7 @@ export async function compileClips(
     for (let i = 0; i < clips.length; i += 1) {
       const clip = clips[i];
       let input: Input | undefined;
-      const cursor = audioFrames / REEL_SAMPLE_RATE;
+      const cursor = timelineFrames / REEL_SAMPLE_RATE;
       let wrote = false,
         encoding = false;
       try {
@@ -125,8 +129,10 @@ export async function compileClips(
           await track.computeDuration()
         );
         if (!cut) continue;
-        const audioTrack = await input.getPrimaryAudioTrack();
-        const sound = await cutAudio(audioTrack, cut, options.signal);
+        const audioTrack = audio ? await input.getPrimaryAudioTrack() : null;
+        const sound = audio
+          ? await cutAudio(audioTrack, cut, options.signal)
+          : null;
         options.signal?.throwIfAborted();
         const first = cut.start;
         let end = 0;
@@ -160,9 +166,9 @@ export async function compileClips(
         }
         if (wrote) {
           options.signal?.throwIfAborted();
-          await audio.add(sound);
-          audioFrames += cut.frames;
-          if (!audioTrack) options.onSilent?.(i);
+          if (audio && sound) await audio.add(sound);
+          timelineFrames += cut.frames;
+          if (audio && !audioTrack) options.onSilent?.(i);
           if (cut.seconds + 0.001 < timing.segmentSeconds)
             options.onShortened?.(i);
         }
@@ -193,7 +199,7 @@ export async function compileClips(
       );
     }
     source.close();
-    audio.close();
+    audio?.close();
     await output.finalize();
   } catch (error) {
     await output.cancel().catch(() => undefined);
@@ -207,7 +213,7 @@ export async function compileClips(
     blob: new Blob([target.buffer], { type: "video/mp4" }),
     clipsUsed: used,
     clipsSkipped: skipped,
-    seconds: audioFrames / REEL_SAMPLE_RATE,
+    seconds: timelineFrames / REEL_SAMPLE_RATE,
     elapsedMs: performance.now() - startedAt,
   };
 }

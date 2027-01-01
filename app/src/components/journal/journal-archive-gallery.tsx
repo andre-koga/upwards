@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { ImageOff, Play } from "lucide-react";
+import { getActiveLocaleTag } from "@/lib/i18n";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import type { JournalEntry, Memory } from "@/lib/db/types";
@@ -80,13 +81,10 @@ export default function JournalArchiveGallery({
         const headingId = `gallery-${month.key}`;
         return (
           <section key={month.key} aria-labelledby={headingId}>
-            <h2
-              id={headingId}
-              className="pb-2 font-display text-lg font-medium tracking-tight"
-            >
+            <h2 id={headingId} className="sr-only">
               {formatArchiveMonthLabel(month.year, month.month)}
             </h2>
-            <ul className="grid grid-cols-3 gap-1 sm:grid-cols-4 lg:grid-cols-5">
+            <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5">
               {month.items.map((item) => (
                 <li key={item.key}>
                   <GalleryTile
@@ -184,7 +182,7 @@ function GalleryTile({
           : "archive.gallery.photoOf",
         { date }
       )}
-      className="relative block aspect-square h-auto w-full overflow-hidden rounded-md bg-muted"
+      className="relative block aspect-square h-auto w-full overflow-hidden rounded-[10px] bg-muted"
     >
       {near && src ? (
         <img
@@ -200,6 +198,14 @@ function GalleryTile({
           <ImageOff className="h-5 w-5" aria-hidden />
         </span>
       ) : null}
+      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2 pb-1.5 pt-4 text-left text-xs font-semibold text-white">
+        {item.memoryId
+          ? t("archive.memory.kicker")
+          : fromDateString(item.entryDate).toLocaleDateString(
+              getActiveLocaleTag(),
+              { month: "short", day: "numeric" }
+            )}
+      </span>
       {item.kind === "video" ? (
         <span
           className="absolute inset-0 flex items-center justify-center"
