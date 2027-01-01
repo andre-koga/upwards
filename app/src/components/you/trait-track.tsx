@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { Trait } from "@/lib/personality/items";
+import { cn } from "@/lib/utils";
 import { traitColor } from "@/lib/personality/trait-colors";
 
 interface TraitTrackProps {
@@ -11,6 +12,7 @@ interface TraitTrackProps {
   last: number | null;
   /** Where the daily answers sit on this bar, 0-100, once there are some. */
   choices?: number | null;
+  compact?: boolean;
 }
 
 /**
@@ -24,6 +26,7 @@ export function TraitTrack({
   journal,
   last,
   choices = null,
+  compact = false,
 }: TraitTrackProps) {
   const { t } = useTranslation("personality");
   const name = t(`traits.${trait}.name`);
@@ -43,19 +46,28 @@ export function TraitTrack({
       <div role="img" aria-label={label} className="relative mx-2 h-6">
         <span
           aria-hidden="true"
-          className="absolute inset-x-0 top-1/2 h-2.5 -translate-y-1/2 rounded-full"
-          style={{
-            background: `linear-gradient(90deg, ${traitColor(trait, 0.12)}, ${traitColor(trait, 0.6)})`,
-          }}
+          className={cn(
+            "absolute inset-x-0 top-1/2 -translate-y-1/2 rounded-full",
+            compact ? "h-1 bg-border" : "h-2.5"
+          )}
+          style={
+            compact
+              ? undefined
+              : {
+                  background: `linear-gradient(90deg, ${traitColor(trait, 0.12)}, ${traitColor(trait, 0.6)})`,
+                }
+          }
         />
-        <span
-          aria-hidden="true"
-          className="absolute left-0 top-1/2 h-2.5 -translate-y-1/2 rounded-full"
-          style={{
-            width: `${self}%`,
-            background: `linear-gradient(90deg, ${traitColor(trait, 0.5)}, ${traitColor(trait)})`,
-          }}
-        />
+        {!compact && (
+          <span
+            aria-hidden="true"
+            className="absolute left-0 top-1/2 h-2.5 -translate-y-1/2 rounded-full"
+            style={{
+              width: `${self}%`,
+              background: `linear-gradient(90deg, ${traitColor(trait, 0.5)}, ${traitColor(trait)})`,
+            }}
+          />
+        )}
         {last !== null && (
           <span
             aria-hidden="true"
@@ -66,7 +78,10 @@ export function TraitTrack({
         {journal !== null && (
           <span
             aria-hidden="true"
-            className="absolute top-1/2 block size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-foreground bg-background"
+            className={cn(
+              "absolute top-1/2 block -translate-x-1/2 -translate-y-1/2 rounded-full border-foreground bg-background",
+              compact ? "size-3.5 border-2" : "size-4 border-[3px]"
+            )}
             style={{ left: `${journal}%` }}
           />
         )}
@@ -79,7 +94,10 @@ export function TraitTrack({
         )}
         <span
           aria-hidden="true"
-          className="absolute top-1/2 block size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background shadow-md"
+          className={cn(
+            "absolute top-1/2 block -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background",
+            compact ? "size-3.5" : "size-5 shadow-md"
+          )}
           style={{ left: `${self}%`, background: traitColor(trait) }}
         />
       </div>
