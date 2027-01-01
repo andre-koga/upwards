@@ -29,33 +29,23 @@ function isDone(
   );
 }
 
-/**
- * The band a row sits in. Rows only ever move within a band: pins above the
- * rest and, unless done habits stay in place, done rows below open ones.
- */
+/** Only the optional done-last sort limits moves. */
 function todayOrderBand(
   activity: Orderable,
   counts: Readonly<Record<string, number>>,
   { doneLast = true }: TodayOrderOptions = {}
 ): number {
   const done = doneLast && isDone(activity, counts);
-  return (activity.is_pinned ? 0 : 2) + (done ? 1 : 0);
+  return done ? 1 : 0;
 }
 
-/**
- * The order of "For today": pinned first, then not yet done, then the stored
- * `order_index`, which the person edits with the reorder controls. Within a
- * pin/done band the stored order is kept, so the result is stable and a tap never reshuffles unrelated rows.
- *
- * Avoid habits are never "done": a slip is the unwanted outcome, so they sit in
- * the not-done band (and, having no `order_index`, after the scheduled ones).
- */
+/** Keep stored order within each completion group, independent of legacy pins. */
 export function orderActivitiesForToday<T extends Orderable>(
   activities: readonly T[],
   counts: Readonly<Record<string, number>>,
   options: TodayOrderOptions = {}
 ): T[] {
-  const bands: T[][] = [[], [], [], []];
+  const bands: T[][] = [[], []];
   for (const activity of sortActivitiesByOrder(activities)) {
     bands[todayOrderBand(activity, counts, options)].push(activity);
   }
@@ -95,7 +85,7 @@ function findNeighbour<T extends Orderable>(
 
 /**
  * The `order_index` writes that move one row a step up (-1) or down (+1)
- * among the rows shown, staying inside its pin/done band.
+ * among the rows shown, staying inside its completion group.
  *
  * `ordered` is today's list in the person's own order;
  * `all` is every active activity, so a renumber stays consistent with rows not

@@ -73,17 +73,23 @@ export function JournalDateCalendarDialog({
           fixedWeeks
           className="w-full p-0 [--cell-size:3rem]"
         />
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-1">
           <Button
             variant="ghost"
-            className="h-11 px-0 font-bold text-primary"
+            className="h-11 px-0 font-semibold text-primary"
             onClick={() => handleDaySelect(effectiveToday)}
           >
             {t("returnToday")}
           </Button>
-          <span className="text-xs text-muted-foreground">
-            <span className="text-terracotta-text">●</span> {t("entryMarker")} ·{" "}
-            <span className="text-terracotta-text">♥</span>{" "}
+          <span className="inline-flex items-center gap-[5px] text-xs font-medium text-muted-foreground">
+            <span
+              aria-hidden
+              className="size-1.5 rounded-full bg-terracotta-text"
+            />{" "}
+            {t("entryMarker")}
+            <span className="ml-2 text-[11px] text-terracotta-text">
+              ♥
+            </span>{" "}
             {t("favoriteMarker")}
           </span>
         </div>

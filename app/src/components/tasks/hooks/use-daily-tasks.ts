@@ -10,7 +10,6 @@ import {
   getGroup,
   type TemporalVisibilityContext,
 } from "@/lib/activity";
-import { computeActivityStreaksForDate } from "@/lib/streak-utils";
 import { saveTimedPeriod } from "@/lib/sync/mutate-synced";
 import { normalizeSessionNote } from "@/lib/activity/session-note";
 import { buildTimelineSessions } from "@/lib/activity/timeline-sessions";
@@ -43,18 +42,10 @@ export function useDailyTasks({
   const { t } = useTranslation("journal");
   const dateString = toDateString(currentDate);
   const isToday = dateString === todayDateString();
-  const [activityStreaks, setActivityStreaks] = useState<
-    Record<string, number>
-  >({});
   const [allActivityPeriods, setAllActivityPeriods] = useState<
     ActivityPeriod[]
   >([]);
   const [nowMs, setNowMs] = useState(() => Date.now());
-
-  const streakVisibilityDeps = useMemo(
-    () => ({ groupById: lookupGroupById }),
-    [lookupGroupById]
-  );
 
   const temporalForViewDate = useMemo<TemporalVisibilityContext>(
     () => ({ viewDate: currentDate }),
@@ -140,51 +131,6 @@ export function useDailyTasks({
     if (dayResetTick === 0) return;
     void loadOneTimeTasks();
   }, [dayResetTick, loadOneTimeTasks]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const visibleActivities = lookupActivities.filter((activity) => {
-      const group = lookupGroupById.get(activity.group_id);
-      return shouldShowActivity(
-        activity,
-        currentDate,
-        group,
-        temporalForViewDate
-      );
-    });
-
-    void computeActivityStreaksForDate(visibleActivities, currentDate, {
-      visibility: streakVisibilityDeps,
-      todayOverride: {
-        date: dateString,
-        taskCounts,
-        pausedTaskIds,
-        isBreakDay,
-      },
-    })
-      .then((streaks) => {
-        if (!cancelled) setActivityStreaks(streaks);
-      })
-      .catch((err) => {
-        console.error("Error computing activity streaks:", err);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    lookupActivities,
-    lookupGroupById,
-    temporalForViewDate,
-    currentDate,
-    dateString,
-    isToday,
-    taskCounts,
-    pausedTaskIds,
-    isBreakDay,
-    streakVisibilityDeps,
-  ]);
 
   const dailyActivities = useMemo(
     () =>
@@ -439,8 +385,8 @@ export function useDailyTasks({
     isToday,
     temporalForViewDate,
     loading,
-    activityStreaks,
     dailyActivities,
+    lookupGroupById,
     getGroup: getGroupForActivity,
     nonNeverCount,
     completedCount,

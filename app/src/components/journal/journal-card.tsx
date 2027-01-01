@@ -1,3 +1,4 @@
+import { isJournalEntryComplete } from "@/lib/journal/streak";
 import JournalEditedNote from "./journal-edited-note";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -312,7 +313,14 @@ export default function JournalCard({
             placesHost={placesHost}
             isToday={isCurrentDay}
             onWrite={openJournalEditor}
-            recorded={hasEntry}
+            recorded={
+              journal.isJournalComplete &&
+              isJournalEntryComplete({
+                day_emoji: journal.draftEmoji,
+                title: journal.draftTitle,
+                text_content: journal.draftText,
+              })
+            }
             actions={
               revision && (
                 <JournalEditedNote

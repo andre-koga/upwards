@@ -27,14 +27,14 @@ export function TodaySection({
   children,
 }: TodaySectionProps) {
   return (
-    <section className={cn("space-y-3", className)}>
-      <div className="space-y-1.5">
-        <header className="flex min-h-9 items-center gap-2.5">
+    <section className={cn("min-w-0", className)}>
+      <div>
+        <header className="flex items-center gap-2.5">
           <h2 className="font-display text-[25px] font-medium leading-[1.1] tracking-[-0.02em]">
             {label}
           </h2>
           {meta && progress == null ? (
-            <span className="text-[0.8125rem] tabular-nums text-muted-foreground">
+            <span className="ml-auto font-bold tabular-nums text-primary">
               {meta}
             </span>
           ) : null}
@@ -43,19 +43,21 @@ export function TodaySection({
           ) : null}
         </header>
         {typeof progress === "number" ? (
-          <div className="space-y-1.5">
-            <div className="flex justify-between text-sm font-semibold text-muted-foreground">
+          <div className="mb-2.5 mt-1">
+            <div className="flex min-h-[30px] items-center justify-between text-[13px] font-semibold text-muted-foreground">
               {meta}
-              <strong className="text-primary">
+              <strong className="text-sm text-primary">
                 {Math.round(progress * 100)}%
               </strong>
             </div>
             <div
-              className="h-[7px] overflow-hidden rounded-full bg-sage"
-              aria-hidden
+              className="mt-[5px] h-[7px] overflow-hidden rounded-full bg-sage"
+              role="progressbar"
+              aria-valuenow={Math.round(progress * 100)}
+              aria-label={typeof label === "string" ? label : undefined}
             >
               <div
-                className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out"
+                className="h-full rounded-full bg-primary transition-[width] ease-out [transition-duration:360ms] motion-reduce:transition-none"
                 style={{ width: `${Math.round(Math.min(1, progress) * 100)}%` }}
               />
             </div>

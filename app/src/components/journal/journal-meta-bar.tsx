@@ -18,7 +18,7 @@ export default function JournalMetaBar({
 }: JournalMetaBarProps) {
   const { t } = useTranslation("journal");
   return (
-    <div className="-mr-2 flex shrink-0 items-center gap-0.5">
+    <div className="flex shrink-0 items-center gap-2.5">
       <Button
         variant="ghost"
         size="iconRoundMd"
@@ -37,14 +37,15 @@ export default function JournalMetaBar({
         <Heart
           className={cn(
             "size-5 transition-colors",
-            journal.draftBookmarked && "fill-terracotta text-terracotta"
+            journal.draftBookmarked &&
+              "fill-terracotta-text text-terracotta-text"
           )}
         />
       </Button>
       <Button
         variant="ghost"
         onClick={onEditRequest}
-        className="order-first h-11 px-2 text-sm font-semibold text-primary"
+        className="order-first h-11 px-0 text-sm font-semibold text-primary"
         aria-label={t("editJournal")}
       >
         {t("editShort")}

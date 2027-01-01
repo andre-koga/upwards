@@ -17,15 +17,11 @@ export interface TodayOrderState {
 const CONTROL_CLASS =
   "h-9 w-9 shrink-0 rounded-full p-0 shadow-none disabled:bg-transparent disabled:opacity-40";
 
-/**
- * The person's say over "For today", in the section header: reorder by hand,
- * and "Done last". Icon-only, each with a name and a tooltip.
- */
 export function TodayOrderControls(props: TodayOrderState) {
   const { t } = useTranslation("today", { keyPrefix: "order" });
 
   return (
-    <div className="-mr-2 flex items-center gap-0.5">
+    <div className="flex items-center">
       {props.canArrange && props.canReorder ? (
         <Button
           type="button"

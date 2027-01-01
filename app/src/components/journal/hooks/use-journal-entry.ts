@@ -385,9 +385,9 @@ export function useJournalEntry(currentDate: Date) {
       draftLocations,
       setDraftLocationRoute: setDraftLocationRouteSynced,
       journalCompletionStreak,
-      isJournalComplete: journalEntry
-        ? isJournalEntryComplete(journalEntry)
-        : false,
+      isJournalComplete:
+        journalEntry?.entry_date === toDateString(currentDate) &&
+        isJournalEntryComplete(journalEntry),
       videoThumbnail: journalEntry?.video_thumbnail ?? null,
       /** Changes whenever the saved entry does; hosts use it to re-read what hangs off the entry. */
       entryUpdatedAt: journalEntry?.updated_at ?? null,
@@ -418,6 +418,7 @@ export function useJournalEntry(currentDate: Date) {
       draftLocations,
       setDraftLocationRouteSynced,
       journalEntry,
+      currentDate,
       journalCompletionStreak,
       persistedLocationRoute,
       loadJournalEntry,
