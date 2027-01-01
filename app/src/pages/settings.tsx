@@ -121,8 +121,32 @@ export default function SettingsPage() {
     <AppPageShell
       title={t("page.title")}
       subtitle={t("page.subtitle")}
-      className="mx-auto max-w-2xl space-y-8"
+      className="mx-auto max-w-2xl space-y-6"
     >
+      <div
+        className="flex items-center gap-3 rounded-[1.125rem] border border-primary/25 bg-card p-3.5"
+        style={{
+          backgroundImage:
+            "radial-gradient(ellipse 65% 110% at 8% 50%, hsl(var(--green) / 0.14), transparent 72%)",
+        }}
+      >
+        <img
+          src="/icon.svg"
+          alt=""
+          width={44}
+          height={44}
+          className="h-11 w-11 shrink-0 rounded-xl"
+          aria-hidden
+        />
+        <div className="min-w-0 flex-1">
+          <strong className="block font-display text-[1.375rem] font-medium leading-tight text-foreground">
+            Upwards
+          </strong>
+          <p className="truncate text-xs text-muted-foreground">
+            {t("page.tagline")}
+          </p>
+        </div>
+      </div>
       <div className="relative">
         <Search
           size={17}
@@ -131,7 +155,7 @@ export default function SettingsPage() {
         />
         <Input
           type="search"
-          className="h-11 rounded-full bg-card pl-10"
+          className="h-11 rounded-full border-transparent bg-muted/70 pl-10"
           aria-label={t("index.search")}
           placeholder={t("index.search")}
           value={query}

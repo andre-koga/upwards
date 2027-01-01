@@ -39,19 +39,35 @@ export default function JournalMarkedCalendar({
           <CalendarDayButton
             day={day}
             modifiers={modifiers}
-            className={cn("relative", className)}
+            className={cn(
+              "relative rounded-xl p-0",
+              isBookmarked &&
+                !modifiers.selected &&
+                "bg-terracotta/15 text-terracotta-text hover:bg-terracotta/25",
+              className
+            )}
             {...buttonProps}
           >
             {buttonProps.children}
             {isBookmarked ? (
               <Heart
-                className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 fill-red-600 text-red-600"
-                style={{ width: 10, height: 10 }}
+                className={cn(
+                  "pointer-events-none absolute right-1 top-1 h-2.5 w-2.5 fill-current",
+                  modifiers.selected
+                    ? "text-primary-foreground"
+                    : "text-terracotta-text"
+                )}
                 aria-hidden
               />
-            ) : hasEntry ? (
+            ) : null}
+            {hasEntry && !isBookmarked ? (
               <span
-                className="pointer-events-none absolute bottom-0.5 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-muted-foreground"
+                className={cn(
+                  "pointer-events-none absolute bottom-1.5 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full",
+                  modifiers.selected
+                    ? "bg-primary-foreground"
+                    : "bg-terracotta-text"
+                )}
                 aria-hidden
               />
             ) : null}

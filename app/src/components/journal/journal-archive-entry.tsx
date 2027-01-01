@@ -1,3 +1,13 @@
+import { PassportStamp } from "@/components/ui/keepsake-art";
+
+function dateJitter(dateStr: string, salt: number): number {
+  let hash = 0;
+  for (let i = 0; i < dateStr.length; i++) {
+    hash = (hash * 31 + dateStr.charCodeAt(i)) | 0;
+  }
+  const value = Math.sin(hash * 12.9898 + salt * 78.233) * 43758.5453;
+  return value - Math.floor(value);
+}
 import { Heart, Image as ImageIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -70,51 +80,69 @@ export default function JournalArchiveEntry({
     ? { "aria-current": selected ? ("true" as const) : undefined }
     : {};
 
+  const tiltDeg = ((dateJitter(entry.entry_date, 9) - 0.5) * 2.2).toFixed(2);
+  const stampX = Math.round((dateJitter(entry.entry_date, 1) - 0.5) * 8);
+  const stampY = Math.round(dateJitter(entry.entry_date, 2) * 4);
+  const stampAngle = Math.round(70 * dateJitter(entry.entry_date, 3) - 35);
+
   return (
     <article
       data-journal-entry-date={entry.entry_date}
       data-hearted={isBookmarked ? "true" : undefined}
-      style={isBookmarked ? heartedWashStyle(entry.entry_date) : undefined}
-      className={cn(
+      style={
         isBookmarked
-          ? "-mx-1.5 rounded-3xl px-1.5 py-3 ring-1 ring-inset ring-foreground/5"
-          : "py-1",
+          ? ({
+              ...heartedWashStyle(entry.entry_date),
+              "--card-tilt": `${tiltDeg}deg`,
+              transform: `rotate(${tiltDeg}deg)`,
+            } as React.CSSProperties)
+          : undefined
+      }
+      className={cn(
+        "relative transition-transform duration-200",
+        isBookmarked
+          ? "journal-keepsake-tape my-2.5 rounded-2xl border border-terracotta/30 bg-card px-3.5 pb-3.5 pt-5 shadow-[0_8px_22px_hsl(var(--ink)/0.12)] hover:!rotate-0"
+          : "rounded-2xl px-1 py-2 hover:bg-muted/35",
         highlighted && "rounded-xl ring-2 ring-primary/40"
       )}
     >
       <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
-        <div className="flex w-12 shrink-0 flex-col items-center gap-1 pt-1">
+        <div className="flex w-14 shrink-0 flex-col items-center gap-1 pt-0.5">
           <button
             type="button"
             onClick={choose}
-            className="group flex flex-col items-center gap-1 text-left"
+            className="group relative flex flex-col items-center gap-0.5 text-left"
             {...selectProps}
           >
-            <span className="font-display text-4xl font-medium tabular-nums leading-none tracking-tight text-foreground transition-colors group-hover:text-primary">
+            {isBookmarked ? (
+              <>
+                <Heart
+                  className="pointer-events-none absolute -right-3 -top-2 h-3.5 w-3.5 rotate-12 fill-terracotta-text text-terracotta-text"
+                  aria-hidden
+                />
+                <span className="sr-only">{t("bookmarkDay")}</span>
+              </>
+            ) : null}
+            <span
+              className={cn(
+                "font-display text-[1.65rem] font-medium tabular-nums leading-none tracking-tight transition-colors group-hover:text-primary",
+                isBookmarked ? "text-terracotta-text" : "text-primary"
+              )}
+            >
               {dayNumber}
             </span>
-            <span className="text-xs font-medium text-muted-foreground">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
               {weekday}
             </span>
           </button>
-          <span
-            className={cn(
-              "text-4xl leading-none",
-              !entry.day_emoji && "text-muted-foreground"
-            )}
-            aria-hidden
-          >
-            {entry.day_emoji?.trim() || "🙂"}
-          </span>
-          {isBookmarked ? (
-            <>
-              <Heart
-                className="h-3.5 w-3.5 fill-terracotta text-terracotta"
-                aria-hidden
-              />
-              <span className="sr-only">{t("bookmarkDay")}</span>
-            </>
-          ) : null}
+          <PassportStamp
+            kind="journal"
+            label={t("archive.title")}
+            style={{
+              transform: `translate(${stampX}px, ${stampY}px) rotate(${stampAngle}deg)`,
+            }}
+            className="mt-1 w-9"
+          />
         </div>
 
         <div
@@ -130,6 +158,11 @@ export default function JournalArchiveEntry({
             {...selectProps}
           >
             <h2 className="font-display text-[1.375rem] font-medium leading-snug tracking-[-0.01em]">
+              {entry.day_emoji?.trim() ? (
+                <span className="mr-1.5 inline-block align-baseline text-[1.15em]">
+                  {entry.day_emoji.trim()}
+                </span>
+              ) : null}
               {entry.title?.trim() || t("untitled")}
             </h2>
             {entry.text_content?.trim() ? (

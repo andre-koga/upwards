@@ -10,6 +10,7 @@ import {
   JournalEntryPlaces,
 } from "@/components/journal/journal-entry-media";
 import { Button } from "@/components/ui/button";
+import { GoalMilestoneBanner } from "@/components/goals/goal-milestones";
 import { normalizeJournalLocationRoute } from "@/lib/journal";
 import { rememberJournalJumpDate } from "@/lib/journal/archive";
 import type { RevisionSummary } from "@/lib/journal/revisions";
@@ -114,6 +115,9 @@ export default function JournalReader({
         className="space-y-6 px-3 py-2"
       >
         <header className="flex flex-col items-center text-center">
+          <div className="w-full max-w-md">
+            <GoalMilestoneBanner dateStr={date} compact />
+          </div>
           <p className="flex items-center gap-1.5 text-[0.75rem] font-medium uppercase tracking-[0.12em] text-muted-foreground">
             <span>{longDate}</span>
             {entry.is_bookmarked ? (

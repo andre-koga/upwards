@@ -8,7 +8,9 @@ import AssignActivityDialog from "./assign-activity-dialog";
 import { useDailyTasks } from "./hooks/use-daily-tasks";
 import ManualTimeEntryDialog from "./manual-time-entry-dialog";
 import { ArchivedMemosDialog } from "./archived-memos-dialog";
-import { Palmtree, Archive } from "lucide-react";
+import { Archive } from "lucide-react";
+import { TodayFocusNote } from "@/components/goals/goal-milestones";
+import { SleepingSun } from "@/components/ui/keepsake-art";
 import { Button } from "@/components/ui/button";
 import { TodayRow, TodaySection } from "./today-section";
 import { cn } from "@/lib/utils";
@@ -18,7 +20,7 @@ import {
   ActivityRetiredInfoDialog,
   type ActivityRetiredKind,
 } from "@/components/activities/activity-retired-info-dialog";
-import { todayDateString } from "@/lib/time-utils";
+import { toDateString, todayDateString } from "@/lib/time-utils";
 import {
   canMoveActivity,
   orderActivitiesForToday,
@@ -298,6 +300,12 @@ export default function DailyTasksList({
             </p>
           )}
 
+          {loading ? null : (
+            <TodayFocusNote
+              dateStr={toDateString(currentDate)}
+              hide={isBreakDay}
+            />
+          )}
           {loading && (
             <p className="py-4 text-center text-sm text-muted-foreground">
               {t("loading")}
@@ -363,19 +371,20 @@ export default function DailyTasksList({
             )}
             <Button
               type="button"
-              variant="ghost"
-              size="sm"
+              variant="bare"
               onClick={() => {
                 void toggleBreakDay();
               }}
               className={cn(
-                "-mr-3 shrink-0 gap-1.5 rounded-full px-3 text-xs font-medium",
-                isBreakDay ? "text-gold-text" : "text-muted-foreground"
+                "h-10 shrink-0 gap-1 rounded-full pl-1.5 pr-3.5 text-xs font-semibold transition-colors",
+                isBreakDay
+                  ? "bg-gold/25 text-gold-text"
+                  : "bg-gold/15 text-gold-text hover:bg-gold/25"
               )}
               aria-pressed={isBreakDay}
               title={isBreakDay ? t("breakDay.unset") : t("breakDay.set")}
             >
-              <Palmtree className="h-3.5 w-3.5" aria-hidden />
+              <SleepingSun className="h-7 w-9 shrink-0" />
               {isBreakDay ? t("breakDay.active") : t("breakDay.markAsBreakDay")}
             </Button>
           </div>

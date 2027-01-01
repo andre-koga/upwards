@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { ReelDialog } from "@/components/journal/reel-dialog";
+import { JournalMilestoneGroup } from "@/components/goals/goal-milestones";
 import { catalog, fold } from "@/lib/journal/catalog";
 import {
   DialogDismiss,
@@ -411,7 +412,6 @@ export default function JournalPage() {
       title={t("archive.title")}
       subtitle={t("archive.subtitle")}
       align="center"
-      actions={!loading && <ReelDialog entries={allEntries} />}
       className="space-y-5 px-3 md:px-4"
     >
       <div
@@ -434,7 +434,7 @@ export default function JournalPage() {
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder={t("browse.search")}
                   className={cn(
-                    "h-12 rounded-full bg-card pl-11 [&::-webkit-search-cancel-button]:hidden",
+                    "h-12 rounded-full border-transparent bg-muted/70 pl-11 [&::-webkit-search-cancel-button]:hidden",
                     searchInput ? "pr-10" : "pr-2"
                   )}
                   aria-label={t("archive.searchPlaceholder")}
@@ -579,21 +579,28 @@ export default function JournalPage() {
               value={view}
               onValueChange={(next) => setView(parseJournalView(next))}
             >
-              <TabsList
-                className="h-12 [&_button]:px-1 [&_button]:text-[13px]"
-                aria-label={t("archive.views.label")}
-              >
-                <TabsTrigger value="feed">
-                  {t("archive.views.feed")}
-                </TabsTrigger>
-                <TabsTrigger value="calendar">
-                  {t("archive.views.calendar")}
-                </TabsTrigger>
-                <TabsTrigger value="map">{t("archive.views.map")}</TabsTrigger>
-                <TabsTrigger value="gallery">
-                  {t("archive.views.gallery")}
-                </TabsTrigger>
-              </TabsList>
+              <div className="flex items-center justify-between gap-2 border-b border-border">
+                <TabsList
+                  className="h-12 min-w-0 flex-1 border-b-0 [&_button]:px-1 [&_button]:text-[13px]"
+                  aria-label={t("archive.views.label")}
+                >
+                  <TabsTrigger value="feed">
+                    {t("archive.views.feed")}
+                  </TabsTrigger>
+                  <TabsTrigger value="calendar">
+                    {t("archive.views.calendar")}
+                  </TabsTrigger>
+                  <TabsTrigger value="map">{t("archive.views.map")}</TabsTrigger>
+                  <TabsTrigger value="gallery">
+                    {t("archive.views.gallery")}
+                  </TabsTrigger>
+                </TabsList>
+                {!loading ? (
+                  <div className="shrink-0">
+                    <ReelDialog entries={allEntries} />
+                  </div>
+                ) : null}
+              </div>
 
               <TabsContent value="feed">
                 {totalMatching === 0 ? (
@@ -711,6 +718,9 @@ export default function JournalPage() {
                           key={item.entry.id}
                           data-record-date={item.entry.entry_date}
                         >
+                          <JournalMilestoneGroup
+                            dateStr={item.entry.entry_date}
+                          />
                           {renderEntry(item.entry)}
                         </div>
                       );

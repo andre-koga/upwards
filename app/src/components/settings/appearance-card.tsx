@@ -1,4 +1,4 @@
-import { Laptop, Moon, Sun } from "lucide-react";
+import { Globe, Laptop, Maximize2, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useTranslation } from "react-i18next";
 
@@ -35,6 +35,7 @@ export function GeneralSettingsGroup() {
   return (
     <SettingsGroup title={t("groups.general")}>
       <SettingsRow
+        icon={activeMode.icon}
         label={t("appearance.theme")}
         control={
           <SettingsSelect
@@ -51,6 +52,7 @@ export function GeneralSettingsGroup() {
         }
       />
       <SettingsRow
+        icon={Globe}
         label={t("language.title")}
         control={
           <SettingsSelect
@@ -65,6 +67,7 @@ export function GeneralSettingsGroup() {
         }
       />
       <SettingsRow
+        icon={Maximize2}
         htmlFor="compact-screen-edges"
         label={t("screenEdges.label")}
         hint={t("screenEdges.hint")}

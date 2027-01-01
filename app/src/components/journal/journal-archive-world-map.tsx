@@ -82,13 +82,13 @@ function WorldMapSurface({
       role="region"
       aria-label={ariaLabel}
       className={cn(
-        "relative touch-none overflow-hidden bg-muted",
+        "upwards-map-surface relative touch-none overflow-hidden",
         interactive ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
         className
       )}
       {...handlers}
     >
-      <div className="absolute left-1/2 top-1/2">
+      <div className="upwards-map-tiles absolute left-1/2 top-1/2">
         {tiles.map((tile) => (
           <img
             key={`${level}-${tile.id}-${tile.y}`}
