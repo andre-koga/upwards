@@ -81,11 +81,11 @@ export function ArchivedMemosDialog({
             {t("memo.archivedDialog.empty")}
           </p>
         ) : (
-          <div className="divide-y divide-foreground/[0.07] overflow-hidden rounded-2xl bg-muted/45">
+          <div className="space-y-1 overflow-hidden rounded-2xl">
             {archivedMemos.map((memo) => (
               <div
                 key={memo.id}
-                className="flex min-h-[3.25rem] items-center justify-between gap-2 py-2.5 pl-4 pr-2 text-sm"
+                className="flex min-h-[3.25rem] items-center justify-between gap-2 py-2.5 pl-1 pr-2 text-sm"
               >
                 <div className="min-w-0 flex-1">
                   <p className="whitespace-pre-wrap break-words text-[0.9375rem] leading-snug">
