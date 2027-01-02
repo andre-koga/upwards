@@ -33,6 +33,10 @@ const dailyEntries: Array<{
 const journalEntries: import("@/lib/db/types").JournalEntry[] = [];
 
 const rpcMock = vi.fn();
+const goalRecordsAvailable = vi.fn(async () => true);
+vi.mock("./goal-snapshot", () => ({
+  goalRecordsAvailable: () => goalRecordsAvailable(),
+}));
 
 const storage = new Map<string, string>();
 vi.stubGlobal("localStorage", {
@@ -985,5 +989,25 @@ describe("ops rpc availability gating", () => {
     saveOpsRpcAvailable(true);
     const result = await pushPendingOperations();
     expect(result).toEqual({ failed: false });
+  });
+});
+
+describe("goal rollout safety", () => {
+  it("keeps goal operations pending when the old server cannot project them", async () => {
+    pendingOps.length = 0;
+    rpcMock.mockClear();
+    goalRecordsAvailable.mockResolvedValueOnce(false);
+    const goal = makePending({
+      operation_id: "goal-before-migration",
+      entity_type: "goal_record",
+      operation_type: "projection.upsert",
+    });
+    pendingOps.push(goal);
+    expect(await pushPendingOperations()).toMatchObject({
+      failed: true,
+      transient: true,
+    });
+    expect(goal.status).toBe("pending");
+    expect(rpcMock).not.toHaveBeenCalled();
   });
 });

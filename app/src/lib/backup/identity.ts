@@ -4,6 +4,7 @@ import {
   naturalDailyEntryId,
   naturalJournalId,
   naturalQuestionAnswerId,
+  naturalGoalMetadataId,
 } from "@/lib/sync/natural-ids";
 import { withoutDroppedColumns } from "@/lib/db/legacy-shapes";
 import type { BackupDocument, BackupTables } from "./format";
@@ -143,6 +144,21 @@ export function remapBackupIdentity(
     questionAnswers: t.questionAnswers.map((row) => ({
       ...row,
       id: naturalQuestionAnswerId(targetUserKey, row.answered_on),
+    })),
+    goalRecords: t.goalRecords.map((row) => ({
+      ...row,
+      id:
+        row.kind === "goal"
+          ? mapId("goal", row.id)
+          : naturalGoalMetadataId(targetUserKey, row.kind, row.period),
+      parent_ids: row.parent_ids?.map((id) => mapId("goal", id)) ?? null,
+      legacy_parent_id: row.legacy_parent_id
+        ? mapId("goal", row.legacy_parent_id)
+        : null,
+      legacy_activity_id: row.legacy_activity_id
+        ? mapId("activity", row.legacy_activity_id)
+        : null,
+      focus_id: row.focus_id ? mapId("goal", row.focus_id) : null,
     })),
     oneTimeTasks: t.oneTimeTasks.map((row) => ({
       ...withoutDroppedColumns("one_time_tasks", row),

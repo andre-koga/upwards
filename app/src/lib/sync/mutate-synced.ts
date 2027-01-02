@@ -254,7 +254,16 @@ export async function applyConflictResolution(input: {
     ...existing,
     ...content,
     id: input.entityId,
-    updated_at: now(),
+    updated_at:
+      table === "goal_records"
+        ? new Date(
+            Math.max(
+              Date.now(),
+              Date.parse(String(existing.updated_at)) + 1,
+              input.baseRevision ? Date.parse(input.baseRevision) + 1 : 0
+            )
+          ).toISOString()
+        : now(),
   };
   await dexieTable.put(next);
   await writeProjection(
@@ -741,6 +750,7 @@ export async function importBackup(
     }
   }
 
+  await importRows(tables.goalRecords, "goal_records", db.goalRecords);
   await importRows(tables.memories, "memories", db.memories);
   await importRows(
     tables.personalitySittings,

@@ -84,6 +84,7 @@
       "searchActivity": "Buscar atividades ou projetos",
       "noMatchingActivities": "Nenhuma atividade encontrada.",
       "unavailableActivity": "Atividade vinculada anteriormente",
+      "persistFailed": "Não foi possível salvar esta alteração no dispositivo. Tente novamente.",
       "saveFailed": "Não foi possível salvar esta meta."
     },
     "celebration": {

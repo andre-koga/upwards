@@ -78,6 +78,7 @@
       "searchActivity": "Search activities or projects",
       "noMatchingActivities": "No matching activities.",
       "unavailableActivity": "Previously linked activity",
+      "persistFailed": "Could not save this change on your device. Try again.",
       "saveFailed": "Could not save this goal."
     },
     "celebration": {

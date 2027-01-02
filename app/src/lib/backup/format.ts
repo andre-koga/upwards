@@ -10,6 +10,7 @@ import type {
   OneTimeTask,
   PersonalitySitting,
   QuestionAnswer,
+  GoalRecord,
 } from "@/lib/db/types";
 
 export const BACKUP_FORMAT = "upwards-backup";
@@ -35,6 +36,7 @@ export interface BackupTables {
   personalitySittings: PersonalitySitting[];
   journalReadings: JournalReading[];
   questionAnswers: QuestionAnswer[];
+  goalRecords: GoalRecord[];
   oneTimeTasks: OneTimeTask[];
 }
 
@@ -52,6 +54,7 @@ export const BACKUP_TABLE_NAMES = [
   "personalitySittings",
   "journalReadings",
   "questionAnswers",
+  "goalRecords",
   "oneTimeTasks",
 ] as const satisfies readonly BackupTableName[];
 
@@ -123,6 +126,7 @@ export function emptyBackupTables(): BackupTables {
     personalitySittings: [],
     journalReadings: [],
     questionAnswers: [],
+    goalRecords: [],
     oneTimeTasks: [],
   };
 }

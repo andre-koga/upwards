@@ -1,4 +1,10 @@
-import { useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Calendar, Check, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -64,7 +70,7 @@ type Sheet =
   | null;
 export function GoalsPanel() {
   const { t } = useTranslation("you");
-  const { goals, focusId, welcomedPeriods } = useGoalsState();
+  const { goals, focusId, welcomedPeriods, ready = true } = useGoalsState();
   const today = todayDateString(),
     current = today.slice(0, 7);
   const [month, setMonth] = useState(current);
@@ -73,14 +79,23 @@ export function GoalsPanel() {
     period = view === "long" ? "long" : view === "year" ? year : month;
   const [picker, setPicker] = useState(+year);
   const [years, setYears] = useState(false);
-  const [sheet, setSheet] = useState<Sheet>(() =>
-    today.endsWith("-01") && !welcomedPeriods.includes(current)
-      ? "welcome"
-      : null
-  );
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const checkedWelcome = useRef(false);
+  useEffect(() => {
+    if (!ready || checkedWelcome.current) return;
+    checkedWelcome.current = true;
+    if (today.endsWith("-01") && !welcomedPeriods.includes(current))
+      setSheet("welcome");
+  }, [ready, today, current, welcomedPeriods]);
   const [selected, setSelected] = useState<string>();
   const goal = goals.find((g) => g.id === selected);
   const [error, setError] = useState(false);
+  const [writeError, setWriteError] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const run = (action: () => Promise<unknown>) => {
+    setWriteError(false);
+    void action().catch(() => setWriteError(true));
+  };
   const drag = useRef<{ x: number; y: number; id: number } | null>(null);
   const suppress = useRef(0);
   const isCurrent = (key: string) =>
@@ -106,7 +121,8 @@ export function GoalsPanel() {
       .map((g) => Number(g.period.slice(0, 4)))
   );
   function close() {
-    if (sheet === "welcome") markPeriodWelcomed(current);
+    if (sheet === "welcome")
+      void markPeriodWelcomed(current).catch(() => setWriteError(true));
     setSheet(null);
     setError(false);
   }
@@ -135,9 +151,11 @@ export function GoalsPanel() {
     setSheet("detail");
   }
   function complete(g: GoalItem) {
-    const next = toggleGoalDone(g.id);
-    setSelected(g.id);
-    setSheet(next?.done ? "celebrate" : null);
+    run(async () => {
+      const next = await toggleGoalDone(g.id);
+      setSelected(g.id);
+      setSheet(next?.done ? "celebrate" : null);
+    });
   }
   function check(g: GoalItem) {
     return (
@@ -191,7 +209,7 @@ export function GoalsPanel() {
               variant="bare"
               className="pin-goal"
               aria-label={t("goals.focusButton", { name: g.name })}
-              onClick={() => toggleGoalFocus(g.id)}
+              onClick={() => run(() => toggleGoalFocus(g.id))}
             >
               {art}
             </Button>
@@ -240,6 +258,7 @@ export function GoalsPanel() {
           <DialogDismiss />
           <DialogTitle className="pr-8">{label}</DialogTitle>
           {children}
+          {writeError && <p role="alert">{t("goals.form.persistFailed")}</p>}
         </DialogContent>
       </Dialog>
     );
@@ -291,23 +310,31 @@ export function GoalsPanel() {
           : t(view === "long" ? "garden.newDream" : "goals.form.newTitle"),
       <form
         className="grid gap-5"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
+          if (saving) return;
           const data = new FormData(e.currentTarget);
           const field = (key: string) => String(data.get(key) ?? "").trim();
-          function save(key: string, prefix: string) {
+          async function save(key: string, prefix: string) {
             if (!field(prefix + "name")) return false;
-            return !!saveGoalItem({
+            return !!(await saveGoalItem({
               id: goal?.id,
               period: key,
               name: field(prefix + "name"),
               details: field(prefix + "details"),
               plant: field(prefix + "plant"),
-            });
+            }));
           }
-          const savedYear = welcome && jan && save(year, "year-");
-          if (save(period, "") || savedYear) close();
-          else setError(true);
+          setSaving(true);
+          try {
+            const savedYear = welcome && jan && (await save(year, "year-"));
+            if ((await save(period, "")) || savedYear) close();
+            else setError(true);
+          } catch {
+            setWriteError(true);
+          } finally {
+            setSaving(false);
+          }
         }}
       >
         {welcome ? (
@@ -336,7 +363,7 @@ export function GoalsPanel() {
             : t(view === "long" ? "garden.dream" : "goals.form.goalLabel")
         )}
         {error && <p role="alert">{t("goals.form.saveFailed")}</p>}
-        <Button type="submit">
+        <Button type="submit" disabled={saving}>
           {t(
             welcome && jan
               ? "goals.welcome.saveBoth"
@@ -494,8 +521,10 @@ export function GoalsPanel() {
             <Button
               variant="secondary"
               onClick={() => {
-                toggleGoalFocus(g.id);
-                close();
+                run(async () => {
+                  await toggleGoalFocus(g.id);
+                  close();
+                });
               }}
             >
               {t(focusId === g.id ? "garden.unfocus" : "garden.feature")}
@@ -695,6 +724,9 @@ export function GoalsPanel() {
           )}
         </section>
       </div>
+      {writeError && !sheet && (
+        <p role="alert">{t("goals.form.persistFailed")}</p>
+      )}
       {(sheet === "edit" || sheet === "welcome") && editor()}
       {sheet === "detail" && goal && detail(goal)}
       {sheet === "calendar" && calendar()}
@@ -712,8 +744,10 @@ export function GoalsPanel() {
             <Button
               variant="destructive"
               onClick={() => {
-                deleteGoalItem(goal.id);
-                close();
+                run(async () => {
+                  await deleteGoalItem(goal.id);
+                  close();
+                });
               }}
             >
               {t("goals.form.delete")}

@@ -12,6 +12,13 @@ export interface ReleaseText {
 }
 
 export const FEATURE_RELEASES_PT: Record<string, ReleaseText> = {
+  "2027-01-02-goal-sync": {
+    title: "Seu jardim em qualquer lugar",
+    bullets: [
+      "Mantenha suas metas, plantas, conexões e foco mensal sincronizados entre seus dispositivos.",
+      "Edite suas metas sem internet e continue de onde parou quando se reconectar.",
+    ],
+  },
   "2027-01-01-connected-goals": {
     title: "Cultive suas metas",
     bullets: [

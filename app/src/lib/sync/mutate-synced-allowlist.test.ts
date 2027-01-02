@@ -7,6 +7,8 @@ const srcRoot = join(dirname(fileURLToPath(import.meta.url)), "../..");
 
 const ALLOWED_SYNCED_WRITERS = new Set([
   "lib/sync/mutate-synced.ts",
+  "lib/goals/goals-store.ts",
+  "lib/sync/goal-snapshot.ts",
   "lib/sync/projection-sync.ts",
   "lib/sync/sync-operations.ts",
   "lib/sync/snapshot-sync.ts",
@@ -16,7 +18,7 @@ const ALLOWED_SYNCED_WRITERS = new Set([
 ]);
 
 const WRITE_RE =
-  /\bdb\.(journalEntries|journalEntryRevisions|dailyEntries|activities|activityGroups|activityPeriods|oneTimeTasks|recurringMemos|activityStatusEvents|groupStatusEvents)\.(add|put|update|delete|bulkPut|bulkAdd|bulkDelete)\b/;
+  /\bdb\.(journalEntries|journalEntryRevisions|dailyEntries|activities|activityGroups|activityPeriods|oneTimeTasks|goalRecords|recurringMemos|activityStatusEvents|groupStatusEvents)\.(add|put|update|delete|bulkPut|bulkAdd|bulkDelete)\b/;
 
 const FORBIDDEN_LWW_RE =
   /\b(runPushInternal|runPull|opsSyncActive)\b|from ["']\.\/sync-push["']|from ["']\.\/sync-pull["']/;

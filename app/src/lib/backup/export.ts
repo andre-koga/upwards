@@ -57,6 +57,7 @@ async function readBackupTables(): Promise<BackupTables> {
     personalitySittings,
     journalReadings,
     questionAnswers,
+    goalRecords,
     oneTimeTasks,
   ] = await Promise.all([
     db.activityGroups.toArray(),
@@ -69,6 +70,7 @@ async function readBackupTables(): Promise<BackupTables> {
     db.personalitySittings.toArray(),
     db.journalReadings.toArray(),
     db.questionAnswers.toArray(),
+    db.goalRecords.toArray(),
     db.oneTimeTasks.toArray(),
   ]);
   return {
@@ -82,6 +84,7 @@ async function readBackupTables(): Promise<BackupTables> {
     personalitySittings,
     journalReadings,
     questionAnswers,
+    goalRecords,
     oneTimeTasks,
   };
 }

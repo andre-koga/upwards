@@ -12,6 +12,15 @@ export interface FeatureRelease {
 /** Newest first. Edit this list when you ship user-visible changes. */
 export const FEATURE_RELEASES: FeatureRelease[] = [
   {
+    id: "2027-01-02-goal-sync",
+    date: "2027-01-02",
+    title: "Your garden, everywhere",
+    bullets: [
+      "Keep your goals, plants, connections and monthly focus in sync across your devices.",
+      "Edit your goals offline and pick up where you left off when you reconnect.",
+    ],
+  },
+  {
     id: "2027-01-01-connected-goals",
     date: "2027-01-01",
     title: "A garden for your goals",

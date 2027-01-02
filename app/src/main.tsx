@@ -15,6 +15,8 @@ import { prepareLocalDatabase } from "./lib/db/recovery";
 import { recordDeviceState } from "./lib/breadcrumbs";
 import { startRecoveryAutoImport } from "./lib/db/recovery-import";
 import i18n from "./lib/i18n";
+import { migrateLegacyGoals } from "./lib/goals/goals-store";
+import { loadLastSignedInUserId } from "./lib/sync/sync-storage";
 import { isYouMode } from "./lib/app-mode";
 
 void (async () => {
@@ -65,6 +67,8 @@ function startApp() {
       if (event === "SIGNED_IN" || event === "INITIAL_SESSION") {
         const userId = session?.user?.id;
         if (!userId) return;
+        if (loadLastSignedInUserId() && loadLastSignedInUserId() !== userId)
+          syncEngine.stopAutoSync();
         void prepareSignedInSession(userId).then((result) => {
           if (result === "ready") {
             syncEngine.startAutoSync(60000, userId);
@@ -100,21 +104,26 @@ function startApp() {
 // Must finish before anything opens Dexie: a database older than the baseline
 // is moved into a recovery bundle and deleted first. If the bundle cannot be
 // saved, the old database is left untouched and the app does not open it.
-prepareLocalDatabase().then(startApp, (error: unknown) => {
-  // Not logError: it writes to Dexie, which must stay closed here.
-  console.error("Local database recovery failed", error);
-  root.render(
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
-      <p className="max-w-sm text-pretty text-sm">
-        {i18n.t("sync.recovery.bootFailed", { ns: "settings" })}
-      </p>
-      <button
-        type="button"
-        className="rounded-md border px-4 py-2 text-sm"
-        onClick={() => window.location.reload()}
-      >
-        {i18n.t("sync.recovery.retry", { ns: "settings" })}
-      </button>
-    </main>
-  );
-});
+prepareLocalDatabase()
+  .then(async () => {
+    const owner = loadLastSignedInUserId();
+    if (owner) await migrateLegacyGoals(owner);
+  })
+  .then(startApp, (error: unknown) => {
+    // Not logError: it writes to Dexie, which must stay closed here.
+    console.error("Local database recovery failed", error);
+    root.render(
+      <main className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
+        <p className="max-w-sm text-pretty text-sm">
+          {i18n.t("sync.recovery.bootFailed", { ns: "settings" })}
+        </p>
+        <button
+          type="button"
+          className="rounded-md border px-4 py-2 text-sm"
+          onClick={() => window.location.reload()}
+        >
+          {i18n.t("sync.recovery.retry", { ns: "settings" })}
+        </button>
+      </main>
+    );
+  });

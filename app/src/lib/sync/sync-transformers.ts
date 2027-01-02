@@ -14,7 +14,8 @@ export type SyncTable =
   | "personality_sittings"
   | "journal_readings"
   | "question_answers"
-  | "one_time_tasks";
+  | "one_time_tasks"
+  | "goal_records";
 
 export const UPSERT_CONFLICT_TARGET: Record<SyncTable, string> = {
   activity_groups: "id",
@@ -28,6 +29,7 @@ export const UPSERT_CONFLICT_TARGET: Record<SyncTable, string> = {
   journal_readings: "id",
   question_answers: "id",
   one_time_tasks: "id",
+  goal_records: "id",
 };
 
 export function isValidUuid(value: unknown): value is string {
