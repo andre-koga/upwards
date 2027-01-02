@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  ACTIVE_GOAL_LIMIT,
+  getCurrentGoalBranches,
+  getGoalHistory,
   countActiveGoals,
   deleteGoalItem,
   getGoalLineage,
@@ -34,22 +35,47 @@ describe("goals-store", () => {
     vi.stubGlobal("localStorage", createMemoryStorage());
   });
 
-  it("caps active goals at two per horizon and allows more once one is completed", () => {
-    const first = saveGoalItem({ period: "2027-02", name: "Read 20 pages" });
-    const second = saveGoalItem({ period: "2027-02", name: "Walk daily" });
-    const third = saveGoalItem({ period: "2027-02", name: "Learn piano" });
+  it("allows more than two active goals at every horizon", () => {
+    for (const period of ["long", "2027", "2027-02"]) {
+      const created = Array.from({ length: 10 }, (_, i) =>
+        saveGoalItem({ period, name: `Goal ${i}` })
+      );
+      expect(created.every(Boolean)).toBe(true);
+      expect(
+        countActiveGoals(
+          created.filter((g) => g !== null),
+          period
+        )
+      ).toBe(10);
+    }
+  });
 
-    expect(first).not.toBeNull();
-    expect(second).not.toBeNull();
-    expect(third).toBeNull();
-    expect(ACTIVE_GOAL_LIMIT).toBe(2);
-
-    toggleGoalDone(first!.id);
-    const replacement = saveGoalItem({
+  it("nests current goals under valid parents, preserves standalone goals and separates history", () => {
+    const dream = saveGoalItem({ period: "long", name: "Dream" })!;
+    const year = saveGoalItem({
+      period: "2027",
+      name: "Year",
+      parentId: dream.id,
+    })!;
+    const month = saveGoalItem({
       period: "2027-02",
-      name: "Learn piano",
-    });
-    expect(replacement).not.toBeNull();
+      name: "Month",
+      parentId: year.id,
+    })!;
+    const old = saveGoalItem({ period: "2026-12", name: "Old" })!;
+    const future = saveGoalItem({ period: "2027-03", name: "Upcoming" })!;
+    const standalone = saveGoalItem({ period: "2027-02", name: "Standalone" })!;
+    const completed = toggleGoalDone(dream.id)!;
+    const all = [completed, year, month, old, future, standalone];
+    const branches = getCurrentGoalBranches(all, "2027-02");
+    expect(branches.map((b) => b.goal.id)).toEqual([dream.id, standalone.id]);
+    expect(branches[0].children[0].children[0].goal.id).toBe(month.id);
+    expect(getGoalHistory(all, "month", "2027-02").map((g) => g.id)).toEqual([
+      future.id,
+      old.id,
+    ]);
+    expect(getGoalHistory(all, "long", "2027-02")).toEqual([completed]);
+    expect(getGoalHistory(all, "year", "2027-02")).toEqual([]);
   });
 
   it("tracks completedOn date, parent lineage and cleans up child links on delete", () => {

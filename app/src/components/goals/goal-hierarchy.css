@@ -1,0 +1,207 @@
+.goal-horizons {
+  display: grid;
+  gap: 14px;
+  margin: 8px 0 22px;
+}
+.goal-horizon,
+.goal-node {
+  --goal-tone: hsl(var(--primary));
+}
+.goal-horizon.tier-long,
+.goal-node.tier-long {
+  --goal-tone: hsl(var(--gold-text));
+}
+.goal-horizon.tier-year,
+.goal-node.tier-year {
+  --goal-tone: hsl(var(--sky));
+}
+.goal-horizon {
+  padding: 10px 0;
+  min-width: 0;
+}
+.goal-kicker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--goal-tone);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.goal-horizon h2 {
+  margin: 4px 0;
+  font:
+    500 24px/1.1 Newsreader,
+    Georgia,
+    serif;
+  overflow-wrap: anywhere;
+}
+.goal-horizon-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 12px;
+  color: hsl(var(--muted-foreground));
+}
+.goal-horizon-track {
+  height: 4px;
+  margin-top: 7px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: hsl(var(--border));
+}
+.goal-horizon-track i {
+  display: block;
+  height: 100%;
+  background: var(--goal-tone);
+  border-radius: 99px;
+}
+.goal-tree,
+.goal-branches {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.goal-tree {
+  gap: 16px;
+}
+.goal-node {
+  position: relative;
+  min-width: 0;
+}
+.goal-node-card {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  padding: 8px;
+  border-radius: 15px;
+  background: hsl(var(--card));
+  border: 1px solid color-mix(in srgb, var(--goal-tone) 27%, transparent);
+}
+.goal-node.tier-long > .goal-node-card {
+  background: linear-gradient(
+    135deg,
+    hsl(var(--gold) / 0.1),
+    hsl(var(--card)) 75%
+  );
+}
+.goal-node.tier-year > .goal-node-card {
+  background: linear-gradient(
+    135deg,
+    hsl(var(--sky) / 0.08),
+    hsl(var(--card)) 75%
+  );
+}
+.goal-node.tier-month > .goal-node-card {
+  border-color: transparent;
+}
+.goal-node-check {
+  width: 40px;
+  height: 44px;
+  flex-shrink: 0;
+  padding: 0;
+}
+.goal-check {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid hsl(var(--input));
+}
+.goal-node-check[aria-pressed="true"] .goal-check {
+  background: var(--goal-tone);
+  border-color: var(--goal-tone);
+  color: hsl(var(--primary-foreground));
+}
+.goal-node-body {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3px;
+  padding: 5px 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.goal-node-body strong {
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: 500;
+}
+.goal-node.tier-long > .goal-node-card .goal-node-body strong {
+  font:
+    italic 500 20px/1.2 Newsreader,
+    Georgia,
+    serif;
+}
+.goal-node-card.is-done strong {
+  text-decoration: line-through;
+  color: hsl(var(--muted-foreground));
+}
+.goal-node-body small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: hsl(var(--muted-foreground));
+}
+.goal-branches {
+  --branch-tone: color-mix(
+    in srgb,
+    var(--goal-tone) 48%,
+    hsl(var(--line-strong)/0.4)
+  );
+  margin: 0 0 0 18px;
+  padding: 10px 0 0 14px;
+}
+.goal-branches > li::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: -10px;
+  bottom: 0;
+  width: 1px;
+  background: var(--branch-tone);
+}
+.goal-branches > li:last-child::before {
+  bottom: auto;
+  height: 32px;
+}
+.goal-branches > li::after {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: 22px;
+  width: 14px;
+  height: 1px;
+  background: var(--branch-tone);
+}
+.goal-history-group h3 {
+  font-size: 13px;
+  color: hsl(var(--muted-foreground));
+  margin: 0 0 8px;
+}
+.goal-history-group .goal-tree {
+  gap: 5px;
+}
+.goal-history-group .goal-node-card {
+  border: 0;
+  background: transparent !important;
+}
+@media (min-width: 900px) {
+  .goal-horizons {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+}

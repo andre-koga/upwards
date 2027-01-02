@@ -63,4 +63,25 @@ describe("You goal horizons", () => {
     expect(html).toContain("goals.chooseGoal");
     expect(html).not.toContain("Old focus");
   });
+  it("renders the hierarchy once, without period navigation, and keeps add buttons active", () => {
+    state.goals = [
+      { id: "l", period: "long", name: "Dream goal" },
+      { id: "y", period: month.slice(0, 4), name: "Year goal", parentId: "l" },
+      { id: "m", period: month, name: "Month goal", parentId: "y" },
+      { id: "m2", period: month, name: "Second monthly" },
+      { id: "m3", period: month, name: "Third monthly" },
+      { id: "old", period: "2000", name: "Past goal" },
+    ];
+    const html = render();
+    expect(html).toMatch(
+      /Dream goal[\s\S]*goal-branches[\s\S]*Year goal[\s\S]*goal-branches[\s\S]*Month goal/
+    );
+    expect(html.match(/Dream goal<\/strong>/g)).toHaveLength(1);
+    expect(html).not.toContain("Past goal");
+    expect(html).not.toContain("goals.previousYear");
+    expect(html).not.toContain("goals.nextMonth");
+    expect(html.match(/aria-label="goals.addFor"/g)).toHaveLength(3);
+    expect(html).not.toContain("disabled=");
+    expect(html.match(/aria-label="goals.historyTitle"/g)).toHaveLength(3);
+  });
 });

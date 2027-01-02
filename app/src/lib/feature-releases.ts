@@ -12,6 +12,16 @@ export interface FeatureRelease {
 /** Newest first. Edit this list when you ship user-visible changes. */
 export const FEATURE_RELEASES: FeatureRelease[] = [
   {
+    id: "2027-01-01-connected-goals",
+    date: "2027-01-01",
+    title: "Connected goals and history",
+    bullets: [
+      "Add as many long-term, yearly and monthly goals as you need, with gentle guidance instead of a hard limit.",
+      "See how yearly and monthly goals branch from their parents, and find past goals in each horizon's history.",
+      "Search for activities by activity or project name when linking a goal.",
+    ],
+  },
+  {
     id: "2027-01-01-upwards-redesign",
     date: "2027-01-01",
     title: "A fresh notebook, layered goals and new icons",

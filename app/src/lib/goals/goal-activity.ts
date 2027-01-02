@@ -9,6 +9,7 @@ export interface LinkableActivityOption {
   id: string;
   label: string;
   color: string;
+  project?: string;
 }
 
 export interface GoalProgressDay {
@@ -35,6 +36,7 @@ export async function loadLinkableActivities(): Promise<
         id: a.id,
         label: getActivityDisplayName(a, group),
         color: group?.color || DEFAULT_GROUP_COLOR,
+        project: group?.name,
       };
     })
     .sort((a, b) => a.label.localeCompare(b.label));

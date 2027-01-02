@@ -3,8 +3,6 @@ import { v4 as uuidv4 } from "uuid";
 import { todayDateString } from "@/lib/time-utils";
 import type { GoalTier } from "@/components/ui/keepsake-art";
 
-export const ACTIVE_GOAL_LIMIT = 2;
-
 export interface GoalItem {
   id: string;
   /** "YYYY-MM" for monthly, "YYYY" for yearly, or "long" for North star dreams. */
@@ -72,6 +70,66 @@ export function countActiveGoals(goals: GoalItem[], period: string): number {
   return goals.filter((g) => g.period === period && !g.done).length;
 }
 
+export interface GoalBranch {
+  goal: GoalItem;
+  children: GoalBranch[];
+}
+
+/** Keep current-period goals connected, including completed parents of current goals. */
+export function getCurrentGoalBranches(
+  goals: GoalItem[],
+  month: string
+): GoalBranch[] {
+  const year = month.slice(0, 4);
+  const current = goals.filter(
+    (g) =>
+      g.period === month ||
+      g.period === year ||
+      (g.period === "long" &&
+        (!g.done ||
+          goals.some((c) => c.period === year && c.parentId === g.id)))
+  );
+  const nodes = new Map(
+    current.map((goal) => [goal.id, { goal, children: [] as GoalBranch[] }])
+  );
+  const roots: GoalBranch[] = [];
+  for (const node of nodes.values()) {
+    const parent = node.goal.parentId
+      ? nodes.get(node.goal.parentId)
+      : undefined;
+    if (
+      parent &&
+      ((parent.goal.period === "long" && node.goal.period === year) ||
+        (parent.goal.period === year && node.goal.period === month))
+    ) {
+      parent.children.push(node);
+    } else roots.push(node);
+  }
+  const order = (g: GoalItem) =>
+    g.period === "long" ? 0 : g.period === year ? 1 : 2;
+  return roots.sort((a, b) => order(a.goal) - order(b.goal));
+}
+
+export function getGoalHistory(
+  goals: GoalItem[],
+  tier: GoalTier,
+  month: string
+): GoalItem[] {
+  return goals
+    .filter(
+      (g) =>
+        getGoalTier(g) === tier &&
+        (tier === "long"
+          ? g.done
+          : g.period !== (tier === "year" ? month.slice(0, 4) : month))
+    )
+    .sort(
+      (a, b) =>
+        b.period.localeCompare(a.period) ||
+        (b.completedOn ?? "").localeCompare(a.completedOn ?? "")
+    );
+}
+
 export function saveGoalItem(input: {
   id?: string;
   period: string;
@@ -91,9 +149,6 @@ export function saveGoalItem(input: {
     writeState(state);
     return existing;
   }
-  if (countActiveGoals(state.goals, input.period) >= ACTIVE_GOAL_LIMIT) {
-    return null;
-  }
   const created: GoalItem = {
     id: uuidv4(),
     period: input.period,
@@ -107,7 +162,9 @@ export function saveGoalItem(input: {
   const currentMonth = todayDateString().slice(0, 7);
   const currentFocus = state.goals.find((g) => g.id === state.focusId);
   if (
-    (!currentFocus || currentFocus.done) &&
+    (!currentFocus ||
+      currentFocus.done ||
+      currentFocus.period !== currentMonth) &&
     created.period === currentMonth
   ) {
     state.focusId = created.id;
