@@ -14,11 +14,11 @@ export const FEATURE_RELEASES: FeatureRelease[] = [
   {
     id: "2027-01-01-connected-goals",
     date: "2027-01-01",
-    title: "Connected goals and history",
+    title: "A garden for your goals",
     bullets: [
-      "Add as many long-term, yearly and monthly goals as you need, with gentle guidance instead of a hard limit.",
-      "See how yearly and monthly goals branch from their parents, and find past goals in each horizon's history.",
-      "Search for activities by activity or project name when linking a goal.",
+      "Switch between Month, Year and Dreams and browse past periods with the calendar.",
+      "Choose from 18 plants and connect each accomplishment to multiple larger goals.",
+      "Find your personality portrait in Settings.",
     ],
   },
   {

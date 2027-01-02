@@ -13,11 +13,11 @@ export interface ReleaseText {
 
 export const FEATURE_RELEASES_PT: Record<string, ReleaseText> = {
   "2027-01-01-connected-goals": {
-    title: "Metas conectadas e histórico",
+    title: "Cultive suas metas",
     bullets: [
-      "Crie quantas metas de longo prazo, anuais e mensais quiser, com sugestões em vez de limites rígidos.",
-      "Veja como as metas anuais e mensais se conectam às metas maiores e encontre metas anteriores no histórico de cada período.",
-      "Busque atividades pelo nome da atividade ou do projeto ao vincular uma meta.",
+      "Alterne entre Mês, Ano e Sonhos e consulte períodos anteriores pelo calendário.",
+      "Escolha entre 18 plantas e vincule cada conquista a várias metas maiores.",
+      "Encontre seu retrato de personalidade nos Ajustes.",
     ],
   },
   "2027-01-01-upwards-redesign": {

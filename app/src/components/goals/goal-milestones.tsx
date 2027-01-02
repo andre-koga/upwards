@@ -1,3 +1,4 @@
+import { Plant, Planting } from "./garden";
 import { useTranslation } from "react-i18next";
 import { ChevronRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -14,7 +15,6 @@ import {
   type GoalTier,
 } from "@/components/ui/keepsake-art";
 import {
-  getGoalLineage,
   getGoalTier,
   getGoalsAchievedOn,
   useGoalsState,
@@ -229,11 +229,10 @@ export function GoalCelebrationDialog({
   const navigate = useNavigate();
   if (!goal) return null;
   const tier = getGoalTier(goal);
-  const chain = getGoalLineage(allGoals, goal);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="w-[calc(100vw-2rem)] max-w-sm rounded-3xl bg-background p-6 text-center">
+      <DialogContent className="garden w-[calc(100vw-2rem)] rounded-3xl bg-background p-6 text-center sm:max-w-[420px]">
         <DialogDismiss />
         <DialogTitle className="sr-only">{t(tierKickerKey(tier))}</DialogTitle>
         <div
@@ -245,7 +244,7 @@ export function GoalCelebrationDialog({
           aria-hidden
         />
         <div className="relative flex flex-col items-center gap-3 pt-2">
-          <div className="relative grid h-28 w-28 place-items-center">
+          <div className="keepsake-crest relative grid h-28 w-28 place-items-center">
             {Array.from({ length: 14 }, (_, i) => (
               <span
                 key={i}
@@ -260,10 +259,7 @@ export function GoalCelebrationDialog({
                 aria-hidden
               />
             ))}
-            <MilestoneCrest
-              tier={tier}
-              className="animate-press-seal h-24 w-24"
-            />
+            <Plant goal={goal} goals={allGoals} />
           </div>
 
           <span
@@ -277,11 +273,6 @@ export function GoalCelebrationDialog({
           <h2 className="font-display text-[1.75rem] font-medium italic leading-tight tracking-[-0.02em] text-foreground">
             {goal.name}
           </h2>
-          {chain.length > 0 ? (
-            <p className="text-xs text-muted-foreground">
-              ↳ {chain.join(" → ")}
-            </p>
-          ) : null}
           {effortDays > 0 ? (
             <p className="text-xs text-muted-foreground">
               {t("goals.celebration.daysEffort", { count: effortDays })}
@@ -294,6 +285,7 @@ export function GoalCelebrationDialog({
             </p>
           ) : null}
 
+          <Planting goal={goal} goals={allGoals} />
           <div className="mt-3 grid w-full gap-1.5">
             <Button
               type="button"
@@ -312,7 +304,7 @@ export function GoalCelebrationDialog({
               className="h-11 w-full rounded-full text-primary"
               onClick={onClose}
             >
-              {t("goals.celebration.keepGoing")}
+              {t("garden.done")}
             </Button>
           </div>
         </div>

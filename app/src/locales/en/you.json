@@ -126,5 +126,85 @@
     "completed": "Completed",
     "upcoming": "Upcoming",
     "history": "History"
+  },
+  "garden": {
+    "settings": "Settings",
+    "choose": "Choose a plant",
+    "growth": {
+      "month": "Blooms when you finish.",
+      "year": "Grows with up to six completed monthly goals.",
+      "long": "Grows over twelve completed yearly goals."
+    },
+    "connect": {
+      "month": "Drag the sprout or tap any yearly goals this helped. Tap again to unlink.",
+      "year": "Drag the sprout or tap any dreams this helped. Tap again to unlink."
+    },
+    "done": "Done",
+    "fulfilled": "Fulfilled",
+    "achieved": "Achieved",
+    "dreams": "Dreams",
+    "dream": "Dream",
+    "details": "Details (optional)",
+    "newDream": "New dream",
+    "saveDream": "Save dream",
+    "from": "Grown from",
+    "growing": "Growing",
+    "feature": "Feature this goal",
+    "unfocus": "Remove from focus",
+    "reopen": "Reopen goal",
+    "finish": {
+      "month": "Mark complete",
+      "year": "Mark achieved",
+      "long": "Mark dream fulfilled"
+    },
+    "label": {
+      "month": "Monthly goal",
+      "year": "Yearly milestone",
+      "long": "Your dream"
+    },
+    "horizons": "Goal horizons",
+    "yearly": "Yearly goals",
+    "monthly": "Monthly goals",
+    "pickMonth": "Choose goal month",
+    "pickYear": "Choose goal year",
+    "back": "Previous year",
+    "forward": "Next year",
+    "guide": {
+      "month": "Choose small steps toward your yearly goals.",
+      "year": "Let your long-term dreams guide what you work toward this year."
+    },
+    "tip": {
+      "month": "Try keeping 2–4 monthly goals open at a time.",
+      "year": "Consider focusing on 5–8 milestones this year.",
+      "long": "Choose 3–5 dreams to focus on at a time."
+    },
+    "empty": {
+      "month": "No monthly goals yet.",
+      "year": "No yearly goals yet.",
+      "long": "What would you love to experience someday?"
+    },
+    "species": {
+      "Daisy": "Daisy",
+      "Tulip": "Tulip",
+      "Poppy": "Poppy",
+      "Bluebell": "Bluebell",
+      "Pansy": "Pansy",
+      "Snowdrop": "Snowdrop",
+      "Sunflower": "Sunflower",
+      "Lavender": "Lavender",
+      "Monstera": "Monstera",
+      "Strawberry": "Strawberry",
+      "Cactus": "Cactus",
+      "Bamboo": "Bamboo",
+      "Cherry": "Cherry",
+      "Pine": "Pine",
+      "Orange": "Orange",
+      "Willow": "Willow",
+      "Maple": "Maple",
+      "Baobab": "Baobab"
+    },
+    "manage": "Manage connections",
+    "linkYear": "Connect to a yearly goal",
+    "linkDream": "Connect to a dream"
   }
 }

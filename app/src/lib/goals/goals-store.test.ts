@@ -9,6 +9,9 @@ import {
   saveGoalItem,
   toggleGoalDone,
   toggleGoalFocus,
+  toggleConnection,
+  contributions,
+  type GoalItem,
 } from "./goals-store";
 import { todayDateString } from "@/lib/time-utils";
 
@@ -130,5 +133,40 @@ describe("goals-store", () => {
       focusId: string | null;
     };
     expect(stored.focusId).toBe(month.id);
+  });
+  it("keeps plant and notes, counts a completed goal once per valid target, and undoes links", () => {
+    const save = (period: string, name: string) =>
+      saveGoalItem({ period, name })!;
+    const m = save("2026-12", "Read"),
+      a = save("2026", "Study"),
+      b = save("2026", "Language"),
+      wrong = save("2025", "Past"),
+      dream = save("long", "Travel");
+    const read = (): GoalItem[] =>
+      JSON.parse(localStorage.getItem("upwards-goals-v1")!).goals;
+    const count = (g: GoalItem) => contributions(read(), g).length;
+    toggleConnection(m.id, a.id);
+    expect(read()[0].parentIds).toBeUndefined();
+    toggleGoalDone(m.id);
+    for (const g of [a, b, wrong, dream]) toggleConnection(m.id, g.id);
+    expect([a, b, wrong, dream].map(count)).toEqual([1, 1, 0, 0]);
+    saveGoalItem({ ...m, plant: "Tulip", details: "text" });
+    expect(read()[0]).toMatchObject({
+      plant: "Tulip",
+      details: "text",
+      parentIds: [a.id, b.id],
+    });
+    toggleConnection(m.id, b.id);
+    expect(count(b)).toBe(0);
+    toggleGoalDone(a.id);
+    toggleConnection(a.id, dream.id);
+    expect(count(dream)).toBe(1);
+    deleteGoalItem(a.id);
+    expect(count(dream)).toBe(0);
+    expect(read()[0].parentIds).toEqual([]);
+    toggleConnection(m.id, b.id);
+    toggleGoalDone(m.id);
+    toggleGoalDone(m.id);
+    expect(count(b)).toBe(0);
   });
 });

@@ -8,9 +8,12 @@ export interface GoalItem {
   /** "YYYY-MM" for monthly, "YYYY" for yearly, or "long" for North star dreams. */
   period: string;
   name: string;
+  details?: string;
+  plant?: string;
   parentId?: string | null;
   activityId?: string | null;
   done?: boolean;
+  parentIds?: string[];
   /** "YYYY-MM-DD" when completed, used to surface milestone banners & Journal breaks. */
   completedOn?: string | null;
 }
@@ -134,6 +137,8 @@ export function saveGoalItem(input: {
   id?: string;
   period: string;
   name: string;
+  details?: string;
+  plant?: string;
   parentId?: string | null;
   activityId?: string | null;
 }): GoalItem | null {
@@ -144,8 +149,12 @@ export function saveGoalItem(input: {
     const existing = state.goals.find((g) => g.id === input.id);
     if (!existing) return null;
     existing.name = trimmed;
-    existing.parentId = input.parentId || null;
-    existing.activityId = input.activityId || null;
+    existing.details = input.details?.trim() ?? existing.details;
+    existing.plant = input.plant ?? existing.plant;
+    if (input.parentId !== undefined)
+      existing.parentId = input.parentId || null;
+    if (input.activityId !== undefined)
+      existing.activityId = input.activityId || null;
     writeState(state);
     return existing;
   }
@@ -153,6 +162,8 @@ export function saveGoalItem(input: {
     id: uuidv4(),
     period: input.period,
     name: trimmed,
+    details: input.details?.trim(),
+    plant: input.plant,
     parentId: input.parentId || null,
     activityId: input.activityId || null,
     done: false,
@@ -178,6 +189,11 @@ export function toggleGoalDone(id: string): GoalItem | null {
   const goal = state.goals.find((g) => g.id === id);
   if (!goal) return null;
   goal.done = !goal.done;
+  if (goal.done && state.focusId === id) state.focusId = null;
+  if (!goal.done) {
+    goal.parentIds = [];
+    goal.parentId = null;
+  }
   goal.completedOn = goal.done ? todayDateString() : null;
   writeState(state);
   return goal;
@@ -187,7 +203,11 @@ export function deleteGoalItem(id: string): void {
   const state = readState();
   state.goals = state.goals
     .filter((g) => g.id !== id)
-    .map((g) => (g.parentId === id ? { ...g, parentId: null } : g));
+    .map((g) => ({
+      ...g,
+      parentId: g.parentId === id ? null : g.parentId,
+      parentIds: g.parentIds?.filter((p) => p !== id),
+    }));
   if (state.focusId === id) state.focusId = null;
   writeState(state);
 }
@@ -240,4 +260,31 @@ export function getGoalLineage(goals: GoalItem[], goal: GoalItem): string[] {
       : undefined;
   }
   return chain;
+}
+
+export function connections(g: GoalItem) {
+  return g.parentIds ?? (g.parentId ? [g.parentId] : []);
+}
+export function canPlant(g: GoalItem, target: GoalItem) {
+  return (
+    !!g.done &&
+    g.period !== "long" &&
+    target.period === (isMonthlyGoal(g) ? g.period.slice(0, 4) : "long") &&
+    (!target.done || connections(g).includes(target.id))
+  );
+}
+export function contributions(goals: GoalItem[], target: GoalItem) {
+  return goals.filter((g) => g.done && connections(g).includes(target.id));
+}
+export function toggleConnection(id: string, targetId: string) {
+  const state = readState(),
+    g = state.goals.find((x) => x.id === id),
+    target = state.goals.find((x) => x.id === targetId);
+  if (!g || !target || !canPlant(g, target)) return;
+  const ids = new Set(connections(g));
+  if (ids.has(targetId)) ids.delete(targetId);
+  else ids.add(targetId);
+  g.parentIds = [...ids];
+  g.parentId = null;
+  writeState(state);
 }
