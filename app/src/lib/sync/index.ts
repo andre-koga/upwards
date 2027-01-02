@@ -347,8 +347,8 @@ class SyncEngine {
       await this.adoptNewerDataEpoch();
       const goalAccount = getCachedUserId();
       if (goalAccount && this.hydratedGoalsFor !== goalAccount) {
-        await hydrateGoalRecords(goalAccount);
-        if (getCachedUserId() === goalAccount)
+        const hydrated = await hydrateGoalRecords(goalAccount);
+        if (hydrated && getCachedUserId() === goalAccount)
           this.hydratedGoalsFor = goalAccount;
       }
 

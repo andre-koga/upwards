@@ -25,7 +25,7 @@ vi.stubGlobal("localStorage", {
   length: 0,
 });
 
-vi.mock("./goal-snapshot", () => ({ hydrateGoalRecords: async () => {} }));
+vi.mock("./goal-snapshot", () => ({ hydrateGoalRecords: async () => true }));
 vi.mock("@/lib/supabase", () => ({
   supabase: {},
   isSupabaseConfigured: true,

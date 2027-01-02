@@ -34,6 +34,7 @@ import {
   isProjectionUpsertEntityType,
   withSuppressedProjectionEnqueue,
 } from "./projection-sync";
+import { goalRecordsAvailable } from "./goal-snapshot";
 import { getOrCreateDailyEntry } from "@/lib/db/daily-entry";
 
 export interface SubmitSyncOperationInput {
@@ -729,9 +730,24 @@ export async function pushPendingOperations(): Promise<PushPendingOperationsResu
   await collapseDuplicatePendingProjectionUpserts();
 
   let maxSequence: number | undefined;
+  let goalsAvailable: boolean | undefined;
 
   while (true) {
-    const pending = await listPendingOperations({ status: "pending" });
+    let pending = await listPendingOperations({ status: "pending" });
+    if (pending.some((op) => op.entity_type === "goal_record")) {
+      const user = getCachedUserId();
+      if (!user) return { failed: false, skipped: true };
+      goalsAvailable ??= await goalRecordsAvailable(user);
+      if (!goalsAvailable) {
+        pending = pending.filter((op) => op.entity_type !== "goal_record");
+        if (pending.length === 0)
+          return {
+            failed: true,
+            transient: true,
+            ...(maxSequence != null ? { maxSequence } : {}),
+          };
+      }
+    }
     if (pending.length === 0) {
       return maxSequence == null
         ? { failed: false }

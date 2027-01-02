@@ -48,11 +48,30 @@ export async function mergeGoalSnapshot(
   );
 }
 
+function missingGoalTable(error: { code?: string }): boolean {
+  return error.code === "PGRST205" || error.code === "42P01";
+}
+
+/** Vercel and the database migrate independently. A legacy server accepts
+ * unknown operation types into its log without projecting them. Never send
+ * goal operations until the new table (and atomic SQL migration) is live. */
+export async function goalRecordsAvailable(account: string): Promise<boolean> {
+  if (!supabase || getCachedUserId() !== account) return false;
+  const { error } = await supabase
+    .from("goal_records")
+    .select("id")
+    .eq("user_id", account)
+    .limit(1);
+  if (!error) return true;
+  if (missingGoalTable(error)) return false;
+  throw new Error(`Goal sync failed: ${error.message}`);
+}
+
 /** A previous protocol-4 client could have consumed goal ops without applying
  * them. Hydrate only the new table once per signed-in app session, without
  * resetting the shared cursor or imposing an update gate on older devices. */
-export async function hydrateGoalRecords(account: string): Promise<void> {
-  if (!supabase || getCachedUserId() !== account) return;
+export async function hydrateGoalRecords(account: string): Promise<boolean> {
+  if (!supabase || getCachedUserId() !== account) return false;
   const pageSize = 500;
   let after: string | null = null;
   for (;;) {
@@ -64,10 +83,13 @@ export async function hydrateGoalRecords(account: string): Promise<void> {
       .limit(pageSize);
     if (after) query = query.gt("id", after);
     const { data, error } = await query;
-    if (error) throw new Error(`Goal sync failed: ${error.message}`);
+    if (error) {
+      if (missingGoalTable(error)) return false;
+      throw new Error(`Goal sync failed: ${error.message}`);
+    }
     const rows = (data ?? []) as Record<string, unknown>[];
     await mergeGoalSnapshot(rows, account);
-    if (rows.length < pageSize) return;
+    if (rows.length < pageSize) return true;
     after = rows[rows.length - 1].id as string;
   }
 }
