@@ -110,6 +110,19 @@
     "milestones_one": "{{date}} · {{count}} milestone",
     "milestones_other": "{{date}} · {{count}} milestones",
     "portraitSection": "Personality",
-    "portraitHeading": "Your portrait"
+    "portraitHeading": "Your portrait",
+    "allComplete": "Goals complete",
+    "previousYear": "Previous year",
+    "nextYear": "Next year",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "newMonthlyGoal": "New monthly goal",
+    "viewPortrait": "View portrait",
+    "allTypes": "All 32 types",
+    "testScore": "Test",
+    "lastTest": "Last test",
+    "typeDetails": "Explore type details",
+    "completeGoal": "Complete: {{name}}",
+    "reopenGoal": "Reopen: {{name}}"
   }
 }

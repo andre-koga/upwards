@@ -118,6 +118,19 @@
     "milestones_many": "{{date}} · {{count}} marcos",
     "milestones_other": "{{date}} · {{count}} marcos",
     "portraitSection": "Personalidade",
-    "portraitHeading": "Seu retrato"
+    "portraitHeading": "Seu retrato",
+    "allComplete": "Metas concluídas",
+    "previousYear": "Ano anterior",
+    "nextYear": "Próximo ano",
+    "previousMonth": "Mês anterior",
+    "nextMonth": "Próximo mês",
+    "newMonthlyGoal": "Nova meta mensal",
+    "viewPortrait": "Ver retrato",
+    "allTypes": "Todos os 32 tipos",
+    "testScore": "Teste",
+    "lastTest": "Último teste",
+    "typeDetails": "Explorar detalhes dos tipos",
+    "completeGoal": "Concluir: {{name}}",
+    "reopenGoal": "Reabrir: {{name}}"
   }
 }

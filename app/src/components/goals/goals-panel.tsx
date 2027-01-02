@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { FormSelectField } from "@/components/forms/form-select-field";
 import {
+  CompletionStamp,
   PottedPlant,
   RingMark,
   SproutMark,
@@ -105,7 +106,7 @@ function CapacityDots({
   return (
     <div
       className={cn(
-        "mb-2 inline-flex items-center gap-2 text-xs font-medium",
+        "mb-2.5 inline-flex items-center gap-2 text-xs font-medium",
         full ? "text-gold-text" : "text-muted-foreground"
       )}
       aria-label={label}
@@ -129,7 +130,7 @@ function CapacityDots({
 function HorizonFlow() {
   return (
     <div
-      className="grid justify-items-center py-2.5 text-muted-foreground/65"
+      className="grid justify-items-center pb-1.5 pt-2.5 text-muted-foreground/60"
       aria-hidden
     >
       <span className="grid h-6 w-6 place-items-center rounded-full border border-dashed border-border text-xs leading-none">
@@ -153,7 +154,12 @@ export function GoalsPanel() {
   const [monthKey, setMonthKey] = useState(currentMonth);
   const [yearNum, setYearNum] = useState(currentYear);
   const [activities, setActivities] = useState<LinkableActivityOption[]>([]);
-  const [focusDays, setFocusDays] = useState<GoalProgressDay[]>([]);
+  const [focusProgress, setFocusProgress] = useState<{
+    id: string;
+    activityId: string;
+    days: GoalProgressDay[];
+  } | null>(null);
+  const [choosingFocus, setChoosingFocus] = useState(false);
   const [editing, setEditing] = useState<{
     goal?: GoalItem;
     period: string;
@@ -186,22 +192,32 @@ export function GoalsPanel() {
   );
 
   const focusGoal = useMemo(
-    () => goals.find((g) => g.id === focusId && !g.done) ?? null,
-    [goals, focusId]
+    () =>
+      goals.find((g) => g.id === focusId && g.period === currentMonth) ?? null,
+    [goals, focusId, currentMonth]
   );
   const focusParent = focusGoal?.parentId
     ? goals.find((g) => g.id === focusGoal.parentId)
     : undefined;
 
+  const focusDays =
+    focusGoal &&
+    focusProgress?.id === focusGoal.id &&
+    focusGoal.activityId &&
+    focusProgress.activityId === focusGoal.activityId
+      ? focusProgress.days
+      : [];
+  const focusChoices = goals.filter(
+    (g) => g.period === currentMonth && !g.done
+  );
+
   useEffect(() => {
-    if (!focusGoal?.activityId) {
-      /* eslint-disable-next-line react-hooks/set-state-in-effect -- clearing progress when focus has no linked activity */
-      setFocusDays([]);
-      return;
-    }
+    if (!focusGoal?.activityId) return;
+    const activityId = focusGoal.activityId;
     let cancelled = false;
     void loadGoalProgressDays(focusGoal).then((rows) => {
-      if (!cancelled) setFocusDays(rows);
+      if (!cancelled)
+        setFocusProgress({ id: focusGoal.id, activityId, days: rows });
     });
     return () => {
       cancelled = true;
@@ -212,6 +228,10 @@ export function GoalsPanel() {
   const longGoals = goals.filter((g) => g.period === "long");
   const yearGoals = goals.filter((g) => g.period === yearKey);
   const monthGoals = goals.filter((g) => g.period === monthKey);
+  const openFocusPicker = () => {
+    if (focusChoices.length) setChoosingFocus(true);
+    else setEditing({ period: currentMonth });
+  };
 
   const handleToggle = (id: string) => {
     const updated = toggleGoalDone(id);
@@ -230,12 +250,18 @@ export function GoalsPanel() {
         ? 100
         : Math.min(99, Math.round((done / list.length) * 100));
     return (
-      <div className="mb-2.5 space-y-1.5">
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span>{t("goals.completeCount", { done, total: list.length })}</span>
+      <div className="mb-2.5 mt-1 space-y-[5px]">
+        <div className="flex min-h-[30px] items-center justify-between text-xs font-medium text-muted-foreground">
+          {pct === 100 ? (
+            <CompletionStamp kind="goals" label={t("goals.allComplete")} />
+          ) : (
+            <span>
+              {t("goals.completeCount", { done, total: list.length })}
+            </span>
+          )}
           <strong
             className={cn(
-              "font-semibold tabular-nums",
+              "text-sm font-semibold tabular-nums",
               tone === "sky" ? "text-sky" : "text-primary"
             )}
           >
@@ -243,7 +269,7 @@ export function GoalsPanel() {
           </strong>
         </div>
         <div
-          className="h-1.5 overflow-hidden rounded-full bg-foreground/[0.08]"
+          className="h-[7px] overflow-hidden rounded-full bg-sage"
           role="progressbar"
           aria-valuenow={pct}
           aria-valuemin={0}
@@ -276,7 +302,7 @@ export function GoalsPanel() {
         title={
           full ? t("goals.finishFirst") : t("goals.addFor", { period: label })
         }
-        className="h-9 w-9 shrink-0 rounded-full bg-sage text-primary disabled:opacity-40"
+        className="ml-1 size-[38px] shrink-0 rounded-full bg-sage text-primary disabled:opacity-40"
       >
         <Plus className="h-4 w-4" aria-hidden />
       </Button>
@@ -289,13 +315,13 @@ export function GoalsPanel() {
   const yearDone = yearGoals.filter((g) => g.done);
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2 pb-4">
+    <div>
+      <div className="flex items-center justify-between gap-2">
         <h1 className="library-title">{t("title")}</h1>
         <Button
           type="button"
           variant="ghost"
-          className="h-9 gap-1.5 rounded-full px-3 text-sm font-medium text-primary"
+          className="h-11 shrink-0 gap-1.5 rounded-full px-2 text-sm font-semibold text-primary"
           onClick={() => setWelcomeKey(nextMonthKey)}
         >
           <Calendar className="h-4 w-4" aria-hidden />
@@ -308,58 +334,64 @@ export function GoalsPanel() {
         type="button"
         variant="bare"
         onClick={() =>
-          focusGoal
+          focusGoal && !focusGoal.done
             ? setTrailGoal(focusGoal)
-            : setEditing({ period: currentMonth })
+            : openFocusPicker()
         }
-        className="flex h-auto w-full items-center justify-between gap-3 rounded-2xl px-1 pb-5 pt-2 text-left"
+        className="mb-2 flex h-auto w-full items-center justify-between gap-2 whitespace-normal rounded-2xl px-0 pb-[22px] pt-4 text-left"
         style={{
           background:
-            "radial-gradient(ellipse 26% 52% at 80% 54%, hsl(var(--gold) / 0.14), transparent)",
+            "radial-gradient(ellipse 22% 48% at 79% 54%, hsl(var(--gold) / 0.15), transparent)",
         }}
       >
-        <span className="min-w-0 flex-1 space-y-1.5">
+        <span className="min-w-0 flex-1">
           <span className="block text-[11px] font-bold uppercase tracking-[0.13em] text-primary">
-            {focusGoal ? t("goals.inFocus") : t("goals.yourFocus")}
+            {focusGoal?.done
+              ? t("goals.goalReached")
+              : focusGoal
+                ? t("goals.inFocus")
+                : t("goals.yourFocus")}
           </span>
-          <strong className="block whitespace-normal font-display text-[clamp(1.375rem,6vw,2rem)] font-medium leading-[1.12] tracking-[-0.025em] text-foreground">
+          <strong className="my-2.5 block max-w-[22ch] whitespace-normal font-display text-[clamp(22px,6.4vw,32px)] font-medium leading-[1.12] tracking-[-0.025em] text-foreground [overflow-wrap:anywhere]">
             {focusGoal ? focusGoal.name : t("goals.whatToGrow")}
           </strong>
           {focusParent ? (
-            <span className="block text-xs text-muted-foreground">
+            <span className="-mt-1 mb-2 block text-[13px] font-medium text-muted-foreground">
               ↳ {focusParent.name}
             </span>
           ) : null}
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
-            {focusGoal
-              ? focusDays.length > 0
-                ? t("goals.progressDays", { count: focusDays.length })
-                : t("goals.viewGoal")
-              : t("goals.chooseGoal")}
+            {focusGoal?.done
+              ? t("goals.chooseNext")
+              : focusGoal
+                ? focusDays.length > 0
+                  ? t("goals.progressDays", { count: focusDays.length })
+                  : t("goals.viewGoal")
+                : t("goals.chooseGoal")}
             <ChevronRight className="h-3.5 w-3.5" aria-hidden />
           </span>
         </span>
         <PottedPlant
           blooms={focusGoal?.done ? 5 : focusDays.length}
-          className="h-28 w-28 shrink-0 sm:h-36 sm:w-36"
+          className="h-auto w-[35%] max-w-[158px] shrink-0"
         />
       </Button>
 
       {/* NORTH STAR · Full-bleed golden horizon */}
       <section
-        className="-mx-2 px-4 pb-4 pt-5 md:-mx-4 md:rounded-t-3xl md:px-6"
+        className="mx-[calc(-1*var(--page-edge))] px-[var(--page-edge)] pb-4 pt-[18px] min-[760px]:rounded-t-3xl"
         style={{
           background:
-            "radial-gradient(ellipse 85% 65% at 50% 0%, hsl(var(--gold) / 0.18), transparent 72%), linear-gradient(180deg, hsl(var(--gold) / 0.08), transparent 92%)",
+            "radial-gradient(ellipse 85% 65% at 50% 0%, hsl(var(--gold) / 0.2), transparent 72%), linear-gradient(180deg, hsl(var(--gold) / 0.08), transparent 92%)",
         }}
       >
-        <div className="mb-1 flex items-end justify-between gap-2">
+        <div className="mb-2 flex items-end justify-between gap-2">
           <div>
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.13em] text-gold-text">
               <RingMark rings={3} />
               {t("goals.northStar")}
             </span>
-            <h2 className="font-display text-[clamp(2rem,8.5vw,2.5rem)] font-medium leading-[1.08] tracking-[-0.04em]">
+            <h2 className="font-display text-[clamp(32px,8.8vw,40px)] font-medium leading-[1.08] tracking-[-0.04em]">
               {t("goals.longTerm")}
             </h2>
           </div>
@@ -373,16 +405,19 @@ export function GoalsPanel() {
               const linked = yearGoals.filter(
                 (y) => y.parentId === goal.id
               ).length;
+              const linkedAct = goal.activityId
+                ? activityById.get(goal.activityId)
+                : undefined;
               return (
                 <Button
                   key={goal.id}
                   type="button"
                   variant="bare"
                   onClick={() => setEditing({ goal, period: "long" })}
-                  className="flex h-auto flex-col items-start justify-start gap-1.5 whitespace-normal rounded-2xl border border-gold/35 bg-card p-3.5 text-left transition-transform hover:-translate-y-px"
+                  className="flex h-auto min-w-0 flex-col items-start justify-start gap-1.5 whitespace-normal rounded-2xl border border-gold/35 bg-card px-3.5 pb-[15px] pt-3.5 text-left [overflow-wrap:anywhere]"
                   style={{
                     backgroundImage:
-                      "radial-gradient(ellipse 70% 70% at 100% 0%, hsl(var(--gold) / 0.14), transparent 75%)",
+                      "radial-gradient(ellipse 70% 70% at 100% 0%, hsl(var(--gold) / 0.16), transparent 75%)",
                   }}
                 >
                   <span
@@ -391,9 +426,19 @@ export function GoalsPanel() {
                   >
                     ✦
                   </span>
-                  <strong className="font-display text-[1.125rem] font-medium italic leading-snug text-foreground">
+                  <strong className="font-display text-[clamp(17px,4.4vw,20px)] font-medium italic leading-[1.18] text-foreground">
                     {goal.name}
                   </strong>
+                  {linkedAct && (
+                    <span className="flex items-center gap-1.5 text-xs text-gold-text">
+                      <span
+                        aria-hidden
+                        className="size-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: linkedAct.color }}
+                      />
+                      {linkedAct.label}
+                    </span>
+                  )}
                   {linked > 0 ? (
                     <span className="text-xs text-gold-text">
                       {t("goals.linkedInYear", {
@@ -406,11 +451,11 @@ export function GoalsPanel() {
               );
             })}
           </div>
-        ) : (
-          <p className="py-2 text-xs text-muted-foreground">
+        ) : longDone.length === 0 ? (
+          <p className="py-2 text-sm text-muted-foreground">
             {t("goals.empty", { period: t("goals.longTerm") })}
           </p>
-        )}
+        ) : null}
 
         {longDone.length > 0 ? (
           <div className="mt-2 space-y-1">
@@ -419,18 +464,26 @@ export function GoalsPanel() {
                 <Button
                   type="button"
                   variant="bare"
-                  aria-label={goal.name}
+                  aria-label={t(
+                    goal.done ? "goals.reopenGoal" : "goals.completeGoal",
+                    { name: goal.name }
+                  )}
                   aria-pressed="true"
                   onClick={() => handleToggle(goal.id)}
-                  className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-gold p-0 text-primary-foreground"
+                  className="grid size-11 shrink-0 place-items-center rounded-full p-0 text-primary-foreground"
                 >
-                  <Check className="h-3.5 w-3.5 stroke-[2.6]" aria-hidden />
+                  <span
+                    className="grid size-[22px] place-items-center rounded-full bg-gold"
+                    aria-hidden
+                  >
+                    <Check className="size-[15px] stroke-[2.6]" />
+                  </span>
                 </Button>
                 <Button
                   type="button"
                   variant="bare"
                   onClick={() => setEditing({ goal, period: "long" })}
-                  className="h-auto min-w-0 flex-1 justify-start truncate p-0 text-left text-sm text-muted-foreground line-through"
+                  className="min-h-11 min-w-0 flex-1 justify-start whitespace-normal p-0 text-left text-sm text-muted-foreground line-through [overflow-wrap:anywhere]"
                 >
                   {goal.name}
                 </Button>
@@ -443,24 +496,24 @@ export function GoalsPanel() {
       <HorizonFlow />
 
       {/* THIS YEAR */}
-      <section className="px-1">
-        <div className="mb-1 flex items-end justify-between gap-2">
+      <section className="pt-0.5">
+        <div className="mb-2 flex items-end justify-between gap-2">
           <div>
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.13em] text-sky">
               <RingMark rings={2} />
               {yearNum === currentYear ? t("goals.thisYear") : t("goals.year")}
             </span>
-            <h2 className="font-display text-[clamp(2.125rem,9vw,2.75rem)] font-medium leading-none tracking-[-0.045em]">
+            <h2 className="font-display text-[clamp(34px,9.4vw,44px)] font-medium leading-none tracking-[-0.045em]">
               {yearKey}
             </h2>
           </div>
-          <div className="flex items-center gap-0.5">
+          <div className="flex shrink-0 items-center gap-0.5">
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="h-9 w-9 rounded-full"
-              aria-label="Previous year"
+              className="size-[38px] rounded-full max-[350px]:size-9"
+              aria-label={t("goals.previousYear")}
               onClick={() => setYearNum((y) => y - 1)}
             >
               <ChevronLeft className="h-4 w-4" aria-hidden />
@@ -469,8 +522,8 @@ export function GoalsPanel() {
               type="button"
               variant="ghost"
               size="icon"
-              className="h-9 w-9 rounded-full"
-              aria-label="Next year"
+              className="size-[38px] rounded-full max-[350px]:size-9"
+              aria-label={t("goals.nextYear")}
               onClick={() => setYearNum((y) => y + 1)}
             >
               <ChevronRight className="h-4 w-4" aria-hidden />
@@ -482,7 +535,7 @@ export function GoalsPanel() {
         {renderProgressBar(yearGoals, "sky")}
 
         {yearOpen.length > 0 ? (
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(144px,100%),1fr))] gap-2.5">
+          <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(min(144px,100%),1fr))] gap-2.5">
             {yearOpen.map((goal) => {
               const parent = goal.parentId
                 ? goals.find((g) => g.id === goal.parentId)
@@ -493,7 +546,7 @@ export function GoalsPanel() {
               return (
                 <article
                   key={goal.id}
-                  className="flex flex-col gap-1.5 rounded-2xl border border-sky/25 bg-card px-3 py-2.5"
+                  className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-sky/25 bg-card px-3 pb-3.5 pt-2.5"
                   style={{
                     backgroundImage:
                       "linear-gradient(160deg, hsl(var(--sky) / 0.1), transparent 70%)",
@@ -502,18 +555,26 @@ export function GoalsPanel() {
                   <Button
                     type="button"
                     variant="bare"
-                    aria-label={goal.name}
+                    aria-label={t(
+                      goal.done ? "goals.reopenGoal" : "goals.completeGoal",
+                      { name: goal.name }
+                    )}
                     aria-pressed="false"
                     onClick={() => handleToggle(goal.id)}
-                    className="h-6 w-6 justify-start rounded-full border border-input p-0"
-                  />
+                    className="-ml-1 -mt-0.5 size-[34px] justify-center rounded-full p-0"
+                  >
+                    <span
+                      aria-hidden
+                      className="size-[22px] rounded-full border border-input"
+                    />
+                  </Button>
                   <Button
                     type="button"
                     variant="bare"
                     onClick={() => setTrailGoal(goal)}
-                    className="flex h-auto flex-col items-start gap-1 whitespace-normal p-0 text-left"
+                    className="flex h-auto min-w-0 flex-col items-start gap-[5px] whitespace-normal p-0 text-left [overflow-wrap:anywhere]"
                   >
-                    <strong className="text-[0.9375rem] font-medium leading-snug text-foreground">
+                    <strong className="text-[15px] font-medium leading-[1.28] text-foreground">
                       {goal.name}
                     </strong>
                     {parent ? (
@@ -549,18 +610,26 @@ export function GoalsPanel() {
                 <Button
                   type="button"
                   variant="bare"
-                  aria-label={goal.name}
+                  aria-label={t(
+                    goal.done ? "goals.reopenGoal" : "goals.completeGoal",
+                    { name: goal.name }
+                  )}
                   aria-pressed="true"
                   onClick={() => handleToggle(goal.id)}
-                  className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sky p-0 text-primary-foreground"
+                  className="grid size-11 shrink-0 place-items-center rounded-full p-0 text-primary-foreground"
                 >
-                  <Check className="h-3.5 w-3.5 stroke-[2.6]" aria-hidden />
+                  <span
+                    className="grid size-[22px] place-items-center rounded-full bg-sky"
+                    aria-hidden
+                  >
+                    <Check className="size-[15px] stroke-[2.6]" />
+                  </span>
                 </Button>
                 <Button
                   type="button"
                   variant="bare"
                   onClick={() => setEditing({ goal, period: yearKey })}
-                  className="h-auto min-w-0 flex-1 justify-start truncate p-0 text-left text-sm text-muted-foreground line-through"
+                  className="min-h-11 min-w-0 flex-1 justify-start whitespace-normal p-0 text-left text-sm text-muted-foreground line-through [overflow-wrap:anywhere]"
                 >
                   {goal.name}
                 </Button>
@@ -573,8 +642,8 @@ export function GoalsPanel() {
       <HorizonFlow />
 
       {/* THIS MONTH */}
-      <section className="px-1">
-        <div className="mb-1 flex items-end justify-between gap-2">
+      <section className="pt-0.5">
+        <div className="mb-2 flex items-end justify-between gap-2">
           <div>
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.13em] text-primary">
               <RingMark rings={1} />
@@ -582,17 +651,17 @@ export function GoalsPanel() {
                 ? t("goals.thisMonth")
                 : t("goals.month")}
             </span>
-            <h2 className="font-display text-[clamp(1.375rem,5.5vw,1.625rem)] font-medium leading-tight tracking-[-0.02em]">
+            <h2 className="font-display text-[clamp(21px,5.2vw,24px)] font-medium leading-tight tracking-[-0.02em]">
               {formatMonthLabel(monthKey)}
             </h2>
           </div>
-          <div className="flex items-center gap-0.5">
+          <div className="flex shrink-0 items-center gap-0.5">
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="h-9 w-9 rounded-full"
-              aria-label="Previous month"
+              className="size-[38px] rounded-full max-[350px]:size-9"
+              aria-label={t("goals.previousMonth")}
               onClick={() => setMonthKey((m) => shiftMonthKey(m, -1))}
             >
               <ChevronLeft className="h-4 w-4" aria-hidden />
@@ -601,8 +670,8 @@ export function GoalsPanel() {
               type="button"
               variant="ghost"
               size="icon"
-              className="h-9 w-9 rounded-full"
-              aria-label="Next month"
+              className="size-[38px] rounded-full max-[350px]:size-9"
+              aria-label={t("goals.nextMonth")}
               onClick={() => setMonthKey((m) => shiftMonthKey(m, 1))}
             >
               <ChevronRight className="h-4 w-4" aria-hidden />
@@ -618,7 +687,7 @@ export function GoalsPanel() {
         {renderProgressBar(monthGoals, "green")}
 
         {monthGoals.length > 0 ? (
-          <div className="divide-y divide-border/70">
+          <div className="divide-y divide-border">
             {monthGoals.map((goal) => {
               const parent = goal.parentId
                 ? goals.find((g) => g.id === goal.parentId)
@@ -628,36 +697,43 @@ export function GoalsPanel() {
                 : undefined;
               const isFocus = goal.id === focusId && !goal.done;
               return (
-                <div
-                  key={goal.id}
-                  className="flex min-h-[3.25rem] items-center gap-2.5 py-2"
-                >
+                <div key={goal.id} className="flex min-h-14 items-center gap-1">
                   <Button
                     type="button"
                     variant="bare"
-                    aria-label={goal.name}
+                    aria-label={t(
+                      goal.done ? "goals.reopenGoal" : "goals.completeGoal",
+                      { name: goal.name }
+                    )}
                     aria-pressed={Boolean(goal.done)}
                     onClick={() => handleToggle(goal.id)}
                     className={cn(
-                      "grid h-6 w-6 shrink-0 place-items-center rounded-full border p-0",
-                      goal.done
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-input"
+                      "-ml-2.5 grid size-11 shrink-0 place-items-center rounded-full p-0"
                     )}
                   >
-                    {goal.done ? (
-                      <Check className="h-3.5 w-3.5 stroke-[2.6]" aria-hidden />
-                    ) : null}
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "grid size-[22px] place-items-center rounded-full border",
+                        goal.done
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-input"
+                      )}
+                    >
+                      {goal.done && (
+                        <Check className="size-[15px] stroke-[2.6]" />
+                      )}
+                    </span>
                   </Button>
                   <Button
                     type="button"
                     variant="bare"
                     onClick={() => setTrailGoal(goal)}
-                    className="flex h-auto min-w-0 flex-1 flex-col items-start gap-0.5 whitespace-normal p-0 text-left"
+                    className="flex h-auto min-h-14 min-w-0 flex-1 flex-col items-start justify-center gap-1 whitespace-normal px-0 py-2 text-left [overflow-wrap:anywhere]"
                   >
                     <span
                       className={cn(
-                        "text-[0.9375rem] font-medium leading-snug",
+                        "text-base font-medium leading-snug",
                         goal.done
                           ? "text-muted-foreground line-through"
                           : "text-foreground"
@@ -711,6 +787,44 @@ export function GoalsPanel() {
           </p>
         )}
       </section>
+
+      {choosingFocus && (
+        <Dialog open onOpenChange={(open) => !open && setChoosingFocus(false)}>
+          <DialogContent panel>
+            <DialogDismiss />
+            <DialogTitle>{t("goals.chooseGoal")}</DialogTitle>
+            <div className="grid gap-1">
+              {focusChoices.map((goal) => (
+                <Button
+                  key={goal.id}
+                  variant="ghost"
+                  className="h-auto min-h-12 justify-start whitespace-normal rounded-xl px-3 py-2 text-left [overflow-wrap:anywhere]"
+                  onClick={() => {
+                    toggleGoalFocus(goal.id);
+                    setChoosingFocus(false);
+                  }}
+                >
+                  <SproutMark />
+                  {goal.name}
+                </Button>
+              ))}
+              {focusChoices.length < ACTIVE_GOAL_LIMIT && (
+                <Button
+                  variant="ghost"
+                  className="h-11 justify-start px-3 text-primary"
+                  onClick={() => {
+                    setChoosingFocus(false);
+                    setEditing({ period: currentMonth });
+                  }}
+                >
+                  <Plus size={16} />
+                  {t("goals.newMonthlyGoal")}
+                </Button>
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
 
       {trailGoal ? (
         <GoalTrailDialog
@@ -881,6 +995,7 @@ function GoalEditorDialog({
   const [name, setName] = useState(goal?.name ?? "");
   const [parentId, setParentId] = useState(goal?.parentId ?? NONE_VALUE);
   const [activityId, setActivityId] = useState(goal?.activityId ?? NONE_VALUE);
+  const [limitReached, setLimitReached] = useState(false);
   const periodLabel =
     period === "long"
       ? t("goals.longTerm")
@@ -910,16 +1025,28 @@ function GoalEditorDialog({
           onSubmit={(e) => {
             e.preventDefault();
             if (!name.trim()) return;
-            saveGoalItem({
+            const saved = saveGoalItem({
               id: goal?.id,
               period,
               name,
               parentId: parentId === NONE_VALUE ? null : parentId,
               activityId: activityId === NONE_VALUE ? null : activityId,
             });
+            if (!saved) {
+              setLimitReached(true);
+              return;
+            }
             onClose();
           }}
         >
+          {limitReached && (
+            <p role="alert" className="text-sm text-destructive">
+              {t("goals.form.maxBody", {
+                period: periodLabel,
+                max: ACTIVE_GOAL_LIMIT,
+              })}
+            </p>
+          )}
           <p className="text-xs font-medium uppercase tracking-[0.1em] text-muted-foreground">
             {periodLabel}
           </p>

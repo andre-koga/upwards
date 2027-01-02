@@ -3,6 +3,11 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { GoalsPanel } from "@/components/goals/goals-panel";
 import { JournalReadingPanel } from "@/components/you/journal-reading-panel";
+import {
+  PortraitCard,
+  PortraitTypesGallery,
+} from "@/components/you/portrait-card";
+import { animalType } from "@/lib/personality/animal-type";
 import { PersonalityResult } from "@/components/you/personality-result";
 import { PersonalityTest } from "@/components/you/personality-test";
 import {
@@ -16,6 +21,13 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDismiss,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 import { isYouMode } from "@/lib/app-mode";
 import { useDailyQuestion } from "@/hooks/use-daily-question";
 import { usePersonality } from "@/hooks/use-personality";
@@ -35,14 +47,23 @@ function YouLayout({
   title,
   subtitle,
   children,
+  overview = false,
 }: {
   title: string;
   subtitle?: string | null;
+  overview?: boolean;
   children: ReactNode;
 }) {
   const masthead = subtitle != null;
   return (
-    <div className="library-page relative isolate space-y-6 [&>h1+*]:!mt-0 [&>header+*]:!mt-0">
+    <div
+      className={cn(
+        "library-page relative isolate",
+        overview
+          ? "!max-w-[720px]"
+          : "space-y-6 [&>h1+*]:!mt-0 [&>header+*]:!mt-0"
+      )}
+    >
       {masthead ? (
         <header className="flex flex-col items-center px-4 pb-0 pt-6 text-center">
           <h1 className="font-display text-[2.5rem] font-medium leading-[1.1] tracking-[-0.02em]">
@@ -60,9 +81,9 @@ function YouLayout({
             </>
           ) : null}
         </header>
-      ) : (
+      ) : !overview ? (
         <h1 className="sr-only">{title}</h1>
-      )}
+      ) : null}
       {children}
     </div>
   );
@@ -140,6 +161,8 @@ export default function YouPage() {
   const { data: daily } = useDailyQuestion();
   const [testing, setTesting] = useState<PersonalitySitting | null>(null);
   const [confirmRetake, setConfirmRetake] = useState(false);
+  const [portraitOpen, setPortraitOpen] = useState(false);
+  const [typesOpen, setTypesOpen] = useState(false);
 
   useLayoutEffect(() => {
     scrollAppToTop();
@@ -206,14 +229,171 @@ export default function YouPage() {
         .join(" · ")
     : null;
 
-  return (
-    <YouLayout title={t("title")} subtitle={isYouMode ? subtitle : null}>
-      {!isYouMode && (
-        <div className="mx-auto max-w-2xl pb-4">
-          <GoalsPanel />
-        </div>
-      )}
+  const resumeTest = () => {
+    if (!current) return;
+    setPortraitOpen(false);
+    setTesting(current);
+    scrollAppToTop();
+  };
+  const retakeDialog = (
+    <AlertDialog open={confirmRetake} onOpenChange={setConfirmRetake}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{tp("test.retakeTitle")}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {tp("test.retakeBody")}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{tp("test.cancel")}</AlertDialogCancel>
+          <AlertDialogAction onClick={() => void begin()}>
+            {tp("test.retakeConfirm")}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+  if (!isYouMode) {
+    return (
+      <YouLayout title={t("title")} overview>
+        <GoalsPanel />
+        <section
+          className="mt-[38px] border-t border-border pt-[26px]"
+          aria-labelledby="you-portrait"
+        >
+          <div className="mb-3.5 flex items-end justify-between gap-2">
+            <div className="min-w-0">
+              <span className="text-[11px] font-bold uppercase tracking-[0.13em] text-primary">
+                {t("goals.portraitSection")}
+              </span>
+              <h2
+                id="you-portrait"
+                className="mt-0.5 font-display text-[clamp(24px,6.2vw,28px)] font-medium leading-tight tracking-[-0.02em]"
+              >
+                {t("goals.portraitHeading")}
+              </h2>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              aria-haspopup="dialog"
+              className="h-11 shrink-0 px-2 text-sm font-semibold text-primary"
+              onClick={() => setTypesOpen(true)}
+            >
+              {t("goals.allTypes")}
+            </Button>
+          </div>
+          {latest?.scores ? (
+            <PortraitCard
+              scores={latest.scores}
+              onOpen={() => setPortraitOpen(true)}
+            />
+          ) : null}
+          {current && (
+            <ResumePrompt
+              centered={false}
+              title={tp("test.resumeTitle")}
+              left={tp("test.resumeLeft", {
+                count: ITEM_COUNT - countAnswered(current.answers),
+              })}
+              action={tp("test.resume")}
+              onResume={resumeTest}
+            />
+          )}
+          {data && !latest?.scores && !current && (
+            <div className="rounded-[18px] border border-border bg-card p-4">
+              <p className="font-display text-xl leading-snug">
+                {t("empty.heading")}
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                {t("empty.body")}
+              </p>
+              <Button
+                type="button"
+                className="mt-4 rounded-full"
+                onClick={() => void begin()}
+              >
+                {tp("test.start")}
+              </Button>
+            </div>
+          )}
+          {latest?.scores && (
+            <Dialog open={portraitOpen} onOpenChange={setPortraitOpen}>
+              <DialogContent panel>
+                <DialogDismiss />
+                <DialogTitle>
+                  {tp(`type.names.${animalType(latest.scores).id}.name`)} ·{" "}
+                  {t("goals.portraitHeading")}
+                </DialogTitle>
+                <PersonalityResult
+                  latest={latest}
+                  previous={previous}
+                  reading={data?.reading ?? null}
+                  evidence={daily?.evidence ?? null}
+                  compact
+                />
+                <JournalReadingPanel
+                  reading={data?.reading ?? null}
+                  hasTest
+                  range={range}
+                  onRangeChange={setLookBackRange}
+                  onSaved={reload}
+                />
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {!current && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="rounded-full"
+                      onClick={() => {
+                        setPortraitOpen(false);
+                        setConfirmRetake(true);
+                      }}
+                    >
+                      {tp("test.retake")}
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    aria-haspopup="dialog"
+                    className="rounded-full text-primary"
+                    onClick={() => {
+                      setPortraitOpen(false);
+                      setTypesOpen(true);
+                    }}
+                  >
+                    {tp("types.open")}
+                  </Button>
+                </div>
+                <p className="text-center text-xs leading-relaxed text-muted-foreground">
+                  {tp("funDisclaimer")}
+                </p>
+              </DialogContent>
+            </Dialog>
+          )}
+        </section>
+        <Dialog open={typesOpen} onOpenChange={setTypesOpen}>
+          <DialogContent panel>
+            <DialogDismiss />
+            <DialogTitle>{tp("types.title")}</DialogTitle>
+            <PortraitTypesGallery scores={latest?.scores ?? null} />
+            <Button
+              asChild
+              variant="ghost"
+              className="justify-start rounded-full text-primary"
+            >
+              <Link to="/you/types">{t("goals.typeDetails")}</Link>
+            </Button>
+          </DialogContent>
+        </Dialog>
+        {retakeDialog}
+      </YouLayout>
+    );
+  }
 
+  return (
+    <YouLayout title={t("title")} subtitle={subtitle}>
       {current && (
         <ResumePrompt
           centered={!latest && isYouMode}
@@ -258,26 +438,6 @@ export default function YouPage() {
 
       {latest && (
         <section className="mx-auto max-w-2xl space-y-4 border-t border-border pt-7">
-          {!isYouMode && (
-            <div className="flex items-end justify-between gap-3">
-              <div>
-                <span className="text-[11px] font-bold uppercase tracking-[0.13em] text-muted-foreground">
-                  {t("goals.portraitSection")}
-                </span>
-                <h2 className="font-display text-[1.625rem] font-medium leading-tight tracking-[-0.02em]">
-                  {t("goals.portraitHeading")}
-                </h2>
-              </div>
-              <Button
-                asChild
-                variant="ghost"
-                size="sm"
-                className="text-primary"
-              >
-                <Link to="/you/types">{tp("types.open")}</Link>
-              </Button>
-            </div>
-          )}
           <div className="rounded-3xl border border-border bg-card p-4">
             <PersonalityResult
               latest={latest}
@@ -304,15 +464,6 @@ export default function YouPage() {
               </Button>
             )}
           </div>
-          {!isYouMode && (
-            <JournalReadingPanel
-              reading={data?.reading ?? null}
-              hasTest
-              range={range}
-              onRangeChange={setLookBackRange}
-              onSaved={reload}
-            />
-          )}
         </section>
       )}
 
@@ -322,22 +473,7 @@ export default function YouPage() {
         </footer>
       )}
 
-      <AlertDialog open={confirmRetake} onOpenChange={setConfirmRetake}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{tp("test.retakeTitle")}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {tp("test.retakeBody")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{tp("test.cancel")}</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void begin()}>
-              {tp("test.retakeConfirm")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {retakeDialog}
     </YouLayout>
   );
 }
