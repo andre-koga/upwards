@@ -3,16 +3,17 @@ import { v4 as uuidv4 } from "uuid";
 import { todayDateString } from "@/lib/time-utils";
 import type { GoalTier } from "@/components/ui/keepsake-art";
 
-export const ACTIVE_GOAL_LIMIT = 2;
-
 export interface GoalItem {
   id: string;
   /** "YYYY-MM" for monthly, "YYYY" for yearly, or "long" for North star dreams. */
   period: string;
   name: string;
+  details?: string;
+  plant?: string;
   parentId?: string | null;
   activityId?: string | null;
   done?: boolean;
+  parentIds?: string[];
   /** "YYYY-MM-DD" when completed, used to surface milestone banners & Journal breaks. */
   completedOn?: string | null;
 }
@@ -72,10 +73,72 @@ export function countActiveGoals(goals: GoalItem[], period: string): number {
   return goals.filter((g) => g.period === period && !g.done).length;
 }
 
+export interface GoalBranch {
+  goal: GoalItem;
+  children: GoalBranch[];
+}
+
+/** Keep current-period goals connected, including completed parents of current goals. */
+export function getCurrentGoalBranches(
+  goals: GoalItem[],
+  month: string
+): GoalBranch[] {
+  const year = month.slice(0, 4);
+  const current = goals.filter(
+    (g) =>
+      g.period === month ||
+      g.period === year ||
+      (g.period === "long" &&
+        (!g.done ||
+          goals.some((c) => c.period === year && c.parentId === g.id)))
+  );
+  const nodes = new Map(
+    current.map((goal) => [goal.id, { goal, children: [] as GoalBranch[] }])
+  );
+  const roots: GoalBranch[] = [];
+  for (const node of nodes.values()) {
+    const parent = node.goal.parentId
+      ? nodes.get(node.goal.parentId)
+      : undefined;
+    if (
+      parent &&
+      ((parent.goal.period === "long" && node.goal.period === year) ||
+        (parent.goal.period === year && node.goal.period === month))
+    ) {
+      parent.children.push(node);
+    } else roots.push(node);
+  }
+  const order = (g: GoalItem) =>
+    g.period === "long" ? 0 : g.period === year ? 1 : 2;
+  return roots.sort((a, b) => order(a.goal) - order(b.goal));
+}
+
+export function getGoalHistory(
+  goals: GoalItem[],
+  tier: GoalTier,
+  month: string
+): GoalItem[] {
+  return goals
+    .filter(
+      (g) =>
+        getGoalTier(g) === tier &&
+        (tier === "long"
+          ? g.done
+          : g.period !== (tier === "year" ? month.slice(0, 4) : month))
+    )
+    .sort(
+      (a, b) =>
+        b.period.localeCompare(a.period) ||
+        (b.completedOn ?? "").localeCompare(a.completedOn ?? "")
+    );
+}
+
 export function saveGoalItem(input: {
   id?: string;
   period: string;
   name: string;
+  details?: string;
+  plant?: string;
   parentId?: string | null;
   activityId?: string | null;
 }): GoalItem | null {
@@ -86,18 +149,21 @@ export function saveGoalItem(input: {
     const existing = state.goals.find((g) => g.id === input.id);
     if (!existing) return null;
     existing.name = trimmed;
-    existing.parentId = input.parentId || null;
-    existing.activityId = input.activityId || null;
+    existing.details = input.details?.trim() ?? existing.details;
+    existing.plant = input.plant ?? existing.plant;
+    if (input.parentId !== undefined)
+      existing.parentId = input.parentId || null;
+    if (input.activityId !== undefined)
+      existing.activityId = input.activityId || null;
     writeState(state);
     return existing;
-  }
-  if (countActiveGoals(state.goals, input.period) >= ACTIVE_GOAL_LIMIT) {
-    return null;
   }
   const created: GoalItem = {
     id: uuidv4(),
     period: input.period,
     name: trimmed,
+    details: input.details?.trim(),
+    plant: input.plant,
     parentId: input.parentId || null,
     activityId: input.activityId || null,
     done: false,
@@ -107,7 +173,9 @@ export function saveGoalItem(input: {
   const currentMonth = todayDateString().slice(0, 7);
   const currentFocus = state.goals.find((g) => g.id === state.focusId);
   if (
-    (!currentFocus || currentFocus.done) &&
+    (!currentFocus ||
+      currentFocus.done ||
+      currentFocus.period !== currentMonth) &&
     created.period === currentMonth
   ) {
     state.focusId = created.id;
@@ -121,6 +189,11 @@ export function toggleGoalDone(id: string): GoalItem | null {
   const goal = state.goals.find((g) => g.id === id);
   if (!goal) return null;
   goal.done = !goal.done;
+  if (goal.done && state.focusId === id) state.focusId = null;
+  if (!goal.done) {
+    goal.parentIds = [];
+    goal.parentId = null;
+  }
   goal.completedOn = goal.done ? todayDateString() : null;
   writeState(state);
   return goal;
@@ -130,7 +203,11 @@ export function deleteGoalItem(id: string): void {
   const state = readState();
   state.goals = state.goals
     .filter((g) => g.id !== id)
-    .map((g) => (g.parentId === id ? { ...g, parentId: null } : g));
+    .map((g) => ({
+      ...g,
+      parentId: g.parentId === id ? null : g.parentId,
+      parentIds: g.parentIds?.filter((p) => p !== id),
+    }));
   if (state.focusId === id) state.focusId = null;
   writeState(state);
 }
@@ -183,4 +260,31 @@ export function getGoalLineage(goals: GoalItem[], goal: GoalItem): string[] {
       : undefined;
   }
   return chain;
+}
+
+export function connections(g: GoalItem) {
+  return g.parentIds ?? (g.parentId ? [g.parentId] : []);
+}
+export function canPlant(g: GoalItem, target: GoalItem) {
+  return (
+    !!g.done &&
+    g.period !== "long" &&
+    target.period === (isMonthlyGoal(g) ? g.period.slice(0, 4) : "long") &&
+    (!target.done || connections(g).includes(target.id))
+  );
+}
+export function contributions(goals: GoalItem[], target: GoalItem) {
+  return goals.filter((g) => g.done && connections(g).includes(target.id));
+}
+export function toggleConnection(id: string, targetId: string) {
+  const state = readState(),
+    g = state.goals.find((x) => x.id === id),
+    target = state.goals.find((x) => x.id === targetId);
+  if (!g || !target || !canPlant(g, target)) return;
+  const ids = new Set(connections(g));
+  if (ids.has(targetId)) ids.delete(targetId);
+  else ids.add(targetId);
+  g.parentIds = [...ids];
+  g.parentId = null;
+  writeState(state);
 }

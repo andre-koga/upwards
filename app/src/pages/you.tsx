@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { GoalsPanel } from "@/components/goals/goals-panel";
 import { JournalReadingPanel } from "@/components/you/journal-reading-panel";
 import {
@@ -148,12 +148,18 @@ function ResumePrompt({
   );
 }
 
-/**
- * You: goals take the lead (North star dreams → Year chapter tiles → Month
- * action checklist with exclusive Today focus), and the personality portrait
- * sits cleanly at the bottom as its own calm section.
- */
 export default function YouPage() {
+  const { search } = useLocation();
+  const { t } = useTranslation("you");
+  if (isYouMode || new URLSearchParams(search).has("portrait"))
+    return <PortraitPage />;
+  return (
+    <YouLayout title={t("title")} overview>
+      <GoalsPanel />
+    </YouLayout>
+  );
+}
+function PortraitPage() {
   const { t } = useTranslation("you");
   const { t: tp } = useTranslation("personality");
   const range = useLookBackRange();
@@ -256,11 +262,10 @@ export default function YouPage() {
   if (!isYouMode) {
     return (
       <YouLayout title={t("title")} overview>
-        <GoalsPanel />
-        <section
-          className="mt-[38px] border-t border-border pt-[26px]"
-          aria-labelledby="you-portrait"
-        >
+        <Button variant="ghost" asChild>
+          <Link to="/settings">← {t("garden.settings")}</Link>
+        </Button>
+        <section className="mt-4" aria-labelledby="you-portrait">
           <div className="mb-3.5 flex items-end justify-between gap-2">
             <div className="min-w-0">
               <span className="text-[11px] font-bold uppercase tracking-[0.13em] text-primary">

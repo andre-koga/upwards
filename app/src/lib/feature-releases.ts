@@ -12,6 +12,16 @@ export interface FeatureRelease {
 /** Newest first. Edit this list when you ship user-visible changes. */
 export const FEATURE_RELEASES: FeatureRelease[] = [
   {
+    id: "2027-01-01-connected-goals",
+    date: "2027-01-01",
+    title: "A garden for your goals",
+    bullets: [
+      "Switch between Month, Year and Dreams and browse past periods with the calendar.",
+      "Choose from 18 plants and connect each accomplishment to multiple larger goals.",
+      "Find your personality portrait in Settings.",
+    ],
+  },
+  {
     id: "2027-01-01-upwards-redesign",
     date: "2027-01-01",
     title: "A fresh notebook, layered goals and new icons",

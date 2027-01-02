@@ -18,10 +18,6 @@ vi.mock("@/lib/goals/goals-store", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/goals/goals-store")>()),
   useGoalsState: () => state,
 }));
-vi.mock("@/lib/goals/goal-activity", () => ({
-  loadLinkableActivities: async () => [],
-  loadGoalProgressDays: async () => [],
-}));
 vi.mock("@/components/goals/goal-milestones", () => ({
   GoalCelebrationDialog: () => null,
 }));
@@ -46,21 +42,56 @@ describe("You goal horizons", () => {
     const html = render();
     expect(html).toContain("goals.inFocus");
     expect(html).toContain("Read more");
-    expect(html).toContain("goals.viewGoal");
+    expect(html.match(/<strong>Read more<\/strong>/g)).toHaveLength(1);
+    expect(html).not.toContain("monthly-goal-row");
   });
-  it("keeps a completed focus visible and prompts choosing the next goal", () => {
-    state.goals = [{ id: "a", period: month, name: "Read more", done: true }];
+  it("shows completed flowers once without a duplicate focus", () => {
+    state.goals = [
+      {
+        id: "a",
+        period: month,
+        name: "Read",
+        done: true,
+        details: "<b>Book</b>",
+      },
+    ];
     state.focusId = "a";
     const html = render();
-    expect(html).toContain("goals.goalReached");
-    expect(html).toContain("goals.chooseNext");
-    expect(html).toContain("goals.allComplete");
+    expect(html).not.toContain("featured-goal");
+    expect(html).toContain("monthly-goal-row is-done");
+    expect(html).toContain("&lt;b&gt;Book&lt;/b&gt;");
   });
-  it("does not display a stale focus from a different month", () => {
-    state.goals = [{ id: "a", period: "2000-01", name: "Old focus" }];
-    state.focusId = "a";
+  it("defaults to Month and keeps the calendar closed", () => {
+    state.goals = [
+      { id: "l", period: "long", name: "Dream goal" },
+      { id: "y", period: month.slice(0, 4), name: "Year goal" },
+      { id: "m", period: month, name: "Month goal" },
+      { id: "p", period: "2000-01", name: "Past goal" },
+    ];
     const html = render();
-    expect(html).toContain("goals.chooseGoal");
-    expect(html).not.toContain("Old focus");
+    expect(html).toContain("Month goal");
+    expect(html).toContain("garden.pickMonth");
+    expect(html).toContain("garden.dreams");
+    expect(html).not.toMatch(
+      /Dream goal|Year goal|Past goal|goal-branches|progressbar|role="dialog"/
+    );
+    expect(html.match(/aria-label="goals.addFor"/g)).toHaveLength(1);
   });
+});
+
+it("uses six unique species per horizon with distinct earned stages", async () => {
+  const { plants, stages, plantArt } = await import("./plants.js");
+  expect(new Set(Object.values(plants).flat()).size).toBe(18);
+  expect(stages).toEqual({ month: 1, year: 6, long: 12 });
+  for (const tier of Object.keys(stages) as Array<keyof typeof stages>) {
+    expect(plants[tier]).toHaveLength(6);
+    for (const name of plants[tier]) {
+      const frames = new Set(
+        Array.from({ length: stages[tier] + 1 }, (_, i) =>
+          plantArt(name, i).replace(/^<svg[^>]*>/, "")
+        )
+      );
+      expect(frames.size).toBe(stages[tier] + 1);
+    }
+  }
 });

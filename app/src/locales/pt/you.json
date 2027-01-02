@@ -56,29 +56,19 @@
     "chooseGoal": "Escolha uma meta mensal",
     "chooseNext": "Escolha sua próxima meta",
     "whatToGrow": "O que você quer cultivar?",
-    "planNext": "Planejar {{month}}",
     "progressDays_one": "{{count}} dia de progresso",
     "progressDays_many": "{{count}} dias de progresso",
     "progressDays_other": "{{count}} dias de progresso",
     "viewGoal": "Ver meta",
-    "capDreams": "{{count}} de {{max}} sonhos-guia",
-    "capOpen": "{{count}} de {{max}} abertas",
-    "capFull": "{{count}} de {{max}} ativas · conclua uma para adicionar mais",
-    "finishFirst": "Conclua uma meta para adicionar outra",
     "addFor": "Adicionar meta para {{period}}",
     "empty": "Nenhuma meta para {{period}} ainda.",
-    "linkedInYear_one": "{{count}} meta em {{year}}",
     "linkedInYear_many": "{{count}} metas em {{year}}",
-    "linkedInYear_other": "{{count}} metas em {{year}}",
     "focusButton": "Focar em {{name}}",
     "showOnToday": "Mostrar em Hoje",
     "completeCount": "{{done}} de {{total}} concluídas",
     "form": {
       "newTitle": "Nova meta",
       "editTitle": "Editar meta",
-      "maxTitle": "No máximo duas metas ativas",
-      "maxBody": "{{period}} já tem {{max}} metas ativas. Conclua ou remova uma antes de adicionar outra.",
-      "gotIt": "Entendi",
       "goalLabel": "Meta",
       "goalPlaceholder": "O que você gostaria de conquistar?",
       "parentYear": "Apoia uma meta de {{year}}",
@@ -90,7 +80,11 @@
       "save": "Salvar meta",
       "delete": "Excluir meta",
       "markDream": "Marcar sonho realizado",
-      "reopenDream": "Reabrir sonho"
+      "reopenDream": "Reabrir sonho",
+      "searchActivity": "Buscar atividades ou projetos",
+      "noMatchingActivities": "Nenhuma atividade encontrada.",
+      "unavailableActivity": "Atividade vinculada anteriormente",
+      "saveFailed": "Não foi possível salvar esta meta."
     },
     "celebration": {
       "daysEffort_one": "{{count}} dia de esforço constante trouxe você até aqui.",
@@ -120,10 +114,6 @@
     "portraitSection": "Personalidade",
     "portraitHeading": "Seu retrato",
     "allComplete": "Metas concluídas",
-    "previousYear": "Ano anterior",
-    "nextYear": "Próximo ano",
-    "previousMonth": "Mês anterior",
-    "nextMonth": "Próximo mês",
     "newMonthlyGoal": "Nova meta mensal",
     "viewPortrait": "Ver retrato",
     "allTypes": "Todos os 32 tipos",
@@ -131,6 +121,98 @@
     "lastTest": "Último teste",
     "typeDetails": "Explorar detalhes dos tipos",
     "completeGoal": "Concluir: {{name}}",
-    "reopenGoal": "Reabrir: {{name}}"
+    "reopenGoal": "Reabrir: {{name}}",
+    "yearly": "Anual",
+    "monthly": "Mensal",
+    "activeCount": "{{count}} em andamento",
+    "suggested": "Sugestão: {{range}}",
+    "compactComplete": "{{done}}/{{total}} concluídas",
+    "progressFor": "Progresso das metas de {{period}}",
+    "historyTitle": "Histórico de metas · {{period}}",
+    "noHistory": "Nenhuma meta anterior.",
+    "noCurrent": "Nenhuma meta atual.",
+    "completed": "Concluídas",
+    "upcoming": "Futuras",
+    "history": "Histórico"
+  },
+  "garden": {
+    "settings": "Ajustes",
+    "choose": "Escolha uma planta",
+    "growth": {
+      "month": "Floresce ao concluir a meta.",
+      "year": "Cresce com até seis metas mensais concluídas.",
+      "long": "Cresce ao longo de doze metas anuais concluídas."
+    },
+    "connect": {
+      "month": "Arraste o broto ou toque nas metas anuais que avançaram. Toque de novo para desvincular.",
+      "year": "Arraste o broto ou toque nos sonhos que avançaram. Toque de novo para desvincular."
+    },
+    "done": "Pronto",
+    "fulfilled": "Realizados",
+    "achieved": "Concluída",
+    "dreams": "Sonhos",
+    "dream": "Sonho",
+    "details": "Detalhes (opcional)",
+    "newDream": "Novo sonho",
+    "saveDream": "Salvar sonho",
+    "from": "Cresceu com",
+    "growing": "Cultivando",
+    "feature": "Destacar esta meta",
+    "unfocus": "Tirar do foco",
+    "reopen": "Reabrir meta",
+    "finish": {
+      "month": "Marcar como concluída",
+      "year": "Marcar como alcançada",
+      "long": "Marcar sonho como realizado"
+    },
+    "label": {
+      "month": "Meta mensal",
+      "year": "Marco anual",
+      "long": "Seu sonho"
+    },
+    "horizons": "Períodos das metas",
+    "yearly": "Metas anuais",
+    "monthly": "Metas mensais",
+    "pickMonth": "Escolher mês",
+    "pickYear": "Escolher ano",
+    "back": "Ano anterior",
+    "forward": "Próximo ano",
+    "guide": {
+      "month": "Escolha pequenos passos rumo às suas metas anuais.",
+      "year": "Deixe seus sonhos guiarem o que você quer alcançar neste ano."
+    },
+    "tip": {
+      "month": "Tente manter de 2 a 4 metas mensais em aberto.",
+      "year": "Considere focar em 5 a 8 marcos neste ano.",
+      "long": "Escolha de 3 a 5 sonhos para cultivar por vez."
+    },
+    "empty": {
+      "month": "Ainda não há metas mensais.",
+      "year": "Ainda não há metas anuais.",
+      "long": "O que você gostaria de viver um dia?"
+    },
+    "species": {
+      "Daisy": "Margarida",
+      "Tulip": "Tulipa",
+      "Poppy": "Papoula",
+      "Bluebell": "Campânula",
+      "Pansy": "Amor-perfeito",
+      "Snowdrop": "Galanthus",
+      "Sunflower": "Girassol",
+      "Lavender": "Lavanda",
+      "Monstera": "Costela-de-adão",
+      "Strawberry": "Morango",
+      "Cactus": "Cacto",
+      "Bamboo": "Bambu",
+      "Cherry": "Cerejeira",
+      "Pine": "Pinheiro",
+      "Orange": "Laranjeira",
+      "Willow": "Salgueiro",
+      "Maple": "Bordo",
+      "Baobab": "Baobá"
+    },
+    "manage": "Gerenciar vínculos",
+    "linkYear": "Vincular a uma meta anual",
+    "linkDream": "Vincular a um sonho"
   }
 }

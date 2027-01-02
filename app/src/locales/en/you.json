@@ -52,27 +52,17 @@
     "chooseGoal": "Choose a monthly goal",
     "chooseNext": "Choose your next goal",
     "whatToGrow": "What would you like to grow?",
-    "planNext": "Plan {{month}}",
     "progressDays_one": "{{count}} day of progress",
     "progressDays_other": "{{count}} days of progress",
     "viewGoal": "View goal",
-    "capDreams": "{{count}} of {{max}} guiding dreams",
-    "capOpen": "{{count}} of {{max}} open",
-    "capFull": "{{count}} of {{max}} active · finish one to add more",
-    "finishFirst": "Finish a goal to add another",
     "addFor": "Add goal for {{period}}",
     "empty": "No goals for {{period}} yet.",
-    "linkedInYear_one": "{{count}} goal in {{year}}",
-    "linkedInYear_other": "{{count}} goals in {{year}}",
     "focusButton": "Focus on {{name}}",
     "showOnToday": "Show on Today",
     "completeCount": "{{done}} of {{total}} complete",
     "form": {
       "newTitle": "New goal",
       "editTitle": "Edit goal",
-      "maxTitle": "Two active goals max",
-      "maxBody": "{{period}} already has {{max}} active goals. Finish or remove one before adding another.",
-      "gotIt": "Got it",
       "goalLabel": "Goal",
       "goalPlaceholder": "What would you like to achieve?",
       "parentYear": "Supports a {{year}} goal",
@@ -84,7 +74,11 @@
       "save": "Save goal",
       "delete": "Delete goal",
       "markDream": "Mark dream achieved",
-      "reopenDream": "Reopen dream"
+      "reopenDream": "Reopen dream",
+      "searchActivity": "Search activities or projects",
+      "noMatchingActivities": "No matching activities.",
+      "unavailableActivity": "Previously linked activity",
+      "saveFailed": "Could not save this goal."
     },
     "celebration": {
       "daysEffort_one": "{{count}} day of steady effort brought you here.",
@@ -112,10 +106,6 @@
     "portraitSection": "Personality",
     "portraitHeading": "Your portrait",
     "allComplete": "Goals complete",
-    "previousYear": "Previous year",
-    "nextYear": "Next year",
-    "previousMonth": "Previous month",
-    "nextMonth": "Next month",
     "newMonthlyGoal": "New monthly goal",
     "viewPortrait": "View portrait",
     "allTypes": "All 32 types",
@@ -123,6 +113,98 @@
     "lastTest": "Last test",
     "typeDetails": "Explore type details",
     "completeGoal": "Complete: {{name}}",
-    "reopenGoal": "Reopen: {{name}}"
+    "reopenGoal": "Reopen: {{name}}",
+    "yearly": "Yearly",
+    "monthly": "Monthly",
+    "activeCount": "{{count}} active",
+    "suggested": "Suggested {{range}}",
+    "compactComplete": "{{done}}/{{total}} complete",
+    "progressFor": "{{period}} goal progress",
+    "historyTitle": "{{period}} goal history",
+    "noHistory": "No previous goals yet.",
+    "noCurrent": "No current goals yet.",
+    "completed": "Completed",
+    "upcoming": "Upcoming",
+    "history": "History"
+  },
+  "garden": {
+    "settings": "Settings",
+    "choose": "Choose a plant",
+    "growth": {
+      "month": "Blooms when you finish.",
+      "year": "Grows with up to six completed monthly goals.",
+      "long": "Grows over twelve completed yearly goals."
+    },
+    "connect": {
+      "month": "Drag the sprout or tap any yearly goals this helped. Tap again to unlink.",
+      "year": "Drag the sprout or tap any dreams this helped. Tap again to unlink."
+    },
+    "done": "Done",
+    "fulfilled": "Fulfilled",
+    "achieved": "Achieved",
+    "dreams": "Dreams",
+    "dream": "Dream",
+    "details": "Details (optional)",
+    "newDream": "New dream",
+    "saveDream": "Save dream",
+    "from": "Grown from",
+    "growing": "Growing",
+    "feature": "Feature this goal",
+    "unfocus": "Remove from focus",
+    "reopen": "Reopen goal",
+    "finish": {
+      "month": "Mark complete",
+      "year": "Mark achieved",
+      "long": "Mark dream fulfilled"
+    },
+    "label": {
+      "month": "Monthly goal",
+      "year": "Yearly milestone",
+      "long": "Your dream"
+    },
+    "horizons": "Goal horizons",
+    "yearly": "Yearly goals",
+    "monthly": "Monthly goals",
+    "pickMonth": "Choose goal month",
+    "pickYear": "Choose goal year",
+    "back": "Previous year",
+    "forward": "Next year",
+    "guide": {
+      "month": "Choose small steps toward your yearly goals.",
+      "year": "Let your long-term dreams guide what you work toward this year."
+    },
+    "tip": {
+      "month": "Try keeping 2–4 monthly goals open at a time.",
+      "year": "Consider focusing on 5–8 milestones this year.",
+      "long": "Choose 3–5 dreams to focus on at a time."
+    },
+    "empty": {
+      "month": "No monthly goals yet.",
+      "year": "No yearly goals yet.",
+      "long": "What would you love to experience someday?"
+    },
+    "species": {
+      "Daisy": "Daisy",
+      "Tulip": "Tulip",
+      "Poppy": "Poppy",
+      "Bluebell": "Bluebell",
+      "Pansy": "Pansy",
+      "Snowdrop": "Snowdrop",
+      "Sunflower": "Sunflower",
+      "Lavender": "Lavender",
+      "Monstera": "Monstera",
+      "Strawberry": "Strawberry",
+      "Cactus": "Cactus",
+      "Bamboo": "Bamboo",
+      "Cherry": "Cherry",
+      "Pine": "Pine",
+      "Orange": "Orange",
+      "Willow": "Willow",
+      "Maple": "Maple",
+      "Baobab": "Baobab"
+    },
+    "manage": "Manage connections",
+    "linkYear": "Connect to a yearly goal",
+    "linkDream": "Connect to a dream"
   }
 }

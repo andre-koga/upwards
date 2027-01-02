@@ -1,4 +1,3 @@
-import { JournalGoalProgress } from "@/components/goals/goals-panel";
 import { useState } from "react";
 import { ArchiveStamps, type DayMark } from "./archive-stamps";
 import { db, now } from "@/lib/db";
@@ -213,7 +212,6 @@ export default function JournalReader({
             previewLimit={READER_PHOTO_PREVIEW}
           />
         </div>
-        <JournalGoalProgress key={date} date={date} />
         {revisions && (
           <JournalEditedNote
             summary={revisions}

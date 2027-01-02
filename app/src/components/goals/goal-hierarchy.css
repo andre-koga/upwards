@@ -1,0 +1,793 @@
+.garden {
+  --leaf: hsl(var(--green));
+  --sheet: hsl(var(--paper));
+  --bg: hsl(var(--canvas));
+  --text: hsl(var(--ink));
+  --serif: Newsreader, Georgia, serif;
+}
+.garden .line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.garden .kicker {
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.095em;
+}
+.garden :where(.goal-horizons button),
+.garden .bed {
+  height: auto;
+  white-space: normal;
+}
+.garden .goal-horizons {
+  touch-action: pan-y;
+  min-height: 65dvh;
+  align-content: start;
+}
+.garden .check {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid;
+  display: grid;
+  place-items: center;
+}
+.garden .check svg {
+  width: 16px;
+}
+.garden .goal-node-check[aria-pressed="false"] svg {
+  visibility: hidden;
+}
+.garden .goal-node-check,
+.garden .pin-goal,
+.garden .goal-add,
+.garden .goal-calendar-trigger {
+  padding: 0;
+}
+.garden .bed {
+  padding: 7px 12px;
+}
+
+:where(.garden) .goal-horizons :where(button) {
+  padding: 0;
+}
+:where(.garden) .goal-horizons button {
+  user-select: none;
+  -webkit-user-select: none;
+}
+:where(.garden) .goal-calendar-trigger {
+  box-sizing: border-box;
+  flex: 0 0 44px;
+  width: 44px;
+  min-width: 44px;
+  max-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  max-height: 44px;
+  border-radius: 50%;
+  color: hsl(var(--ink-muted));
+  background: transparent;
+}
+:where(.garden) .goal-calendar-trigger .icon {
+  width: 20px;
+  height: 20px;
+}
+:where(.garden) .goal-horizons {
+  display: grid;
+  gap: 22px;
+  margin: 0 0 32px;
+  min-width: 0;
+}
+:where(.garden) .goal-view-switch {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--sheet);
+}
+:where(.garden) .goal-view-tab {
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 6px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: hsl(var(--ink-muted));
+  line-height: 1.2;
+}
+:where(.garden) .goal-view-tab.tier-month {
+  --tab-tone: var(--leaf);
+}
+:where(.garden) .goal-view-tab.tier-year {
+  --tab-tone: hsl(var(--sky));
+}
+:where(.garden) .goal-view-tab.tier-long {
+  --tab-tone: hsl(var(--gold-text));
+}
+:where(.garden) .goal-view-tab[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--tab-tone) 14%, var(--sheet));
+  color: var(--tab-tone);
+}
+:where(.garden) .goal-view-tab:focus-visible {
+  outline-offset: -2px;
+}
+
+:where(.garden) .goal-horizon,
+:where(.garden) .goal-detail-sheet {
+  --goal-tone: var(--leaf);
+}
+:where(.garden) .goal-horizon.tier-long,
+:where(.garden) .goal-detail-sheet.tier-long {
+  --goal-tone: hsl(var(--gold-text));
+}
+:where(.garden) .goal-horizon.tier-year,
+:where(.garden) .goal-detail-sheet.tier-year {
+  --goal-tone: hsl(var(--sky));
+}
+:where(.garden) .goal-horizon {
+  min-width: 0;
+}
+:where(.garden) .goal-horizon-head .line {
+  align-items: center;
+  gap: 10px;
+}
+:where(.garden) .goal-period-heading {
+  min-width: 0;
+}
+:where(.garden) .goal-horizon .kicker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--goal-tone);
+  font-size: 11px;
+  letter-spacing: 0.095em;
+}
+:where(.garden) .goal-horizon .ring-mark {
+  margin-right: 0;
+}
+:where(.garden) .goal-horizon :is(h1, h2) {
+  margin: 4px 0 0;
+  font: 500 clamp(30px, 7.8vw, 38px)/1.04 var(--serif);
+  letter-spacing: -0.035em;
+  white-space: normal;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+:where(.garden) .goal-horizon h1 {
+  font-size: clamp(32px, 8.5vw, 44px);
+}
+:where(.garden) .goal-horizon-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+:where(.garden) .goal-history-button {
+  min-height: 44px;
+  padding: 0 5px;
+  color: hsl(var(--ink-muted));
+  font-size: 12px;
+  border-radius: 10px;
+}
+:where(.garden) .goal-horizon-actions .goal-add {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  flex: 0 0 44px;
+  width: 44px;
+  min-width: 44px;
+  max-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  max-height: 44px;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--goal-tone) 14%, var(--sheet));
+  color: var(--goal-tone);
+}
+:where(.garden) .goal-horizon-actions .goal-add .icon {
+  width: 21px;
+  height: 21px;
+}
+
+:where(.garden) .goal-guidance {
+  margin: 8px 0 15px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: hsl(var(--ink-muted));
+}
+:where(.garden) .goal-month-guidance {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+:where(.garden) .goal-month-guidance .goal-return {
+  font-size: 12px;
+  flex: none;
+  white-space: nowrap;
+}
+/* A capacity nudge appears only when useful; it never prevents saving a goal. */
+:where(.garden) .goal-load-nudge,
+:where(.garden) .goal-planning-tip.is-caution {
+  padding: 8px 11px;
+  border-inline-start: 2px solid hsl(var(--gold) / 0.65);
+  border-radius: 4px 10px 10px 4px;
+  background: hsl(var(--gold) / 0.07);
+  color: hsl(var(--gold-text));
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+:where(.garden) .goal-load-nudge {
+  margin: 0 0 13px;
+}
+:where(.garden) .goal-planning-tip {
+  margin: 0;
+  color: hsl(var(--ink-muted));
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Room for the goal itself, including optional notes. No progress meters. */
+:where(.garden) .goal-inline-details {
+  display: block;
+  min-width: 0;
+  color: hsl(var(--ink-muted));
+  font:
+    400 14px/1.55 Figtree,
+    sans-serif;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+:where(.garden) .featured-goal {
+  position: relative;
+  isolation: isolate;
+  margin: 0 0 18px;
+  padding: 19px;
+  border-radius: 24px;
+  background:
+    radial-gradient(
+      ellipse at 90% 90%,
+      hsl(var(--gold) / 0.14),
+      transparent 64%
+    ),
+    linear-gradient(
+      125deg,
+      color-mix(in srgb, var(--leaf) 17%, var(--sheet)),
+      var(--sheet)
+    );
+}
+:where(.garden) .featured-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+}
+:where(.garden) .featured-top .kicker {
+  color: var(--leaf);
+  gap: 5px;
+}
+:where(.garden) .featured-top .kicker .icon {
+  width: 17px;
+  height: 17px;
+}
+:where(.garden) .featured-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(82px, 29%, 145px);
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 0;
+}
+:where(.garden) .featured-body .featured-copy {
+  min-width: 0;
+}
+:where(.garden) .featured-body strong {
+  display: block;
+  font: 500 clamp(26px, 6.3vw, 35px)/1.13 var(--serif);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+:where(.garden) .featured-body .pot {
+  width: 100%;
+}
+:where(.garden) .featured-body .goal-inline-details {
+  grid-column: 1 / -1;
+}
+:where(.garden) .monthly-goals,
+:where(.garden) .year-milestones,
+:where(.garden) .dream-postcards {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+:where(.garden) .monthly-goals {
+  display: grid;
+  gap: 10px;
+}
+:where(.garden) .monthly-goal-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 65px;
+  padding: 10px 8px;
+  border-radius: 17px;
+  background: color-mix(in srgb, var(--leaf) 4%, var(--sheet));
+}
+:where(.garden) .goal-node-check {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+}
+:where(.garden) .goal-node-check .check {
+  border-color: color-mix(in srgb, var(--leaf) 65%, hsl(var(--line)));
+}
+:where(.garden) .goal-node-check[aria-pressed="true"] .check {
+  background: var(--leaf);
+  border-color: var(--leaf);
+  color: hsl(var(--primary-foreground));
+}
+:where(.garden) .monthly-goal-title {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+  text-align: left;
+  padding: 10px 2px 10px 0;
+}
+:where(.garden) .monthly-goal-title strong {
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+:where(.garden) .monthly-goal-row.is-done {
+  background: transparent;
+}
+:where(.garden) .monthly-goal-row.is-done strong {
+  text-decoration: line-through;
+  color: hsl(var(--ink-muted));
+}
+:where(.garden) .monthly-goal-row .pin-goal {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+}
+:where(.garden) .featured-top .goal-node-check {
+  margin: -4px -4px -4px 0;
+}
+
+/* A year's milestones read like chapters, not tasks. */
+:where(.garden) .year-milestones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(285px, 100%), 1fr));
+  gap: 15px;
+}
+:where(.garden) .year-milestones li,
+:where(.garden) .dream-postcards li {
+  min-width: 0;
+}
+:where(.garden) .year-milestone {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28%;
+  align-content: start;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 138px;
+  height: 100%;
+  padding: 20px;
+  border-radius: 23px;
+  text-align: left;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse at var(--glow) 0%,
+      hsl(var(--sky) / 0.15),
+      transparent 65%
+    ),
+    color-mix(in srgb, hsl(var(--sky)) 5%, var(--sheet));
+}
+:where(.garden) .year-card-copy {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+:where(.garden) .year-milestone > .growth {
+  grid-area: 1 / 2;
+  width: 100%;
+}
+:where(.garden) .year-card-copy {
+  grid-area: 1 / 1;
+}
+:where(.garden) .year-milestone {
+  box-shadow: inset 3px 0 hsl(var(--sky) / 0.36);
+}
+:where(.garden) .year-milestone strong {
+  font: 500 clamp(22px, 5vw, 27px)/1.17 var(--serif);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+:where(.garden) .year-milestone .goal-inline-details {
+  grid-column: 1 / -1;
+}
+:where(.garden) .goal-achieved {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: hsl(var(--sky));
+  font-size: 12px;
+  font-weight: 600;
+}
+:where(.garden) .goal-achieved .milestone-crest {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+:where(.garden) .year-milestone.is-done {
+  background: color-mix(in srgb, hsl(var(--sky)) 3%, var(--sheet));
+}
+:where(.garden) .year-milestone.is-done strong {
+  color: hsl(var(--ink-muted));
+}
+
+/* Gilt inset frame around a growing tree. */
+:where(.garden) .goal-horizon.tier-long .goal-horizon-head {
+  margin-bottom: 22px;
+}
+:where(.garden) .dream-postcards {
+  display: grid;
+  gap: 20px;
+}
+:where(.garden) .lifelong-dream {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 23px;
+  position: relative;
+  width: 100%;
+  min-height: 185px;
+  padding: 32px 8%;
+  text-align: center;
+  border-radius: 25px;
+  background:
+    radial-gradient(
+      ellipse at var(--glow) 0%,
+      hsl(var(--gold) / 0.2),
+      transparent 70%
+    ),
+    linear-gradient(
+      125deg,
+      var(--sheet),
+      color-mix(in srgb, hsl(var(--gold)) 7%, var(--sheet))
+    );
+  box-shadow: inset 0 0 0 1px hsl(var(--gold) / 0.35);
+}
+:where(.garden) .lifelong-dream::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 19px;
+  border: 1px solid hsl(var(--gold) / 0.19);
+  pointer-events: none;
+}
+:where(.garden) .dream-card-copy {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: 100%;
+}
+:where(.garden) .lifelong-dream strong {
+  font: italic 500 clamp(27px, 6vw, 36px)/1.14 var(--serif);
+  color: var(--text);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+:where(.garden) .lifelong-dream .goal-inline-details {
+  max-width: 46ch;
+  text-wrap: pretty;
+}
+:where(.garden) .lifelong-dream .goal-achieved {
+  color: hsl(var(--gold-text));
+}
+:where(.garden) .goal-layer-empty {
+  margin: 0;
+  padding: 15px;
+  border-radius: 16px;
+  color: hsl(var(--ink-muted));
+  background: var(--sheet);
+}
+
+/* Edit and celebrate in the detail sheet; notes are also visible on cards. */
+:where(.garden) .goal-detail-sheet {
+  margin: 8px 0 0;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+:where(.garden) .goal-detail-sheet > .kicker {
+  color: var(--goal-tone);
+}
+:where(.garden) .goal-detail-sheet h2 {
+  font: 500 29px/1.15 var(--serif);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+:where(.garden) .goal-detail-sheet.tier-long h2 {
+  font-style: italic;
+  font-size: 32px;
+}
+:where(.garden) .goal-detail-text {
+  border-radius: 16px;
+  background: var(--bg);
+  padding: 16px;
+  min-width: 0;
+}
+:where(.garden) .goal-detail-text h3 {
+  margin: 0 0 7px;
+  font-size: 13px;
+  color: hsl(var(--ink-muted));
+}
+:where(.garden) .goal-detail-text p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  line-height: 1.55;
+}
+:where(.garden) .goal-detail-actions {
+  display: grid;
+  gap: 5px;
+}
+:where(.garden) .goal-detail-sheet .goal-achieved {
+  color: var(--goal-tone);
+}
+:where(.garden) .goal-field-label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+:where(.garden) .goal-optional {
+  font:
+    400 12px/1.5 Figtree,
+    sans-serif;
+  color: hsl(var(--ink-muted));
+}
+@media (max-width: 360px) {
+  :where(.garden) .goal-horizons {
+    gap: 18px;
+  }
+  :where(.garden) .goal-horizon h1 {
+    font-size: 32px;
+  }
+  :where(.garden) .featured-goal {
+    padding: 14px;
+  }
+  :where(.garden) .year-milestone {
+    padding: 16px;
+  }
+  :where(.garden) .lifelong-dream {
+    padding: 28px 20px;
+  }
+}
+@media (min-width: 760px) {
+  :where(.garden) .goal-horizons {
+    gap: 26px;
+  }
+}
+:where(.garden) .growth {
+  display: block;
+  width: 108px;
+  height: auto;
+  flex: none;
+}
+:where(.garden) .lifelong-dream > .growth {
+  width: 132px;
+  margin-bottom: -10px;
+}
+:where(.garden) .keepsake-crest > :is(.growth, .pot) {
+  width: 100%;
+  transform-origin: 50% 90%;
+}
+:where(.garden) .keepsake,
+:where(.garden) .planting,
+:where(.garden) .beds {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+:where(.garden) .keepsake h2,
+:where(.garden) .bed span {
+  overflow-wrap: anywhere;
+}
+:where(.garden) .planting {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+:where(.garden) .planting p {
+  font-size: 14px;
+  color: hsl(var(--ink-muted));
+}
+:where(.garden) .seed {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--leaf);
+  color: hsl(var(--primary-foreground));
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  position: relative;
+  z-index: 2;
+  box-shadow: 0 4px 10px #0002;
+}
+:where(.garden) .seed .icon {
+  width: 26px;
+  height: 26px;
+  pointer-events: none;
+}
+:where(.garden) .seed.dragging {
+  pointer-events: none;
+  cursor: grabbing;
+}
+:where(.garden) .beds {
+  width: 100%;
+  display: grid;
+  gap: 7px;
+  max-height: clamp(132px, 26dvh, 240px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+}
+:where(.garden) .bed {
+  justify-content: flex-start;
+  text-align: left;
+  background: var(--sheet);
+  border-radius: 16px;
+  padding: 7px 12px;
+}
+:where(.garden) .bed .growth {
+  width: 47px;
+}
+:where(.garden) .bed.receiving,
+:where(.garden) .bed[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--leaf) 18%, var(--sheet));
+  box-shadow: inset 0 0 0 2px var(--leaf);
+}
+:where(.garden) .bed.receiving .growth {
+  transform: scale(1.18);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :where(.garden) .keepsake-crest > :is(.growth, .pot) {
+    animation: sprouting 0.72s ease-out both;
+  }
+  :where(.garden) .bed .growth {
+    transition: transform 0.18s;
+  }
+}
+@keyframes sprouting {
+  from {
+    transform: scale(0.45, 0.2);
+  }
+  62% {
+    transform: scale(1.06, 1.12) rotate(-4deg);
+  }
+  82% {
+    transform: scale(0.98, 0.96) rotate(2deg);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+:where(.garden) .nursery {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+:where(.garden) .nursery legend {
+  font-weight: 600;
+  font-size: 14px;
+  padding: 0;
+}
+:where(.garden) .nursery > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 9px 0;
+}
+:where(.garden) form .nursery label {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 6px 0 10px;
+  border-radius: 15px;
+  font-size: clamp(11px, 3vw, 13px);
+  cursor: pointer;
+  background: var(--bg);
+  color: var(--text);
+}
+:where(.garden) .nursery input[type="radio"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+:where(.garden) .nursery label:has(:checked) {
+  background: color-mix(in srgb, var(--leaf) 12%, var(--bg));
+  box-shadow: inset 0 0 0 2px var(--leaf);
+}
+:where(.garden) .nursery label:has(:focus-visible) {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+:where(.garden) .nursery .growth {
+  width: min(100%, 82px);
+  height: 72px;
+}
+:where(.garden) .featured-body .growth {
+  width: 100%;
+}
+:where(.garden) .goal-detail-sheet > :is(.growth, .pot) {
+  width: 100px;
+  justify-self: center;
+}
+:where(.garden) .bed[aria-pressed="true"]::after {
+  content: "✓";
+  margin-left: auto;
+  color: var(--leaf);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :where(.garden) .just-planted[aria-pressed="true"] .growth {
+    transform-origin: bottom;
+    animation: sprouting 0.56s both;
+  }
+}
+:where(.garden) .pin-goal > :is(.growth, .pot) {
+  width: 42px;
+  height: 42px;
+}
+:where(.garden) .monthly-goal-row > .growth {
+  width: 44px;
+}
+
+.garden .growth {
+  pointer-events: none;
+  user-select: none;
+}
+.garden .nursery label {
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.garden .goal-horizons .goal-view-switch {
+  align-self: start;
+}
+.garden .goal-horizon-head .line {
+  justify-content: space-between;
+}
+.garden .goal-inline-details {
+  max-width: 100%;
+}
+.garden .bed span {
+  min-width: 0;
+}

@@ -2,7 +2,7 @@ import { useLayoutEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { fold } from "@/lib/journal/catalog";
-import { Search, AppWindow } from "lucide-react";
+import { Search, AppWindow, UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { AppPageShell } from "@/components/layout/app-page-shell";
 import { GeneralSettingsGroup } from "@/components/settings/appearance-card";
@@ -27,6 +27,7 @@ import { useAuth } from "@/lib/use-auth";
 
 export default function SettingsPage() {
   const { t } = useTranslation("settings");
+  const { t: ty } = useTranslation("you");
   const { isSupabaseConfigured, isAuthed } = useAuth();
   const guest = useIsGuest();
   const buildLabel = import.meta.env.VITE_APP_BUILD_TIMESTAMP ?? "dev";
@@ -66,6 +67,18 @@ export default function SettingsPage() {
     {
       id: "account",
       items: [
+        {
+          keys: ["portrait"],
+          node: !isYouMode && (
+            <SettingsGroup title={ty("goals.portraitSection")}>
+              <SettingsActionRow
+                to="/you?portrait=1"
+                icon={UserRound}
+                label={ty("goals.portraitHeading")}
+              />
+            </SettingsGroup>
+          ),
+        },
         { keys: ["auth"], node: isSupabaseConfigured && <AuthCard /> },
         { keys: ["sync", "syncIssues"], node: !guest && <SyncCard /> },
       ],
@@ -119,7 +132,9 @@ export default function SettingsPage() {
           [
             t("index." + group.id),
             ...item.keys.map((key) =>
-              JSON.stringify(t(key, { returnObjects: true }))
+              key === "portrait"
+                ? ty("goals.portraitHeading")
+                : JSON.stringify(t(key, { returnObjects: true }))
             ),
           ].join(" ")
         );

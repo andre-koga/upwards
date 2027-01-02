@@ -12,6 +12,14 @@ export interface ReleaseText {
 }
 
 export const FEATURE_RELEASES_PT: Record<string, ReleaseText> = {
+  "2027-01-01-connected-goals": {
+    title: "Cultive suas metas",
+    bullets: [
+      "Alterne entre Mês, Ano e Sonhos e consulte períodos anteriores pelo calendário.",
+      "Escolha entre 18 plantas e vincule cada conquista a várias metas maiores.",
+      "Encontre seu retrato de personalidade nos Ajustes.",
+    ],
+  },
   "2027-01-01-upwards-redesign": {
     title: "Um novo caderno, metas em camadas e novos ícones",
     bullets: [

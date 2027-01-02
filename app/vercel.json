@@ -1,0 +1,16 @@
+{
+  "rewrites": [
+    {
+      "source": "/you",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/you/types",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/settings",
+      "destination": "/index.html"
+    }
+  ]
+}

@@ -1,1371 +1,728 @@
-import { useEffect, useMemo, useState } from "react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
 import { Calendar, Check, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
   DialogDismiss,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { FormSelectField } from "@/components/forms/form-select-field";
 import {
-  CompletionStamp,
-  PottedPlant,
   RingMark,
   SproutMark,
+  type GoalTier,
 } from "@/components/ui/keepsake-art";
-import { GoalCelebrationDialog } from "@/components/goals/goal-milestones";
-import {
-  ACTIVE_GOAL_LIMIT,
-  goalAppliesToDate,
-  countActiveGoals,
-  deleteGoalItem,
-  getGoalLineage,
-  markPeriodWelcomed,
-  saveGoalItem,
-  toggleGoalDone,
-  toggleGoalFocus,
-  useGoalsState,
-  type GoalItem,
-} from "@/lib/goals/goals-store";
-import {
-  loadGoalProgressDays,
-  loadLinkableActivities,
-  type GoalProgressDay,
-  type LinkableActivityOption,
-} from "@/lib/goals/goal-activity";
-import { rememberJournalJumpDate } from "@/lib/journal/archive";
 import { getActiveLocaleTag } from "@/lib/i18n";
 import {
-  formatDateShort,
-  fromDateString,
   todayDateString,
+  fromDateString,
+  formatDateShort,
+  toDateString,
 } from "@/lib/time-utils";
-import { cn } from "@/lib/utils";
+import {
+  useGoalsState,
+  getGoalTier,
+  toggleGoalDone,
+  toggleGoalFocus,
+  saveGoalItem,
+  deleteGoalItem,
+  markPeriodWelcomed,
+  connections,
+  contributions,
+  canPlant,
+  type GoalItem,
+} from "@/lib/goals/goals-store";
+import { GoalCelebrationDialog } from "./goal-milestones";
+import { Nursery, Plant } from "./garden";
+import "./goal-hierarchy.css";
 
-const NONE_VALUE = "__none__";
-
-function formatMonthLabel(key: string): string {
-  return new Date(`${key}-01T12:00:00`).toLocaleDateString(
+const tiers: GoalTier[] = ["month", "year", "long"];
+const limit = { month: 4, year: 8, long: 5 };
+function monthLabel(key: string, style: "long" | "short" = "long") {
+  const label = fromDateString(key + "-01").toLocaleDateString(
     getActiveLocaleTag(),
-    { month: "long", year: "numeric" }
+    { month: style }
   );
+  return label.charAt(0).toLocaleUpperCase() + label.slice(1);
 }
-
-function shiftMonthKey(key: string, delta: number): string {
-  const d = new Date(`${key}-01T12:00:00`);
-  d.setMonth(d.getMonth() + delta);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+function glow(g: GoalItem) {
+  let seed = 0;
+  for (const ch of g.period + g.name)
+    seed = (Math.imul(seed, 31) + ch.codePointAt(0)!) >>> 0;
+  return { "--glow": 12 + ((seed >>> 8) % 77) + "%" } as CSSProperties;
 }
-
-function formatEffort(day: GoalProgressDay): string {
-  const parts: string[] = [];
-  if (day.count > 0) parts.push(`${day.count}×`);
-  if (day.seconds > 0) {
-    const h = Math.floor(day.seconds / 3600);
-    const m = Math.floor(day.seconds / 60) % 60;
-    const s = day.seconds % 60;
-    const dur = [
-      h ? `${h}h` : "",
-      m ? `${m}m` : "",
-      !h && !m && s ? `${s}s` : "",
-    ]
-      .filter(Boolean)
-      .join(" ");
-    if (dur) parts.push(dur);
-  }
-  return parts.join(" · ");
-}
-
-function CapacityDots({
-  count,
-  isLong,
-  tone,
-}: {
-  count: number;
-  isLong: boolean;
-  tone: "gold" | "sky" | "green";
-}) {
-  const { t } = useTranslation("you");
-  const full = count >= ACTIVE_GOAL_LIMIT;
-  const label = full
-    ? t("goals.capFull", { count, max: ACTIVE_GOAL_LIMIT })
-    : isLong
-      ? t("goals.capDreams", { count, max: ACTIVE_GOAL_LIMIT })
-      : t("goals.capOpen", { count, max: ACTIVE_GOAL_LIMIT });
-  const filledClass =
-    full || tone === "gold"
-      ? "bg-gold border-gold"
-      : tone === "sky"
-        ? "bg-sky border-sky"
-        : "bg-primary border-primary";
-  return (
-    <div
-      className={cn(
-        "mb-2.5 inline-flex items-center gap-2 text-xs font-medium",
-        full ? "text-gold-text" : "text-muted-foreground"
-      )}
-      aria-label={label}
-    >
-      <span className="inline-flex gap-1" aria-hidden>
-        {Array.from({ length: ACTIVE_GOAL_LIMIT }, (_, i) => (
-          <span
-            key={i}
-            className={cn(
-              "h-[7px] w-[7px] rounded-full border-[1.5px] border-input/70",
-              i < count && filledClass
-            )}
-          />
-        ))}
-      </span>
-      <span>{label}</span>
-    </div>
-  );
-}
-
-function HorizonFlow() {
-  return (
-    <div
-      className="grid justify-items-center pb-1.5 pt-2.5 text-muted-foreground/60"
-      aria-hidden
-    >
-      <span className="grid h-6 w-6 place-items-center rounded-full border border-dashed border-border text-xs leading-none">
-        ↓
-      </span>
-    </div>
-  );
-}
-
+type Sheet =
+  | "calendar"
+  | "detail"
+  | "edit"
+  | "history"
+  | "celebrate"
+  | "welcome"
+  | "delete"
+  | null;
 export function GoalsPanel() {
   const { t } = useTranslation("you");
   const { goals, focusId, welcomedPeriods } = useGoalsState();
-  const today = todayDateString();
-  const currentMonth = today.slice(0, 7);
-  const currentYear = Number(today.slice(0, 4));
-  const nextMonthKey = shiftMonthKey(currentMonth, 1);
-  const nextMonthName = new Date(
-    `${nextMonthKey}-01T12:00:00`
-  ).toLocaleDateString(getActiveLocaleTag(), { month: "long" });
-
-  const [monthKey, setMonthKey] = useState(currentMonth);
-  const [yearNum, setYearNum] = useState(currentYear);
-  const [activities, setActivities] = useState<LinkableActivityOption[]>([]);
-  const [focusProgress, setFocusProgress] = useState<{
-    id: string;
-    activityId: string;
-    days: GoalProgressDay[];
-  } | null>(null);
-  const [choosingFocus, setChoosingFocus] = useState(false);
-  const [editing, setEditing] = useState<{
-    goal?: GoalItem;
-    period: string;
-  } | null>(null);
-  const [trailGoal, setTrailGoal] = useState<GoalItem | null>(null);
-  const [celebrating, setCelebrating] = useState<{
-    goal: GoalItem;
-    effortDays: number;
-  } | null>(null);
-  const [welcomeKey, setWelcomeKey] = useState<string | null>(() => {
-    if (today.endsWith("-01") && !welcomedPeriods.includes(currentMonth)) {
-      return currentMonth;
+  const today = todayDateString(),
+    current = today.slice(0, 7);
+  const [month, setMonth] = useState(current);
+  const [view, setView] = useState<GoalTier>("month");
+  const year = month.slice(0, 4),
+    period = view === "long" ? "long" : view === "year" ? year : month;
+  const [picker, setPicker] = useState(+year);
+  const [years, setYears] = useState(false);
+  const [sheet, setSheet] = useState<Sheet>(() =>
+    today.endsWith("-01") && !welcomedPeriods.includes(current)
+      ? "welcome"
+      : null
+  );
+  const [selected, setSelected] = useState<string>();
+  const goal = goals.find((g) => g.id === selected);
+  const [error, setError] = useState(false);
+  const drag = useRef<{ x: number; y: number; id: number } | null>(null);
+  const suppress = useRef(0);
+  const isCurrent = (key: string) =>
+    key === "long" || key === current || key === current.slice(0, 4);
+  const active = goals.filter((g) => g.period === period && !g.done).length;
+  const focusable = (g: GoalItem) => g.period === current && !g.done;
+  const list = goals
+    .filter((g) => g.period === period && (view !== "long" || !g.done))
+    .sort((a, b) => Number(!!a.done) - Number(!!b.done));
+  const focus = list.find((g) => g.id === focusId && focusable(g));
+  const rest = list.filter((g) => g !== focus);
+  const dreams = goals.filter((g) => g.period === "long" && g.done);
+  const title =
+    view === "long"
+      ? t("goals.longTerm")
+      : view === "year"
+        ? year
+        : monthLabel(month);
+  const first = Math.min(
+    2020,
+    ...goals
+      .filter((g) => g.period !== "long")
+      .map((g) => Number(g.period.slice(0, 4)))
+  );
+  function close() {
+    if (sheet === "welcome") markPeriodWelcomed(current);
+    setSheet(null);
+    setError(false);
+  }
+  function choose(key: string) {
+    if (key >= first + "-01" && key <= current) {
+      setMonth(key);
+      close();
     }
-    return null;
-  });
-
-  useEffect(() => {
-    let cancelled = false;
-    void loadLinkableActivities().then((items) => {
-      if (!cancelled) setActivities(items);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const activityById = useMemo(
-    () => new Map(activities.map((a) => [a.id, a])),
-    [activities]
-  );
-
-  const focusGoal = useMemo(
-    () =>
-      goals.find((g) => g.id === focusId && g.period === currentMonth) ?? null,
-    [goals, focusId, currentMonth]
-  );
-  const focusParent = focusGoal?.parentId
-    ? goals.find((g) => g.id === focusGoal.parentId)
-    : undefined;
-
-  const focusDays =
-    focusGoal &&
-    focusProgress?.id === focusGoal.id &&
-    focusGoal.activityId &&
-    focusProgress.activityId === focusGoal.activityId
-      ? focusProgress.days
-      : [];
-  const focusChoices = goals.filter(
-    (g) => g.period === currentMonth && !g.done
-  );
-
-  useEffect(() => {
-    if (!focusGoal?.activityId) return;
-    const activityId = focusGoal.activityId;
-    let cancelled = false;
-    void loadGoalProgressDays(focusGoal).then((rows) => {
-      if (!cancelled)
-        setFocusProgress({ id: focusGoal.id, activityId, days: rows });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [focusGoal]);
-
-  const yearKey = String(yearNum);
-  const longGoals = goals.filter((g) => g.period === "long");
-  const yearGoals = goals.filter((g) => g.period === yearKey);
-  const monthGoals = goals.filter((g) => g.period === monthKey);
-  const openFocusPicker = () => {
-    if (focusChoices.length) setChoosingFocus(true);
-    else setEditing({ period: currentMonth });
-  };
-
-  const handleToggle = (id: string) => {
-    const updated = toggleGoalDone(id);
-    if (updated?.done) {
-      void loadGoalProgressDays(updated).then((rows) => {
-        setCelebrating({ goal: updated, effortDays: rows.length });
-      });
+  }
+  function jump(y: number) {
+    const key = y + month.slice(4);
+    choose(key > current ? current : key);
+  }
+  function step(offset: number) {
+    if (sheet || view === "long") return;
+    if (view === "year") {
+      if (+year + offset <= +current.slice(0, 4)) jump(+year + offset);
+      return;
     }
-  };
-
-  const renderProgressBar = (list: GoalItem[], tone: "sky" | "green") => {
-    if (list.length === 0) return null;
-    const done = list.filter((g) => g.done).length;
-    const pct =
-      done === list.length
-        ? 100
-        : Math.min(99, Math.round((done / list.length) * 100));
+    const d = fromDateString(month + "-01");
+    d.setMonth(d.getMonth() + offset);
+    choose(toDateString(d).slice(0, 7));
+  }
+  function open(g: GoalItem) {
+    setSelected(g.id);
+    setSheet("detail");
+  }
+  function complete(g: GoalItem) {
+    const next = toggleGoalDone(g.id);
+    setSelected(g.id);
+    setSheet(next?.done ? "celebrate" : null);
+  }
+  function check(g: GoalItem) {
     return (
-      <div className="mb-2.5 mt-1 space-y-[5px]">
-        <div className="flex min-h-[30px] items-center justify-between text-xs font-medium text-muted-foreground">
-          {pct === 100 ? (
-            <CompletionStamp kind="goals" label={t("goals.allComplete")} />
-          ) : (
-            <span>
-              {t("goals.completeCount", { done, total: list.length })}
-            </span>
-          )}
-          <strong
-            className={cn(
-              "text-sm font-semibold tabular-nums",
-              tone === "sky" ? "text-sky" : "text-primary"
-            )}
-          >
-            {pct}%
-          </strong>
-        </div>
-        <div
-          className="h-[7px] overflow-hidden rounded-full bg-sage"
-          role="progressbar"
-          aria-valuenow={pct}
-          aria-valuemin={0}
-          aria-valuemax={100}
-        >
-          <div
-            className={cn(
-              "h-full rounded-full transition-[width] duration-500 ease-out",
-              tone === "sky" ? "bg-sky" : "bg-primary"
-            )}
-            style={{ width: `${pct}%` }}
-          />
-        </div>
-      </div>
-    );
-  };
-
-  const renderAddButton = (period: string, label: string, list: GoalItem[]) => {
-    const full = countActiveGoals(list, period) >= ACTIVE_GOAL_LIMIT;
-    return (
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        disabled={full}
-        onClick={() => setEditing({ period })}
-        aria-label={
-          full ? t("goals.finishFirst") : t("goals.addFor", { period: label })
-        }
-        title={
-          full ? t("goals.finishFirst") : t("goals.addFor", { period: label })
-        }
-        className="ml-1 size-[38px] shrink-0 rounded-full bg-sage text-primary disabled:opacity-40"
-      >
-        <Plus className="h-4 w-4" aria-hidden />
-      </Button>
-    );
-  };
-
-  const longOpen = longGoals.filter((g) => !g.done);
-  const longDone = longGoals.filter((g) => g.done);
-  const yearOpen = yearGoals.filter((g) => !g.done);
-  const yearDone = yearGoals.filter((g) => g.done);
-
-  return (
-    <div>
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="library-title">{t("title")}</h1>
-        <Button
-          type="button"
-          variant="ghost"
-          className="h-11 shrink-0 gap-1.5 rounded-full px-2 text-sm font-semibold text-primary"
-          onClick={() => setWelcomeKey(nextMonthKey)}
-        >
-          <Calendar className="h-4 w-4" aria-hidden />
-          {t("goals.planNext", { month: nextMonthName })}
-        </Button>
-      </div>
-
-      {/* Focus Hero */}
       <Button
         type="button"
         variant="bare"
-        onClick={() =>
-          focusGoal && !focusGoal.done
-            ? setTrailGoal(focusGoal)
-            : openFocusPicker()
-        }
-        className="mb-2 flex h-auto w-full items-center justify-between gap-2 whitespace-normal rounded-2xl px-0 pb-[22px] pt-4 text-left"
-        style={{
-          background:
-            "radial-gradient(ellipse 22% 48% at 79% 54%, hsl(var(--gold) / 0.15), transparent)",
-        }}
+        className="goal-node-check"
+        aria-pressed={!!g.done}
+        aria-label={t(g.done ? "goals.reopenGoal" : "goals.completeGoal", {
+          name: g.name,
+        })}
+        onClick={() => complete(g)}
       >
-        <span className="min-w-0 flex-1">
-          <span className="block text-[11px] font-bold uppercase tracking-[0.13em] text-primary">
-            {focusGoal?.done
-              ? t("goals.goalReached")
-              : focusGoal
-                ? t("goals.inFocus")
-                : t("goals.yourFocus")}
-          </span>
-          <strong className="my-2.5 block max-w-[22ch] whitespace-normal font-display text-[clamp(22px,6.4vw,32px)] font-medium leading-[1.12] tracking-[-0.025em] text-foreground [overflow-wrap:anywhere]">
-            {focusGoal ? focusGoal.name : t("goals.whatToGrow")}
-          </strong>
-          {focusParent ? (
-            <span className="-mt-1 mb-2 block text-[13px] font-medium text-muted-foreground">
-              ↳ {focusParent.name}
-            </span>
-          ) : null}
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
-            {focusGoal?.done
-              ? t("goals.chooseNext")
-              : focusGoal
-                ? focusDays.length > 0
-                  ? t("goals.progressDays", { count: focusDays.length })
-                  : t("goals.viewGoal")
-                : t("goals.chooseGoal")}
-            <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-          </span>
+        <span className="check">
+          <Check />
         </span>
-        <PottedPlant
-          blooms={focusGoal?.done ? 5 : focusDays.length}
-          className="h-auto w-[35%] max-w-[158px] shrink-0"
-        />
       </Button>
-
-      {/* NORTH STAR · Full-bleed golden horizon */}
-      <section
-        className="mx-[calc(-1*var(--page-edge))] px-[var(--page-edge)] pb-4 pt-[18px] min-[760px]:rounded-t-3xl"
-        style={{
-          background:
-            "radial-gradient(ellipse 85% 65% at 50% 0%, hsl(var(--gold) / 0.2), transparent 72%), linear-gradient(180deg, hsl(var(--gold) / 0.08), transparent 92%)",
+    );
+  }
+  function notes(g: GoalItem) {
+    return g.details?.trim() ? (
+      <span className="goal-inline-details">{g.details}</span>
+    ) : null;
+  }
+  function card(g: GoalItem) {
+    const tier = getGoalTier(g),
+      done = g.done ? " is-done" : "";
+    const art = <Plant goal={g} goals={goals} />;
+    const achievement = g.done && (
+      <small className="goal-achieved">
+        {t(tier === "long" ? "garden.fulfilled" : "garden.achieved")}
+        {g.completedOn
+          ? " · " + formatDateShort(fromDateString(g.completedOn))
+          : ""}
+      </small>
+    );
+    if (tier === "month")
+      return (
+        <li key={g.id} className={"monthly-goal-row" + done}>
+          {check(g)}
+          <Button
+            variant="bare"
+            className="monthly-goal-title"
+            onClick={() => open(g)}
+          >
+            <strong>{g.name}</strong>
+            {notes(g)}
+          </Button>
+          {focusable(g) ? (
+            <Button
+              variant="bare"
+              className="pin-goal"
+              aria-label={t("goals.focusButton", { name: g.name })}
+              onClick={() => toggleGoalFocus(g.id)}
+            >
+              {art}
+            </Button>
+          ) : (
+            art
+          )}
+        </li>
+      );
+    return (
+      <li key={g.id}>
+        <Button
+          variant="bare"
+          className={
+            (tier === "year" ? "year-milestone" : "lifelong-dream") + done
+          }
+          style={glow(g)}
+          onClick={() => open(g)}
+        >
+          {art}
+          <span
+            className={tier === "year" ? "year-card-copy" : "dream-card-copy"}
+          >
+            <strong>{g.name}</strong>
+            {achievement}
+            {tier === "long" && notes(g)}
+          </span>
+          {tier === "year" && notes(g)}
+        </Button>
+      </li>
+    );
+  }
+  function modal(label: string, children: ReactNode) {
+    return (
+      <Dialog
+        open
+        onOpenChange={(v) => {
+          if (!v) close();
         }}
       >
-        <div className="mb-2 flex items-end justify-between gap-2">
-          <div>
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.13em] text-gold-text">
-              <RingMark rings={3} />
-              {t("goals.northStar")}
-            </span>
-            <h2 className="font-display text-[clamp(32px,8.8vw,40px)] font-medium leading-[1.08] tracking-[-0.04em]">
-              {t("goals.longTerm")}
-            </h2>
-          </div>
-          {renderAddButton("long", t("goals.longTerm"), longGoals)}
-        </div>
-        <CapacityDots count={longOpen.length} isLong tone="gold" />
-
-        {longOpen.length > 0 ? (
-          <div className="mt-1 grid grid-cols-[repeat(auto-fit,minmax(min(136px,100%),1fr))] gap-2.5">
-            {longOpen.map((goal) => {
-              const linked = yearGoals.filter(
-                (y) => y.parentId === goal.id
-              ).length;
-              const linkedAct = goal.activityId
-                ? activityById.get(goal.activityId)
-                : undefined;
-              return (
-                <Button
-                  key={goal.id}
-                  type="button"
-                  variant="bare"
-                  onClick={() => setEditing({ goal, period: "long" })}
-                  className="flex h-auto min-w-0 flex-col items-start justify-start gap-1.5 whitespace-normal rounded-2xl border border-gold/35 bg-card px-3.5 pb-[15px] pt-3.5 text-left [overflow-wrap:anywhere]"
-                  style={{
-                    backgroundImage:
-                      "radial-gradient(ellipse 70% 70% at 100% 0%, hsl(var(--gold) / 0.16), transparent 75%)",
-                  }}
-                >
-                  <span
-                    className="grid h-6 w-6 place-items-center rounded-full bg-gold/20 text-xs text-gold-text"
-                    aria-hidden
-                  >
-                    ✦
-                  </span>
-                  <strong className="font-display text-[clamp(17px,4.4vw,20px)] font-medium italic leading-[1.18] text-foreground">
-                    {goal.name}
-                  </strong>
-                  {linkedAct && (
-                    <span className="flex items-center gap-1.5 text-xs text-gold-text">
-                      <span
-                        aria-hidden
-                        className="size-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: linkedAct.color }}
-                      />
-                      {linkedAct.label}
-                    </span>
-                  )}
-                  {linked > 0 ? (
-                    <span className="text-xs text-gold-text">
-                      {t("goals.linkedInYear", {
-                        count: linked,
-                        year: yearNum,
-                      })}
-                    </span>
-                  ) : null}
-                </Button>
-              );
-            })}
-          </div>
-        ) : longDone.length === 0 ? (
-          <p className="py-2 text-sm text-muted-foreground">
-            {t("goals.empty", { period: t("goals.longTerm") })}
-          </p>
-        ) : null}
-
-        {longDone.length > 0 ? (
-          <div className="mt-2 space-y-1">
-            {longDone.map((goal) => (
-              <div key={goal.id} className="flex items-center gap-2 py-1">
-                <Button
-                  type="button"
-                  variant="bare"
-                  aria-label={t(
-                    goal.done ? "goals.reopenGoal" : "goals.completeGoal",
-                    { name: goal.name }
-                  )}
-                  aria-pressed="true"
-                  onClick={() => handleToggle(goal.id)}
-                  className="grid size-11 shrink-0 place-items-center rounded-full p-0 text-primary-foreground"
-                >
-                  <span
-                    className="grid size-[22px] place-items-center rounded-full bg-gold"
-                    aria-hidden
-                  >
-                    <Check className="size-[15px] stroke-[2.6]" />
-                  </span>
-                </Button>
-                <Button
-                  type="button"
-                  variant="bare"
-                  onClick={() => setEditing({ goal, period: "long" })}
-                  className="min-h-11 min-w-0 flex-1 justify-start whitespace-normal p-0 text-left text-sm text-muted-foreground line-through [overflow-wrap:anywhere]"
-                >
-                  {goal.name}
-                </Button>
-              </div>
-            ))}
-          </div>
-        ) : null}
-      </section>
-
-      <HorizonFlow />
-
-      {/* THIS YEAR */}
-      <section className="pt-0.5">
-        <div className="mb-2 flex items-end justify-between gap-2">
-          <div>
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.13em] text-sky">
-              <RingMark rings={2} />
-              {yearNum === currentYear ? t("goals.thisYear") : t("goals.year")}
-            </span>
-            <h2 className="font-display text-[clamp(34px,9.4vw,44px)] font-medium leading-none tracking-[-0.045em]">
-              {yearKey}
-            </h2>
-          </div>
-          <div className="flex shrink-0 items-center gap-0.5">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-[38px] rounded-full max-[350px]:size-9"
-              aria-label={t("goals.previousYear")}
-              onClick={() => setYearNum((y) => y - 1)}
-            >
-              <ChevronLeft className="h-4 w-4" aria-hidden />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-[38px] rounded-full max-[350px]:size-9"
-              aria-label={t("goals.nextYear")}
-              onClick={() => setYearNum((y) => y + 1)}
-            >
-              <ChevronRight className="h-4 w-4" aria-hidden />
-            </Button>
-            {renderAddButton(yearKey, yearKey, yearGoals)}
-          </div>
-        </div>
-        <CapacityDots count={yearOpen.length} isLong={false} tone="sky" />
-        {renderProgressBar(yearGoals, "sky")}
-
-        {yearOpen.length > 0 ? (
-          <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(min(144px,100%),1fr))] gap-2.5">
-            {yearOpen.map((goal) => {
-              const parent = goal.parentId
-                ? goals.find((g) => g.id === goal.parentId)
-                : undefined;
-              const linkedAct = goal.activityId
-                ? activityById.get(goal.activityId)
-                : undefined;
-              return (
-                <article
-                  key={goal.id}
-                  className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-sky/25 bg-card px-3 pb-3.5 pt-2.5"
-                  style={{
-                    backgroundImage:
-                      "linear-gradient(160deg, hsl(var(--sky) / 0.1), transparent 70%)",
-                  }}
-                >
-                  <Button
-                    type="button"
-                    variant="bare"
-                    aria-label={t(
-                      goal.done ? "goals.reopenGoal" : "goals.completeGoal",
-                      { name: goal.name }
-                    )}
-                    aria-pressed="false"
-                    onClick={() => handleToggle(goal.id)}
-                    className="-ml-1 -mt-0.5 size-[34px] justify-center rounded-full p-0"
-                  >
-                    <span
-                      aria-hidden
-                      className="size-[22px] rounded-full border border-input"
-                    />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="bare"
-                    onClick={() => setTrailGoal(goal)}
-                    className="flex h-auto min-w-0 flex-col items-start gap-[5px] whitespace-normal p-0 text-left [overflow-wrap:anywhere]"
-                  >
-                    <strong className="text-[15px] font-medium leading-[1.28] text-foreground">
-                      {goal.name}
-                    </strong>
-                    {parent ? (
-                      <span className="text-xs italic text-muted-foreground">
-                        ↳ {parent.name}
-                      </span>
-                    ) : null}
-                    {linkedAct ? (
-                      <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <span
-                          className="h-2 w-2 rounded-full"
-                          style={{ backgroundColor: linkedAct.color }}
-                          aria-hidden
-                        />
-                        {linkedAct.label}
-                      </span>
-                    ) : null}
-                  </Button>
-                </article>
-              );
-            })}
-          </div>
-        ) : yearDone.length === 0 ? (
-          <p className="py-2 text-xs text-muted-foreground">
-            {t("goals.empty", { period: yearKey })}
-          </p>
-        ) : null}
-
-        {yearDone.length > 0 ? (
-          <div className="mt-2 space-y-1">
-            {yearDone.map((goal) => (
-              <div key={goal.id} className="flex items-center gap-2 py-1">
-                <Button
-                  type="button"
-                  variant="bare"
-                  aria-label={t(
-                    goal.done ? "goals.reopenGoal" : "goals.completeGoal",
-                    { name: goal.name }
-                  )}
-                  aria-pressed="true"
-                  onClick={() => handleToggle(goal.id)}
-                  className="grid size-11 shrink-0 place-items-center rounded-full p-0 text-primary-foreground"
-                >
-                  <span
-                    className="grid size-[22px] place-items-center rounded-full bg-sky"
-                    aria-hidden
-                  >
-                    <Check className="size-[15px] stroke-[2.6]" />
-                  </span>
-                </Button>
-                <Button
-                  type="button"
-                  variant="bare"
-                  onClick={() => setEditing({ goal, period: yearKey })}
-                  className="min-h-11 min-w-0 flex-1 justify-start whitespace-normal p-0 text-left text-sm text-muted-foreground line-through [overflow-wrap:anywhere]"
-                >
-                  {goal.name}
-                </Button>
-              </div>
-            ))}
-          </div>
-        ) : null}
-      </section>
-
-      <HorizonFlow />
-
-      {/* THIS MONTH */}
-      <section className="pt-0.5">
-        <div className="mb-2 flex items-end justify-between gap-2">
-          <div>
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.13em] text-primary">
-              <RingMark rings={1} />
-              {monthKey === currentMonth
-                ? t("goals.thisMonth")
-                : t("goals.month")}
-            </span>
-            <h2 className="font-display text-[clamp(21px,5.2vw,24px)] font-medium leading-tight tracking-[-0.02em]">
-              {formatMonthLabel(monthKey)}
-            </h2>
-          </div>
-          <div className="flex shrink-0 items-center gap-0.5">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-[38px] rounded-full max-[350px]:size-9"
-              aria-label={t("goals.previousMonth")}
-              onClick={() => setMonthKey((m) => shiftMonthKey(m, -1))}
-            >
-              <ChevronLeft className="h-4 w-4" aria-hidden />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-[38px] rounded-full max-[350px]:size-9"
-              aria-label={t("goals.nextMonth")}
-              onClick={() => setMonthKey((m) => shiftMonthKey(m, 1))}
-            >
-              <ChevronRight className="h-4 w-4" aria-hidden />
-            </Button>
-            {renderAddButton(monthKey, formatMonthLabel(monthKey), monthGoals)}
-          </div>
-        </div>
-        <CapacityDots
-          count={monthGoals.filter((g) => !g.done).length}
-          isLong={false}
-          tone="green"
-        />
-        {renderProgressBar(monthGoals, "green")}
-
-        {monthGoals.length > 0 ? (
-          <div className="divide-y divide-border">
-            {monthGoals.map((goal) => {
-              const parent = goal.parentId
-                ? goals.find((g) => g.id === goal.parentId)
-                : undefined;
-              const linkedAct = goal.activityId
-                ? activityById.get(goal.activityId)
-                : undefined;
-              const isFocus = goal.id === focusId && !goal.done;
-              return (
-                <div key={goal.id} className="flex min-h-14 items-center gap-1">
-                  <Button
-                    type="button"
-                    variant="bare"
-                    aria-label={t(
-                      goal.done ? "goals.reopenGoal" : "goals.completeGoal",
-                      { name: goal.name }
-                    )}
-                    aria-pressed={Boolean(goal.done)}
-                    onClick={() => handleToggle(goal.id)}
-                    className={cn(
-                      "-ml-2.5 grid size-11 shrink-0 place-items-center rounded-full p-0"
-                    )}
-                  >
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "grid size-[22px] place-items-center rounded-full border",
-                        goal.done
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-input"
-                      )}
-                    >
-                      {goal.done && (
-                        <Check className="size-[15px] stroke-[2.6]" />
-                      )}
-                    </span>
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="bare"
-                    onClick={() => setTrailGoal(goal)}
-                    className="flex h-auto min-h-14 min-w-0 flex-1 flex-col items-start justify-center gap-1 whitespace-normal px-0 py-2 text-left [overflow-wrap:anywhere]"
-                  >
-                    <span
-                      className={cn(
-                        "text-base font-medium leading-snug",
-                        goal.done
-                          ? "text-muted-foreground line-through"
-                          : "text-foreground"
-                      )}
-                    >
-                      {goal.name}
-                    </span>
-                    {parent || linkedAct ? (
-                      <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted-foreground">
-                        {parent ? (
-                          <span className="italic">↳ {parent.name}</span>
-                        ) : null}
-                        {linkedAct ? (
-                          <span className="inline-flex items-center gap-1.5">
-                            <span
-                              className="h-2 w-2 rounded-full"
-                              style={{ backgroundColor: linkedAct.color }}
-                              aria-hidden
-                            />
-                            {linkedAct.label}
-                          </span>
-                        ) : null}
-                      </span>
-                    ) : null}
-                  </Button>
-                  {!goal.done && monthKey === currentMonth ? (
-                    <Button
-                      type="button"
-                      variant="bare"
-                      aria-label={t("goals.focusButton", { name: goal.name })}
-                      aria-pressed={isFocus}
-                      title={t("goals.showOnToday")}
-                      onClick={() => toggleGoalFocus(goal.id)}
-                      className={cn(
-                        "h-9 w-9 shrink-0 rounded-full p-0",
-                        isFocus
-                          ? "bg-sage text-primary"
-                          : "text-muted-foreground hover:bg-muted/60"
-                      )}
-                    >
-                      <SproutMark filled={isFocus} />
-                    </Button>
-                  ) : null}
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <p className="py-2 text-xs text-muted-foreground">
-            {t("goals.empty", { period: formatMonthLabel(monthKey) })}
-          </p>
-        )}
-      </section>
-
-      {choosingFocus && (
-        <Dialog open onOpenChange={(open) => !open && setChoosingFocus(false)}>
-          <DialogContent panel>
-            <DialogDismiss />
-            <DialogTitle>{t("goals.chooseGoal")}</DialogTitle>
-            <div className="grid gap-1">
-              {focusChoices.map((goal) => (
-                <Button
-                  key={goal.id}
-                  variant="ghost"
-                  className="h-auto min-h-12 justify-start whitespace-normal rounded-xl px-3 py-2 text-left [overflow-wrap:anywhere]"
-                  onClick={() => {
-                    toggleGoalFocus(goal.id);
-                    setChoosingFocus(false);
-                  }}
-                >
-                  <SproutMark />
-                  {goal.name}
-                </Button>
-              ))}
-              {focusChoices.length < ACTIVE_GOAL_LIMIT && (
-                <Button
-                  variant="ghost"
-                  className="h-11 justify-start px-3 text-primary"
-                  onClick={() => {
-                    setChoosingFocus(false);
-                    setEditing({ period: currentMonth });
-                  }}
-                >
-                  <Plus size={16} />
-                  {t("goals.newMonthlyGoal")}
-                </Button>
-              )}
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
-
-      {trailGoal ? (
-        <GoalTrailDialog
-          goal={trailGoal}
-          allGoals={goals}
-          activity={
-            trailGoal.activityId
-              ? activityById.get(trailGoal.activityId)
-              : undefined
-          }
-          onClose={() => setTrailGoal(null)}
-          onEdit={() => {
-            setEditing({ goal: trailGoal, period: trailGoal.period });
-            setTrailGoal(null);
-          }}
-        />
-      ) : null}
-
-      {editing ? (
-        <GoalEditorDialog
-          goal={editing.goal}
-          period={editing.period}
-          allGoals={goals}
-          activities={activities}
-          onClose={() => setEditing(null)}
-          onCelebrate={(g, effortDays) =>
-            setCelebrating({ goal: g, effortDays })
-          }
-        />
-      ) : null}
-
-      {welcomeKey ? (
-        <GoalWelcomeDialog
-          periodKey={welcomeKey}
-          activities={activities}
-          onClose={() => {
-            markPeriodWelcomed(welcomeKey);
-            setWelcomeKey(null);
-          }}
-          onSaved={(savedPeriod) => {
-            markPeriodWelcomed(savedPeriod);
-            setMonthKey(savedPeriod);
-            setYearNum(Number(savedPeriod.slice(0, 4)));
-            setWelcomeKey(null);
-          }}
-        />
-      ) : null}
-
-      <GoalCelebrationDialog
-        goal={celebrating?.goal ?? null}
-        allGoals={goals}
-        effortDays={celebrating?.effortDays ?? 0}
-        onClose={() => setCelebrating(null)}
-      />
-    </div>
-  );
-}
-
-function GoalTrailDialog({
-  goal,
-  allGoals,
-  activity,
-  onClose,
-  onEdit,
-}: {
-  goal: GoalItem;
-  allGoals: GoalItem[];
-  activity?: LinkableActivityOption;
-  onClose: () => void;
-  onEdit: () => void;
-}) {
-  const { t } = useTranslation("you");
-  const navigate = useNavigate();
-  const [days, setDays] = useState<GoalProgressDay[]>([]);
-  const chain = getGoalLineage(allGoals, goal);
-
-  useEffect(() => {
-    if (!goal.activityId) return;
-    let cancelled = false;
-    void loadGoalProgressDays(goal).then((rows) => {
-      if (!cancelled) setDays(rows);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [goal]);
-
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent panel>
-        <DialogDismiss />
-        <DialogTitle className="pr-8 font-display text-2xl font-medium leading-tight">
-          {goal.name}
-        </DialogTitle>
-        <div className="mt-2 space-y-3">
-          {chain.length > 0 ? (
-            <p className="text-xs italic text-muted-foreground">
-              ↳ {chain.join(" → ")}
-            </p>
-          ) : null}
-          {activity ? (
-            <p className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-              <span
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: activity.color }}
-                aria-hidden
-              />
-              {activity.label}
-            </p>
-          ) : null}
-          {days.length > 0 ? (
-            <div className="max-h-60 divide-y divide-border/70 overflow-y-auto">
-              {days.map((d) => (
-                <Button
-                  key={d.date}
-                  type="button"
-                  variant="bare"
-                  onClick={() => {
-                    rememberJournalJumpDate(d.date);
-                    onClose();
-                    navigate("/");
-                  }}
-                  className="flex h-11 w-full items-center justify-between px-1 text-left text-sm"
-                >
-                  <span>{formatDateShort(fromDateString(d.date))}</span>
-                  <span className="flex items-center gap-1 text-xs tabular-nums text-muted-foreground">
-                    {formatEffort(d)}
-                    <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-                  </span>
-                </Button>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {t("goals.form.hint")}
+        <DialogContent
+          key={sheet}
+          size="sm"
+          className="garden"
+          aria-describedby={undefined}
+        >
+          <DialogDismiss />
+          <DialogTitle className="pr-8">{label}</DialogTitle>
+          {children}
+        </DialogContent>
+      </Dialog>
+    );
+  }
+  function editor() {
+    const welcome = sheet === "welcome",
+      jan = current.endsWith("-01");
+    const fields = (key: string, prefix: string, label: string) => {
+      const tier = getGoalTier({ period: key });
+      const full =
+        isCurrent(key) &&
+        goals.filter((g) => g.period === key && !g.done).length >= limit[tier];
+      return (
+        <div className="grid gap-3">
+          <label>
+            {label}
+            <Input
+              name={prefix + "name"}
+              required={!welcome || !jan}
+              defaultValue={goal?.name}
+            />
+          </label>
+          <label>
+            {t("garden.details")}
+            <textarea
+              name={prefix + "details"}
+              className="mt-1 block w-full rounded-xl bg-background p-3 text-base"
+              rows={welcome ? 2 : 5}
+              defaultValue={goal?.details}
+            />
+          </label>
+          <Nursery tier={tier} goal={goal} field={prefix + "plant"} />
+          {!goal && (
+            <p className={"goal-planning-tip" + (full ? " is-caution" : "")}>
+              {t("garden.tip." + tier)}
             </p>
           )}
+        </div>
+      );
+    };
+    return modal(
+      welcome
+        ? t(jan ? "goals.welcome.helloYear" : "goals.welcome.helloMonth", {
+            year,
+            month: title,
+          })
+        : goal
+          ? t("goals.form.editTitle")
+          : t(view === "long" ? "garden.newDream" : "goals.form.newTitle"),
+      <form
+        className="grid gap-5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const data = new FormData(e.currentTarget);
+          const field = (key: string) => String(data.get(key) ?? "").trim();
+          function save(key: string, prefix: string) {
+            if (!field(prefix + "name")) return false;
+            return !!saveGoalItem({
+              id: goal?.id,
+              period: key,
+              name: field(prefix + "name"),
+              details: field(prefix + "details"),
+              plant: field(prefix + "plant"),
+            });
+          }
+          const savedYear = welcome && jan && save(year, "year-");
+          if (save(period, "") || savedYear) close();
+          else setError(true);
+        }}
+      >
+        {welcome ? (
+          <>
+            <img
+              src={jan ? "/welcome-0.svg" : "/welcome-1.svg"}
+              alt=""
+              className="w-full rounded-xl"
+            />
+            <p>{t("goals.welcome.prompt")}</p>
+          </>
+        ) : (
+          <small>
+            {title}
+            {view === "month" ? " " + year : ""}
+          </small>
+        )}
+        {welcome &&
+          jan &&
+          fields(year, "year-", t("goals.welcome.thisYearLabel"))}
+        {fields(
+          period,
+          "",
+          welcome
+            ? t("goals.welcome.inMonthLabel", { month: title })
+            : t(view === "long" ? "garden.dream" : "goals.form.goalLabel")
+        )}
+        {error && <p role="alert">{t("goals.form.saveFailed")}</p>}
+        <Button type="submit">
+          {t(
+            welcome && jan
+              ? "goals.welcome.saveBoth"
+              : view === "long"
+                ? "garden.saveDream"
+                : "goals.form.save"
+          )}
+        </Button>
+        {welcome && (
+          <Button variant="ghost" type="button" onClick={close}>
+            {t("goals.welcome.later")}
+          </Button>
+        )}
+        {goal && (
           <Button
             type="button"
-            variant="outline"
-            className="h-10 w-full rounded-full"
-            onClick={onEdit}
+            variant="destructiveOutline"
+            onClick={() => setSheet("delete")}
           >
+            {t("goals.form.delete")}
+          </Button>
+        )}
+      </form>
+    );
+  }
+  function calendar() {
+    const last = Number(current.slice(0, 4));
+    return modal(
+      t(view === "year" ? "garden.pickYear" : "garden.pickMonth"),
+      <>
+        {view === "month" && (
+          <div className="line">
+            <Button
+              variant="ghost"
+              disabled={years || picker <= first}
+              aria-label={t("garden.back")}
+              onClick={() => setPicker(picker - 1)}
+            >
+              <ChevronLeft />
+            </Button>
+            <Button
+              variant="ghost"
+              className="font-display text-2xl"
+              onClick={() => setYears(!years)}
+            >
+              {picker}
+            </Button>
+            <Button
+              variant="ghost"
+              disabled={years || picker >= last}
+              aria-label={t("garden.forward")}
+              onClick={() => setPicker(picker + 1)}
+            >
+              <ChevronRight />
+            </Button>
+          </div>
+        )}
+        <div className="grid grid-cols-3 gap-2">
+          {years
+            ? Array.from({ length: last - first + 1 }, (_, i) => first + i).map(
+                (y) => (
+                  <Button
+                    key={y}
+                    variant={picker === y ? "default" : "ghost"}
+                    onClick={() => {
+                      if (view === "year") jump(y);
+                      else {
+                        setPicker(y);
+                        setYears(false);
+                      }
+                    }}
+                  >
+                    {y}
+                  </Button>
+                )
+              )
+            : Array.from(
+                { length: 12 },
+                (_, i) => picker + "-" + String(i + 1).padStart(2, "0")
+              ).map((key) => (
+                <Button
+                  key={key}
+                  variant={key === month ? "default" : "ghost"}
+                  disabled={key > current}
+                  onClick={() => choose(key)}
+                >
+                  {monthLabel(key, "short")}
+                </Button>
+              ))}
+        </div>
+        <Button variant="link" onClick={() => choose(current)}>
+          {t(view === "year" ? "goals.thisYear" : "goals.thisMonth")}
+        </Button>
+      </>
+    );
+  }
+  function detail(g: GoalItem) {
+    const tier = getGoalTier(g),
+      children = contributions(goals, g);
+    return modal(
+      t("garden.label." + tier),
+      <div className={"goal-detail-sheet tier-" + tier}>
+        <Plant goal={g} goals={goals} />
+        <span className="kicker">
+          {tier === "month"
+            ? monthLabel(g.period) + " " + g.period.slice(0, 4)
+            : tier === "year"
+              ? g.period
+              : t("goals.longTerm")}
+        </span>
+        <h2>{g.name}</h2>
+        {g.done && (
+          <span className="goal-achieved">
+            {t(tier === "long" ? "garden.fulfilled" : "garden.achieved")}
+            {g.completedOn
+              ? " · " + formatDateShort(fromDateString(g.completedOn))
+              : ""}
+          </span>
+        )}
+        {g.details && (
+          <div className="goal-detail-text">
+            <p>{g.details}</p>
+          </div>
+        )}
+        {children.length > 0 && (
+          <div className="goal-detail-text">
+            <h3>{t("garden.from")}</h3>
+            {children.map((c) => (
+              <p key={c.id}>{c.name}</p>
+            ))}
+          </div>
+        )}
+        {g.done && connections(g).length > 0 && (
+          <p>
+            {t("garden.growing")} ·{" "}
+            {goals
+              .filter((x) => connections(g).includes(x.id))
+              .map((x) => x.name)
+              .join(" · ")}
+          </p>
+        )}
+        {goals.some((x) => canPlant(g, x)) && (
+          <Button variant="secondary" onClick={() => setSheet("celebrate")}>
+            {t(
+              connections(g).length
+                ? "garden.manage"
+                : tier === "month"
+                  ? "garden.linkYear"
+                  : "garden.linkDream"
+            )}
+          </Button>
+        )}
+        <div className="goal-detail-actions">
+          {focusable(g) && (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                toggleGoalFocus(g.id);
+                close();
+              }}
+            >
+              {t(focusId === g.id ? "garden.unfocus" : "garden.feature")}
+            </Button>
+          )}
+          <Button variant="secondary" onClick={() => complete(g)}>
+            {t(
+              g.done
+                ? tier === "long"
+                  ? "goals.form.reopenDream"
+                  : "garden.reopen"
+                : "garden.finish." + tier
+            )}
+          </Button>
+          <Button variant="link" onClick={() => setSheet("edit")}>
             {t("goals.form.editTitle")}
           </Button>
         </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function GoalEditorDialog({
-  goal,
-  period,
-  allGoals,
-  activities,
-  onClose,
-  onCelebrate,
-}: {
-  goal?: GoalItem;
-  period: string;
-  allGoals: GoalItem[];
-  activities: LinkableActivityOption[];
-  onClose: () => void;
-  onCelebrate: (g: GoalItem, effortDays: number) => void;
-}) {
-  const { t } = useTranslation("you");
-  const [name, setName] = useState(goal?.name ?? "");
-  const [parentId, setParentId] = useState(goal?.parentId ?? NONE_VALUE);
-  const [activityId, setActivityId] = useState(goal?.activityId ?? NONE_VALUE);
-  const [limitReached, setLimitReached] = useState(false);
-  const periodLabel =
-    period === "long"
-      ? t("goals.longTerm")
-      : period.length === 4
-        ? period
-        : formatMonthLabel(period);
-
-  const parentTarget =
-    period === "long"
-      ? null
-      : period.length === 7
-        ? period.slice(0, 4)
-        : "long";
-  const parentOptions = parentTarget
-    ? allGoals.filter((g) => g.period === parentTarget)
-    : [];
-
+      </div>
+    );
+  }
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent panel>
-        <DialogDismiss />
-        <DialogTitle className="pr-8">
-          {goal ? t("goals.form.editTitle") : t("goals.form.newTitle")}
-        </DialogTitle>
-        <form
-          className="mt-3 space-y-4"
-          onSubmit={(e) => {
+    <div className="garden">
+      <div
+        className="goal-horizons"
+        onKeyDown={(e) => {
+          if (
+            !e.altKey &&
+            !e.metaKey &&
+            !e.ctrlKey &&
+            (e.key === "ArrowLeft" || e.key === "ArrowRight")
+          ) {
             e.preventDefault();
-            if (!name.trim()) return;
-            const saved = saveGoalItem({
-              id: goal?.id,
-              period,
-              name,
-              parentId: parentId === NONE_VALUE ? null : parentId,
-              activityId: activityId === NONE_VALUE ? null : activityId,
-            });
-            if (!saved) {
-              setLimitReached(true);
-              return;
-            }
-            onClose();
-          }}
+            step(e.key === "ArrowLeft" ? -1 : 1);
+          }
+        }}
+        onPointerDown={(e) => {
+          if (e.isPrimary && e.button === 0)
+            drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+        }}
+        onPointerCancel={() => (drag.current = null)}
+        onPointerUp={(e) => {
+          const p = drag.current;
+          drag.current = null;
+          if (!p || p.id !== e.pointerId) return;
+          const dx = e.clientX - p.x;
+          if (
+            Math.abs(dx) >= 70 &&
+            Math.abs(dx) > 1.35 * Math.abs(e.clientY - p.y)
+          ) {
+            suppress.current = Date.now() + 300;
+            step(dx > 0 ? -1 : 1);
+          }
+        }}
+        onClickCapture={(e) => {
+          if (e.detail && Date.now() < suppress.current) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        }}
+      >
+        <div
+          className="goal-view-switch"
+          role="group"
+          aria-label={t("garden.horizons")}
         >
-          {limitReached && (
-            <p role="alert" className="text-sm text-destructive">
-              {t("goals.form.maxBody", {
-                period: periodLabel,
-                max: ACTIVE_GOAL_LIMIT,
-              })}
+          {tiers.map((k) => (
+            <Button
+              variant="bare"
+              key={k}
+              className={"goal-view-tab tier-" + k}
+              aria-pressed={view === k}
+              onClick={() => setView(k)}
+            >
+              {t(k === "long" ? "garden.dreams" : "goals." + k)}
+              {k === "year" && view !== "year" ? " · " + year : ""}
+            </Button>
+          ))}
+        </div>
+        <section className={"goal-horizon tier-" + view}>
+          <div className="goal-horizon-head">
+            <div className="line">
+              <div className="goal-period-heading">
+                <span className="kicker">
+                  <RingMark
+                    rings={view === "month" ? 1 : view === "year" ? 2 : 3}
+                  />
+                  {t(
+                    view === "long"
+                      ? "goals.northStar"
+                      : view === "year"
+                        ? "garden.yearly"
+                        : month === current
+                          ? "goals.thisMonth"
+                          : "garden.monthly"
+                  )}
+                </span>
+                <h1 aria-live="polite">{title}</h1>
+              </div>
+              <div className="goal-horizon-actions">
+                {view !== "long" ? (
+                  <Button
+                    variant="bare"
+                    className="goal-calendar-trigger"
+                    aria-label={t(
+                      view === "year" ? "garden.pickYear" : "garden.pickMonth"
+                    )}
+                    onClick={() => {
+                      setPicker(+year);
+                      setYears(view === "year");
+                      setSheet("calendar");
+                    }}
+                  >
+                    <Calendar className="icon" />
+                  </Button>
+                ) : (
+                  dreams.length > 0 && (
+                    <Button
+                      variant="bare"
+                      className="goal-history-button"
+                      onClick={() => setSheet("history")}
+                    >
+                      {t("garden.fulfilled")}
+                    </Button>
+                  )
+                )}
+                <Button
+                  variant="bare"
+                  className="goal-add"
+                  aria-label={t("goals.addFor", { period: title })}
+                  onClick={() => {
+                    setSelected(undefined);
+                    setSheet("edit");
+                  }}
+                >
+                  <Plus className="icon" />
+                </Button>
+              </div>
+            </div>
+          </div>
+          {view !== "long" && (
+            <div className="goal-month-guidance">
+              <p className="goal-guidance">{t("garden.guide." + view)}</p>
+              {period !== (view === "year" ? current.slice(0, 4) : current) && (
+                <Button
+                  variant="link"
+                  className="goal-return"
+                  onClick={() => choose(current)}
+                >
+                  {t(view === "year" ? "goals.thisYear" : "goals.thisMonth")}
+                </Button>
+              )}
+            </div>
+          )}
+          {isCurrent(period) && active > limit[view] && (
+            <p role="status" className="goal-load-nudge">
+              {t("garden.tip." + view)}
             </p>
           )}
-          <p className="text-xs font-medium uppercase tracking-[0.1em] text-muted-foreground">
-            {periodLabel}
-          </p>
-          <div className="space-y-1.5">
-            <Label htmlFor="goal-name">{t("goals.form.goalLabel")}</Label>
-            <Input
-              id="goal-name"
-              required
-              autoFocus
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={t("goals.form.goalPlaceholder")}
-              className="h-12 rounded-xl"
-            />
-          </div>
-          {parentOptions.length > 0 ? (
-            <FormSelectField
-              id="goal-parent"
-              label={
-                period.length === 7
-                  ? t("goals.form.parentYear", { year: period.slice(0, 4) })
-                  : t("goals.form.parentLong")
-              }
-              value={parentId}
-              onValueChange={setParentId}
-              options={[
-                { value: NONE_VALUE, label: t("goals.form.noParent") },
-                ...parentOptions.map((opt) => ({
-                  value: opt.id,
-                  label: opt.name,
-                })),
-              ]}
-            />
-          ) : null}
-          {activities.length > 0 ? (
-            <FormSelectField
-              id="goal-activity"
-              label={t("goals.form.activityLabel")}
-              value={activityId}
-              onValueChange={setActivityId}
-              options={[
-                { value: NONE_VALUE, label: t("goals.form.noActivity") },
-                ...activities.map((act) => ({
-                  value: act.id,
-                  label: act.label,
-                })),
-              ]}
-            />
-          ) : null}
-          <div className="grid gap-2 pt-1">
-            <Button type="submit" className="h-11 w-full rounded-full">
-              {t("goals.form.save")}
-            </Button>
-            {goal && goal.period === "long" ? (
+          {focus && (
+            <div className="featured-goal">
+              <div className="featured-top">
+                <span className="kicker">
+                  <SproutMark className="icon" />
+                  {t("goals.inFocus")}
+                </span>
+                {check(focus)}
+              </div>
               <Button
-                type="button"
-                variant="secondary"
-                className="h-11 w-full rounded-full"
-                onClick={() => {
-                  const updated = toggleGoalDone(goal.id);
-                  onClose();
-                  if (updated?.done) {
-                    void loadGoalProgressDays(updated).then((rows) => {
-                      onCelebrate(updated, rows.length);
-                    });
-                  }
-                }}
+                variant="bare"
+                className="featured-body"
+                onClick={() => open(focus)}
               >
-                {goal.done
-                  ? t("goals.form.reopenDream")
-                  : t("goals.form.markDream")}
+                <span className="featured-copy">
+                  <strong>{focus.name}</strong>
+                </span>
+                <Plant goal={focus} goals={goals} />
+                {notes(focus)}
               </Button>
-            ) : null}
-            {goal ? (
-              <Button
-                type="button"
-                variant="ghost"
-                className="h-10 w-full rounded-full text-destructive hover:bg-destructive/10 hover:text-destructive"
-                onClick={() => {
-                  deleteGoalItem(goal.id);
-                  onClose();
-                }}
-              >
-                {t("goals.form.delete")}
-              </Button>
-            ) : null}
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function GoalWelcomeDialog({
-  periodKey,
-  activities,
-  onClose,
-  onSaved,
-}: {
-  periodKey: string;
-  activities: LinkableActivityOption[];
-  onClose: () => void;
-  onSaved: (periodKey: string) => void;
-}) {
-  const { t } = useTranslation("you");
-  const isJanuary = periodKey.endsWith("-01");
-  const year = periodKey.slice(0, 4);
-  const monthName = new Date(`${periodKey}-01T12:00:00`).toLocaleDateString(
-    getActiveLocaleTag(),
-    { month: "long" }
-  );
-  const [yearGoal, setYearGoal] = useState("");
-  const [monthGoal, setMonthGoal] = useState("");
-  const [activityId, setActivityId] = useState(NONE_VALUE);
-
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="goal-welcome bg-background">
-        <DialogDismiss />
-        <DialogTitle className="font-display text-2xl font-medium">
-          {isJanuary
-            ? t("goals.welcome.helloYear", { year })
-            : t("goals.welcome.helloMonth", { month: monthName })}
-        </DialogTitle>
-        <form
-          className="space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!yearGoal.trim() && !monthGoal.trim()) return;
-            const chosenActivity =
-              activityId === NONE_VALUE ? null : activityId;
-            const savedYear = yearGoal.trim()
-              ? saveGoalItem({
-                  period: year,
-                  name: yearGoal,
-                  activityId: monthGoal.trim() ? null : chosenActivity,
-                })
-              : null;
-            if (monthGoal.trim()) {
-              saveGoalItem({
-                period: periodKey,
-                name: monthGoal,
-                parentId: savedYear?.id ?? null,
-                activityId: chosenActivity,
-              });
-            }
-            onSaved(periodKey);
-          }}
-        >
-          <img
-            alt=""
-            className="w-full rounded-[14px]"
-            width="600"
-            height="210"
-            src={isJanuary ? "/welcome-0.svg" : "/welcome-1.svg"}
-          />
-          <p className="font-display text-[25px] font-medium leading-[1.1] tracking-tight text-foreground">
-            {t("goals.welcome.prompt")}
-          </p>
-          {isJanuary ? (
-            <div className="space-y-1.5">
-              <Label htmlFor="welcome-year">
-                {t("goals.welcome.thisYearLabel")}
-              </Label>
-              <Input
-                id="welcome-year"
-                value={yearGoal}
-                onChange={(e) => setYearGoal(e.target.value)}
-                placeholder={t("goals.welcome.thisYearPlaceholder", { year })}
-                className="h-12 rounded-xl"
-              />
             </div>
-          ) : null}
-          <div className="space-y-1.5">
-            <Label htmlFor="welcome-month">
-              {t("goals.welcome.inMonthLabel", { month: monthName })}
-            </Label>
-            <Input
-              id="welcome-month"
-              required={!isJanuary}
-              value={monthGoal}
-              onChange={(e) => setMonthGoal(e.target.value)}
-              placeholder={t("goals.welcome.inMonthPlaceholder")}
-              className="h-12 rounded-xl"
-            />
-          </div>
-          {activities.length > 0 ? (
-            <FormSelectField
-              id="welcome-activity"
-              label={t("goals.form.activityLabel")}
-              value={activityId}
-              onValueChange={setActivityId}
-              options={[
-                { value: NONE_VALUE, label: t("goals.form.noActivity") },
-                ...activities.map((act) => ({
-                  value: act.id,
-                  label: act.label,
-                })),
-              ]}
-            />
-          ) : null}
-          <div className="grid gap-1.5 pt-1">
-            <Button type="submit" className="h-11 w-full rounded-full">
-              {isJanuary
-                ? t("goals.welcome.saveBoth")
-                : t("goals.welcome.saveOne")}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              className="h-10 w-full rounded-full text-primary"
-              onClick={onClose}
+          )}
+          {rest.length > 0 && (
+            <ul
+              className={
+                {
+                  month: "monthly-goals",
+                  year: "year-milestones",
+                  long: "dream-postcards",
+                }[view]
+              }
             >
-              {t("goals.welcome.later")}
+              {rest.map(card)}
+            </ul>
+          )}
+          {!list.length && (
+            <p className="goal-layer-empty">{t("garden.empty." + view)}</p>
+          )}
+        </section>
+      </div>
+      {(sheet === "edit" || sheet === "welcome") && editor()}
+      {sheet === "detail" && goal && detail(goal)}
+      {sheet === "calendar" && calendar()}
+      {sheet === "history" &&
+        modal(
+          t("garden.fulfilled"),
+          <ul className="dream-postcards">{dreams.map(card)}</ul>
+        )}
+      {sheet === "delete" &&
+        goal &&
+        modal(
+          t("goals.form.delete"),
+          <>
+            <p>{goal.name}</p>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                deleteGoalItem(goal.id);
+                close();
+              }}
+            >
+              {t("goals.form.delete")}
             </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-// Reuse the same trail and goal editor as You, without leaving the selected day.
-export function JournalGoalProgress({ date }: { date: string }) {
-  const { t } = useTranslation("journal");
-  const { goals } = useGoalsState();
-  const [steps, setSteps] = useState<
-    { goal: GoalItem; day: GoalProgressDay }[]
-  >([]);
-  const [activities, setActivities] = useState<LinkableActivityOption[]>([]);
-  const [trail, setTrail] = useState<GoalItem | null>(null);
-  const [edit, setEdit] = useState<GoalItem | null>(null);
-  const [celebration, setCelebration] = useState<{
-    goal: GoalItem;
-    days: number;
-  } | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    const linked = goals.filter(
-      (g) => g.activityId && goalAppliesToDate(g, date)
-    );
-    async function load() {
-      const [options, progress] = await Promise.all([
-        linked.length ? loadLinkableActivities() : [],
-        Promise.all(
-          linked.map(async (goal) => {
-            const day = (await loadGoalProgressDays(goal)).find(
-              (d) => d.date === date
-            );
-            return day ? [{ goal, day }] : [];
-          })
-        ),
-      ]);
-      if (!cancelled) {
-        setActivities(options);
-        setSteps(progress.flat());
-      }
-    }
-    void load().catch((error) =>
-      console.error("Could not read goal progress", error)
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [date, goals]);
-  const activity = (goal: GoalItem) =>
-    activities.find((a) => a.id === goal.activityId);
-  return (
-    <>
-      {steps.map(({ goal, day }) => (
-        <Button
-          key={goal.id}
-          variant="bare"
-          onClick={() => setTrail(goal)}
-          className="my-3 flex h-auto w-full items-center gap-3 rounded-xl bg-sage/70 p-3 text-left text-primary"
-        >
-          <SproutMark className="size-4 shrink-0" />
-          <span className="min-w-0 flex-1">
-            <small className="block">
-              {t("archive.goalProgress")} · {formatEffort(day)}
-            </small>
-            <strong className="block text-sm text-foreground">
-              {goal.name}
-            </strong>
-            <small>{activity(goal)?.label}</small>
-          </span>
-          <ChevronRight className="size-4" />
-        </Button>
-      ))}
-      {trail && (
-        <GoalTrailDialog
-          goal={trail}
-          allGoals={goals}
-          activity={activity(trail)}
-          onClose={() => setTrail(null)}
-          onEdit={() => {
-            setEdit(trail);
-            setTrail(null);
-          }}
-        />
+          </>
+        )}
+      {sheet === "celebrate" && goal && (
+        <GoalCelebrationDialog goal={goal} allGoals={goals} onClose={close} />
       )}
-      {edit && (
-        <GoalEditorDialog
-          goal={edit}
-          period={edit.period}
-          allGoals={goals}
-          activities={activities}
-          onClose={() => setEdit(null)}
-          onCelebrate={(goal, days) => setCelebration({ goal, days })}
-        />
-      )}
-      {celebration && (
-        <GoalCelebrationDialog
-          goal={celebration.goal}
-          allGoals={goals}
-          effortDays={celebration.days}
-          onClose={() => setCelebration(null)}
-        />
-      )}
-    </>
+    </div>
   );
 }
