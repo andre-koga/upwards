@@ -11,6 +11,7 @@ import {
 } from "@/lib/error-utils";
 import {
   loadLastServerSyncAt,
+  loadLastSignedInUserId,
   clearLastServerSyncAt,
   loadLastAppliedSequence,
   advanceLastAppliedSequence,
@@ -43,6 +44,7 @@ import { syncDeviceRegistry } from "./remote-device-sync";
 import { registerSyncScheduler, clearSyncScheduler } from "./sync-scheduler";
 import { recordBreadcrumb } from "@/lib/breadcrumbs";
 import { pullAndApplySnapshot } from "./snapshot-sync";
+import { hydrateGoalRecords } from "./goal-snapshot";
 import {
   getObservedDataEpoch,
   isClientOutdatedError,
@@ -89,6 +91,7 @@ class SyncEngine {
   private periodicIntervalMs = DEFAULT_PERIODIC_SYNC_MS;
   private isAutoSyncEnabled = false;
   private pendingResync = false;
+  private hydratedGoalsFor: string | null = null;
   private followUpSyncChain = 0;
   private lastTriggeredSyncMs = 0;
   private static readonly FOCUS_SYNC_THROTTLE_MS = 60_000;
@@ -173,6 +176,8 @@ class SyncEngine {
   private canSync(): boolean {
     if (!isSupabaseConfigured || !supabase) return false;
     if (!getCachedUserId()) return false;
+    const owner = loadLastSignedInUserId();
+    if (owner && owner !== getCachedUserId()) return false;
     if (this.state.updateRequired) return false;
     return true;
   }
@@ -340,6 +345,12 @@ class SyncEngine {
       }
 
       await this.adoptNewerDataEpoch();
+      const goalAccount = getCachedUserId();
+      if (goalAccount && this.hydratedGoalsFor !== goalAccount) {
+        await hydrateGoalRecords(goalAccount);
+        if (getCachedUserId() === goalAccount)
+          this.hydratedGoalsFor = goalAccount;
+      }
 
       const userId = getCachedUserId();
       if (userId) {
@@ -427,6 +438,7 @@ class SyncEngine {
   }
 
   resetAfterLocalClear(): void {
+    this.hydratedGoalsFor = null;
     this.pendingResync = false;
     this.followUpSyncChain = 0;
     clearLastServerSyncAt();

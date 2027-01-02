@@ -164,6 +164,21 @@ async function seed(userKey = USER) {
     time_label: "when I was six",
     ...base,
   });
+  await db.goalRecords.add({
+    id: "goal1",
+    kind: "goal",
+    period: "2027-01",
+    name: "Goal",
+    details: "Details",
+    plant: "Daisy",
+    parent_ids: null,
+    legacy_parent_id: null,
+    legacy_activity_id: null,
+    done: true,
+    completed_on: "2027-01-02",
+    focus_id: null,
+    ...base,
+  });
   await db.oneTimeTasks.add({
     id: "t1",
     date: null,

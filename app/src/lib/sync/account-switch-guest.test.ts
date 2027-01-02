@@ -18,6 +18,9 @@ const saveLastSignedInUserId = vi.fn((id: string) => {
 });
 
 vi.mock("@/lib/app-mode", () => ({ isYouMode: true }));
+vi.mock("@/lib/goals/goals-store", () => ({
+  migrateLegacyGoals: async () => {},
+}));
 vi.mock("./clear-local-sync-data", () => ({
   clearLocalSyncData: async () => {},
 }));

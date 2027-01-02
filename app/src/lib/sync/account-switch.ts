@@ -1,3 +1,4 @@
+import { migrateLegacyGoals } from "@/lib/goals/goals-store";
 import { isYouMode } from "@/lib/app-mode";
 import { syncEngine } from "./index";
 import { clearLocalSyncData } from "./clear-local-sync-data";
@@ -31,6 +32,7 @@ export async function prepareSignedInSession(
   userId: string
 ): Promise<PrepareResult> {
   const lastUserId = loadLastSignedInUserId();
+  if (lastUserId) await migrateLegacyGoals(lastUserId);
 
   if (lastUserId && lastUserId !== userId) {
     // This runs from an onAuthStateChange callback, which fires on token
@@ -57,6 +59,7 @@ export async function prepareSignedInSession(
   }
 
   saveLastSignedInUserId(userId);
+  await migrateLegacyGoals(userId);
   return "ready";
 }
 

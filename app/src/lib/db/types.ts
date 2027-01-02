@@ -320,3 +320,24 @@ export interface SyncDeviceRecord {
   created_at: string;
   retired_at: string | null;
 }
+
+/** Individual garden goals and account-scoped focus/welcome records.
+ * Keeping each item independent avoids overwriting unrelated goals on another device. */
+export interface GoalRecord {
+  id: string;
+  kind: "goal" | "focus" | "welcome";
+  period: string;
+  name: string | null;
+  details: string | null;
+  plant: string | null;
+  parent_ids: string[] | null;
+  legacy_parent_id: string | null;
+  legacy_activity_id: string | null;
+  done: boolean;
+  completed_on: string | null;
+  focus_id: string | null;
+  created_at: string;
+  updated_at: string;
+  synced_at: string | null;
+  deleted_at: string | null;
+}

@@ -24,6 +24,7 @@ export const OPS_MANAGED_SYNC_TABLES: SyncTable[] = [
   "personality_sittings",
   "journal_readings",
   "question_answers",
+  "goal_records",
   "activity_periods",
   "one_time_tasks",
   "activities",
@@ -37,6 +38,7 @@ const SYNC_TABLE_TO_ENTITY_TYPE: Partial<Record<SyncTable, string>> = {
   personality_sittings: "personality_sitting",
   journal_readings: "journal_reading",
   question_answers: "question_answer",
+  goal_records: "goal_record",
   activity_periods: "activity_period",
   one_time_tasks: "one_time_task",
   activities: "activity",
@@ -50,6 +52,7 @@ const ENTITY_TYPE_TO_SYNC_TABLE: Record<string, SyncTable> = {
   personality_sitting: "personality_sittings",
   journal_reading: "journal_readings",
   question_answer: "question_answers",
+  goal_record: "goal_records",
   activity_period: "activity_periods",
   one_time_task: "one_time_tasks",
   activity: "activities",
@@ -63,6 +66,7 @@ const ENTITY_TYPE_TO_DEXIE_TABLE: Record<string, keyof typeof db> = {
   personality_sitting: "personalitySittings",
   journal_reading: "journalReadings",
   question_answer: "questionAnswers",
+  goal_record: "goalRecords",
   activity_period: "activityPeriods",
   one_time_task: "oneTimeTasks",
   activity: "activities",
@@ -218,8 +222,36 @@ export async function applyAcceptedProjectionOp(
     if (end && start === end) return false;
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  await (db[dexieKey] as any).put(normalized);
+  if (op.entity_type === "goal_record") {
+    // The repair snapshot may already contain a newer revision than this
+    // operation page. Do not roll back the goal while catching up.
+    await db.transaction(
+      "rw",
+      db.goalRecords,
+      db.syncPendingOperations,
+      db.syncIssues,
+      async () => {
+        const local = await db.goalRecords.get(entityId);
+        if (
+          (await hasPendingOperationForEntity(entityId)) ||
+          (await listOpenConflictEntityIds()).has(entityId)
+        )
+          return;
+        if (
+          local &&
+          Date.parse(local.updated_at) >=
+            Date.parse(String(normalized.updated_at))
+        )
+          return;
+        await db.goalRecords.put(
+          normalized as unknown as import("@/lib/db/types").GoalRecord
+        );
+      }
+    );
+  } else {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await (db[dexieKey] as any).put(normalized);
+  }
 
   if (
     op.entity_type === "activity_period" &&

@@ -255,6 +255,9 @@ export async function collapseDuplicatePendingProjectionUpserts(): Promise<numbe
   const rows = (await listPendingOperations()).filter(
     (row) =>
       row.operation_type === "projection.upsert" &&
+      // Goal edits carry a strict revision chain. Dropping earlier ops would
+      // discard the base revision the next edit depends on (including inserts).
+      row.entity_type !== "goal_record" &&
       (row.status === "pending" || row.status === "failed") &&
       typeof row.entity_id === "string" &&
       row.entity_id.length > 0

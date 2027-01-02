@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { mergeGoalSnapshot } from "./goal-snapshot";
 import { supabase, getCachedUserId } from "@/lib/supabase";
 import { withoutDroppedColumns } from "@/lib/db/legacy-shapes";
 import { normalizeSyncRow, type SyncTable } from "./sync-transformers";
@@ -26,6 +27,7 @@ const SNAPSHOT_TABLES: SyncTable[] = [
   "personality_sittings",
   "journal_readings",
   "question_answers",
+  "goal_records",
   "one_time_tasks",
 ];
 
@@ -41,6 +43,7 @@ export interface SyncSnapshot {
   personality_sittings?: Record<string, unknown>[];
   journal_readings?: Record<string, unknown>[];
   question_answers?: Record<string, unknown>[];
+  goal_records?: Record<string, unknown>[];
   one_time_tasks?: Record<string, unknown>[];
 }
 
@@ -74,6 +77,8 @@ function snapshotRows(
       return snapshot.personality_sittings ?? [];
     case "journal_readings":
       return snapshot.journal_readings ?? [];
+    case "goal_records":
+      return snapshot.goal_records ?? [];
     case "question_answers":
       return snapshot.question_answers ?? [];
     case "one_time_tasks":
@@ -234,6 +239,10 @@ export async function applySyncSnapshot(snapshot: SyncSnapshot): Promise<void> {
         })
       );
       if (incoming.length === 0) continue;
+      if (table === "goal_records") {
+        await mergeGoalSnapshot(incoming, getCachedUserId()!);
+        continue;
+      }
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const localTable = db[dexieKey] as any;

@@ -88,10 +88,13 @@ export function Planting({
   const [over, setOver] = useState<string>();
   const targets = goals.filter((g) => canPlant(goal, g));
   const [changed, setChanged] = useState<string>();
+  const [error, setError] = useState(false);
   if (!targets.length) return null;
   function toggle(id: string) {
-    toggleConnection(goal.id, id);
-    setChanged(id);
+    setError(false);
+    void toggleConnection(goal.id, id)
+      .then(() => setChanged(id))
+      .catch(() => setError(true));
   }
   function hit(e: PointerEvent) {
     return document
@@ -106,6 +109,7 @@ export function Planting({
   }
   return (
     <div className="planting">
+      {error && <p role="alert">{t("goals.form.persistFailed")}</p>}
       <span
         aria-hidden
         className="seed"

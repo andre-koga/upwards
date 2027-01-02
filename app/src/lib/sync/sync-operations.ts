@@ -516,7 +516,28 @@ async function submitPendingOperationBatch(
 ): Promise<PushPendingOperationsResult> {
   if (!supabase) return { failed: false, skipped: true };
 
-  const ops = pending.map(toSubmitSyncOperationInput);
+  const account = getCachedUserId();
+  if (
+    pending.some(
+      (op) => op.entity_type === "goal_record" && op.account_id !== account
+    )
+  ) {
+    throw new Error("Account changed before goal sync");
+  }
+  const ops = pending.map((op) => {
+    const input = toSubmitSyncOperationInput(op);
+    if (op.entity_type !== "goal_record") return input;
+    // The server also checks the intended owner, in case auth changes between
+    // this guard and the request being dispatched.
+    const payload = asRecord(input.payload);
+    return {
+      ...input,
+      payload: {
+        ...payload,
+        row: { ...asRecord(payload.row), user_id: op.account_id },
+      },
+    };
+  });
   const { data, error } = await supabase.rpc("submit_sync_operations", {
     ops,
     p_client_protocol: CLIENT_PROTOCOL,
@@ -682,16 +703,22 @@ const SUBMIT_ENTITY_PRIORITY: Record<string, number> = {
   journal_entry: 3,
   journal_entry_revision: 3,
   one_time_task: 4,
+  goal_record: 6,
   activity_period: 5,
 };
 
 function comparePendingForSubmit(
-  a: { entity_type: string; created_at: string },
-  b: { entity_type: string; created_at: string }
+  a: { entity_type: string; created_at: string; payload: unknown },
+  b: { entity_type: string; created_at: string; payload: unknown }
 ): number {
   const ao = SUBMIT_ENTITY_PRIORITY[a.entity_type] ?? 40;
   const bo = SUBMIT_ENTITY_PRIORITY[b.entity_type] ?? 40;
   if (ao !== bo) return ao - bo;
+  if (a.entity_type === "goal_record" && b.entity_type === "goal_record") {
+    const revision = (op: typeof a) =>
+      Date.parse(String(asRecord(asRecord(op.payload).row).updated_at));
+    return revision(a) - revision(b);
+  }
   return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
 }
 

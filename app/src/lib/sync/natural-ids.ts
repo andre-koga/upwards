@@ -34,6 +34,14 @@ export function naturalQuestionAnswerId(userKey: string, date: string): string {
   return uuidv5(`question:${userKey}:${date}`, UPWARDS_SYNC_NAMESPACE);
 }
 
+export function naturalGoalMetadataId(
+  userKey: string,
+  kind: "focus" | "welcome",
+  period: string
+): string {
+  return uuidv5(`goal:${userKey}:${kind}:${period}`, UPWARDS_SYNC_NAMESPACE);
+}
+
 export function naturalQuestionAnswerIdForDate(date: string): string {
   return naturalQuestionAnswerId(currentSyncUserKey(), date);
 }

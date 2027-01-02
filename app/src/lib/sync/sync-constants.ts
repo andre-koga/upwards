@@ -33,6 +33,7 @@ export const SYNC_TABLES: SyncTable[] = [
   "personality_sittings",
   "journal_readings",
   "question_answers",
+  "goal_records",
   "one_time_tasks",
 ];
 
@@ -53,5 +54,6 @@ export const TABLE_MAP: Record<SyncTable, keyof typeof db> = {
   personality_sittings: "personalitySittings",
   journal_readings: "journalReadings",
   question_answers: "questionAnswers",
+  goal_records: "goalRecords",
   one_time_tasks: "oneTimeTasks",
 };

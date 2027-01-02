@@ -17,6 +17,9 @@ let safety = {
 };
 let lastSignedInUserId: string | null = null;
 
+vi.mock("@/lib/goals/goals-store", () => ({
+  migrateLegacyGoals: async () => {},
+}));
 vi.mock("./clear-local-sync-data", () => ({
   clearLocalSyncData: () => clearLocalSyncData(),
 }));
